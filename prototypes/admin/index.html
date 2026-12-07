@@ -552,6 +552,10 @@
   .hmeta{display:flex;align-items:baseline;gap:6px;font-size:10px;opacity:.88}
   .hmeta b{font-size:12px;font-weight:600}
   .hmeta span{font-size:9px}
+  .metric-link{display:block;width:100%;text-align:left;cursor:pointer;position:relative}
+  .metric-link::after{content:"→";position:absolute;right:14px;top:12px;font-size:14px;color:var(--accent);opacity:0;transform:translateX(-4px);transition:opacity 160ms var(--ease-out),transform 160ms var(--ease-out)}
+  .metric-link:hover::after,.metric-link:focus-visible::after{opacity:1;transform:none}
+  .metric-link:hover{border-color:#d8c8b4!important}
   @keyframes beacon-warm{0%{box-shadow:0 0 0 0 rgba(180,85,47,.4)}70%{box-shadow:0 0 0 7px rgba(180,85,47,0)}100%{box-shadow:0 0 0 0 rgba(180,85,47,0)}}
   @keyframes liveflash-warm{0%{box-shadow:0 0 0 0 rgba(180,85,47,.25),0 8px 28px -26px rgba(74,52,36,.35)}100%{box-shadow:0 0 0 14px rgba(180,85,47,0),0 8px 28px -26px rgba(74,52,36,.35)}}
 </style>
@@ -830,10 +834,10 @@
       <section class="page" id="booking">
         <div class="page-head"><div><div class="eyebrow">SCHEDULE</div><h2 class="page-title">预约看板</h2><p>今日预约与时段占用概览</p></div><div><button class="btn quiet">时段配置</button> <button class="btn">手动预约</button></div></div>
         <div class="overview">
-          <div class="metric"><div class="label">今日预约量</div><div class="value">6</div><div class="note up">待到店 2</div></div>
-          <div class="metric"><div class="label">本周预约总数</div><div class="value">34</div><div class="note">环比上周 +15%</div></div>
+          <button type="button" class="metric metric-link" data-goto="appointments" aria-label="查看今日预约明细"><div class="label">今日预约量</div><div class="value">6</div><div class="note up">待到店 2</div></button>
+          <button type="button" class="metric metric-link" data-goto="appointments" aria-label="查看本周预约明细"><div class="label">本周预约总数</div><div class="value">34</div><div class="note">环比上周 +15%</div></button>
           <div class="metric"><div class="label">本周到店率</div><div class="value">91%</div><div class="note up">高于上月 4%</div></div>
-          <div class="metric"><div class="label">今日来店</div><div class="value">12</div><div class="note">扣次 9 · 单次 3</div></div>
+          <button type="button" class="metric metric-link" data-goto="visits" aria-label="查看今日来店明细"><div class="label">今日来店</div><div class="value">12</div><div class="note">扣次 9 · 单次 3</div></button>
         </div>
         <div class="section-head"><span class="idx">01</span><h2>今日时段占用</h2><span class="hint">周一 · 每档容量 3 人</span></div>
         <div class="heat-legend" aria-hidden="true">
@@ -1109,6 +1113,9 @@
         document.querySelectorAll('.detail-pane').forEach(function(p){p.classList.toggle('active',p.id===pane)});
       }
     });
+  });
+  document.querySelectorAll('[data-goto]').forEach(function(el){
+    el.addEventListener('click',function(){go(el.getAttribute('data-goto'));});
   });
   document.querySelectorAll('.switch').forEach(function(s){
     s.addEventListener('click',function(){s.classList.toggle('off')});
