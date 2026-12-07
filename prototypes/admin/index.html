@@ -557,11 +557,69 @@
   .metric-link::after{content:"→";position:absolute;right:14px;top:12px;font-size:14px;color:var(--accent);opacity:0;transform:translateX(-4px);transition:opacity 160ms var(--ease-out),transform 160ms var(--ease-out)}
   .metric-link:hover::after,.metric-link:focus-visible::after{opacity:1;transform:none}
   .metric-link:hover{border-color:#d8c8b4!important}
-  .filters input[type="date"]{font-size:11px;color:#5c534b;color-scheme:light;cursor:pointer;transition:border-color 160ms var(--ease-out),box-shadow 160ms var(--ease-out)}
-  .filters input[type="date"]:hover{border-color:#c9a36a}
-  .filters input[type="date"]::-webkit-calendar-picker-indicator{cursor:pointer}
-  .range-sep{font-size:10px;color:#a99d90;align-self:center}
-  .filters .range .field{width:138px}
+  /* ===== filter controls: unified date range + polished selects ===== */
+  .filters .dr-fg{order:1}
+  .filters .fbtns{order:2}
+  .filters select.field,.pager select.psize,.fieldrow select.field{
+    -webkit-appearance:none;appearance:none;
+    height:36px;padding:8px 30px 8px 11px;
+    border:1px solid #e6dccb;border-radius:9px;
+    background-color:#fffdf9;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238e8378' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 11px center;
+    color:#2a2420;font-size:12px;cursor:pointer;
+    transition:border-color 160ms var(--ease-out),box-shadow 160ms var(--ease-out);
+  }
+  .filters select.field{width:130px;min-width:130px}
+  .filters select.field:hover,.pager select.psize:hover,.fieldrow select.field:hover{border-color:#c9a36a}
+  .filters select.field:focus,.pager select.psize:focus,.fieldrow select.field:focus{border-color:#b4552f;box-shadow:0 0 0 3px rgba(180,85,47,.1);outline:none}
+  .filters input.field{height:36px;border-radius:9px;transition:border-color 160ms var(--ease-out),box-shadow 160ms var(--ease-out)}
+  .filters input.field:hover{border-color:#c9a36a}
+  .filters .daterange{
+    display:flex;align-items:center;gap:9px;min-width:270px;height:36px;padding:0 12px;
+    border:1px solid #e6dccb;border-radius:9px;background:#fffdf9;
+    color:#2a2420;font-size:12px;cursor:pointer;text-align:left;
+    transition:border-color 160ms var(--ease-out),box-shadow 160ms var(--ease-out);
+  }
+  .filters .daterange:hover{border-color:#c9a36a}
+  .filters .daterange.is-open{border-color:#b4552f;box-shadow:0 0 0 3px rgba(180,85,47,.1)}
+  .dr-cal{width:15px;height:15px;flex:0 0 15px;color:#a99d90;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .dr-start,.dr-end{flex:1;color:#a99d90;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .daterange.has-value .dr-start,.daterange.has-value .dr-end{color:#2a2420;font-weight:500;font-variant-numeric:tabular-nums}
+  .dr-dash{color:#c9bda9;flex:0 0 auto}
+  .dr-chevron{width:12px;height:12px;flex:0 0 12px;color:#a99d90;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform 180ms var(--ease-out)}
+  .daterange.is-open .dr-chevron{transform:rotate(180deg)}
+  .dr-pop{
+    position:fixed;z-index:120;width:520px;padding:14px;display:flex;gap:14px;
+    border:1px solid #e6d9c7;border-radius:14px;background:#fffdf9;
+    box-shadow:0 26px 60px -26px rgba(74,52,36,.45);
+  }
+  .dr-pop[hidden]{display:none}
+  .dr-presets{width:92px;flex:0 0 92px;display:flex;flex-direction:column;gap:2px;border-right:1px solid #efe6d8;padding-right:12px}
+  .dr-presets button{text-align:left;border:0;background:none;padding:8px 9px;border-radius:7px;font-size:12px;color:#5c534b;cursor:pointer;transition:background 140ms var(--ease-out),color 140ms var(--ease-out)}
+  .dr-presets button:hover{background:#f6ede1;color:#8f3f22}
+  .dr-presets button.active{background:#f3e6d8;color:#8f3f22;font-weight:600}
+  .dr-main{flex:1;min-width:0}
+  .dr-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+  .dr-title{font-size:13px;font-weight:600;color:#2a2420;font-variant-numeric:tabular-nums}
+  .dr-nav{display:flex;gap:5px}
+  .dr-nav button{width:26px;height:26px;border:1px solid #eae2d6;background:#fffdf9;border-radius:7px;color:#5c534b;cursor:pointer;font-size:15px;line-height:1;display:grid;place-items:center}
+  .dr-nav button:hover{border-color:#c9a36a;color:#8f3f22}
+  .dr-week,.dr-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+  .dr-week span{text-align:center;font-size:10px;color:#a99d90;padding:5px 0}
+  .dr-day{position:relative;height:34px;border:0;background:none;border-radius:7px;font-size:12px;color:#2a2420;cursor:pointer;font-variant-numeric:tabular-nums;transition:background 140ms var(--ease-out),color 140ms var(--ease-out)}
+  .dr-day:hover{background:#f3e6d8}
+  .dr-day.today::after{content:"";position:absolute;bottom:5px;left:50%;transform:translateX(-50%);width:3px;height:3px;border-radius:50%;background:#b4552f}
+  .dr-day.in-range{background:#f6e7d6;border-radius:0;color:#8f3f22}
+  .dr-day.range-start,.dr-day.range-end{background:#b4552f;color:#fff;font-weight:600}
+  .dr-day.range-start{border-radius:7px 0 0 7px}
+  .dr-day.range-end{border-radius:0 7px 7px 0}
+  .dr-day.range-start.range-end{border-radius:7px}
+  .dr-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid #efe6d8}
+  .dr-summary{font-size:11px;color:#8e8378;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dr-actions{display:flex;gap:8px;flex:0 0 auto}
+  .dr-actions .btn{padding:7px 14px;font-size:12px}
+  @media(max-width:720px){.dr-pop{width:calc(100vw - 24px);flex-direction:column}.dr-presets{width:auto;flex:none;flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid #efe6d8;padding:0 0 10px}}
   @keyframes beacon-warm{0%{box-shadow:0 0 0 0 rgba(180,85,47,.4)}70%{box-shadow:0 0 0 7px rgba(180,85,47,0)}100%{box-shadow:0 0 0 0 rgba(180,85,47,0)}}
   @keyframes liveflash-warm{0%{box-shadow:0 0 0 0 rgba(180,85,47,.25),0 8px 28px -26px rgba(74,52,36,.35)}100%{box-shadow:0 0 0 14px rgba(180,85,47,0),0 8px 28px -26px rgba(74,52,36,.35)}}
 </style>
@@ -664,7 +722,7 @@
           <div class="fg"><label>关键字</label><input type="text" aria-label="姓名或手机号" class="field kw"></div>
           <div class="fg"><label>客户来源</label><select class="field" aria-label="客户来源"><option>全部</option><option>到店散客</option><option>电话预约</option><option>老客推荐</option><option>团购到店</option><option>小程序自助</option></select></div>
           <div class="fg"><label>会员标识</label><select class="field" aria-label="会员标识筛选"><option>全部</option><option>暖宫调理</option><option>肩颈不适</option><option>督脉调理</option><option>高频客户</option><option>新客未转化</option></select></div>
-          <div class="fg"><label>建档日期</label><div class="range"><input type="date" aria-label="开始日期" class="field"><span class="range-sep">至</span><input type="date" aria-label="结束日期" class="field"></div></div>
+          <div class="fg dr-fg"><label>建档日期</label><button type="button" class="daterange" aria-label="选择日期区间" aria-haspopup="dialog" aria-expanded="false"><span class="sr-only">选择日期区间</span><svg class="dr-cal" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg><span class="dr-start">开始日期</span><span class="dr-dash">—</span><span class="dr-end">结束日期</span><svg class="dr-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
           <div class="fbtns"><button class="btn">查询</button><button class="btn quiet">重置</button></div>
         </div>
         <table class="table"><thead><tr><th>客户</th><th>手机号</th><th>来源</th><th>会员标识</th><th>建档时间</th><th>操作</th></tr></thead><tbody>
@@ -725,7 +783,7 @@
           <div class="fg"><label>类型</label><select class="field" aria-label="消费类型"><option>全部</option><option>项目核销</option><option>商品零售</option><option>购卡</option><option>充值</option></select></div>
           <div class="fg"><label>内容</label><select class="field" aria-label="消费内容"><option>全部</option><option>艾灸项目</option><option>次卡 / 疗程卡</option><option>艾条及周边</option><option>储值充值</option></select></div>
           <div class="fg"><label>支付方式</label><select class="field" aria-label="支付方式"><option>全部</option><option>次卡扣次</option><option>余额抵扣</option><option>微信</option><option>现金</option></select></div>
-          <div class="fg"><label>日期区间</label><div class="range"><input type="date" aria-label="开始日期" class="field"><span class="range-sep">至</span><input type="date" aria-label="结束日期" class="field"></div></div>
+          <div class="fg dr-fg"><label>日期区间</label><button type="button" class="daterange" aria-label="选择日期区间" aria-haspopup="dialog" aria-expanded="false"><span class="sr-only">选择日期区间</span><svg class="dr-cal" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg><span class="dr-start">开始日期</span><span class="dr-dash">—</span><span class="dr-end">结束日期</span><svg class="dr-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
           <div class="fbtns"><button class="btn">查询</button><button class="btn quiet">重置</button></div>
         </div>
         <table class="table"><thead><tr><th>时间</th><th>客户</th><th>内容</th><th>类型</th><th>金额 / 扣次</th><th>支付方式</th><th>余额 / 剩次</th><th>操作</th></tr></thead><tbody>
@@ -758,7 +816,7 @@
           <div class="fg"><label>客户手机号</label><input type="text" aria-label="客户手机号" class="field kw"></div>
           <div class="fg"><label>付款方式</label><select class="field" aria-label="付款方式"><option>全部</option><option>扫码</option><option>现金</option><option>刷卡</option></select></div>
           <div class="fg"><label>状态</label><select class="field" aria-label="状态"><option>全部</option><option>已入账</option><option>待确认</option></select></div>
-          <div class="fg"><label>日期区间</label><div class="range"><input type="date" aria-label="开始日期" class="field"><span class="range-sep">至</span><input type="date" aria-label="结束日期" class="field"></div></div>
+          <div class="fg dr-fg"><label>日期区间</label><button type="button" class="daterange" aria-label="选择日期区间" aria-haspopup="dialog" aria-expanded="false"><span class="sr-only">选择日期区间</span><svg class="dr-cal" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg><span class="dr-start">开始日期</span><span class="dr-dash">—</span><span class="dr-end">结束日期</span><svg class="dr-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
           <div class="fbtns"><button class="btn">查询</button><button class="btn quiet">重置</button></div>
         </div>
         <table class="table"><thead><tr><th>时间</th><th>客户</th><th>充值</th><th>赠送</th><th>实收</th><th>方式</th><th>状态</th><th>操作</th></tr></thead><tbody>
@@ -824,7 +882,7 @@
           <div class="fg"><label>订单类型</label><select class="field" aria-label="订单类型"><option>全部</option><option>卡项</option><option>单次项目</option><option>零售商品</option><option>储值</option></select></div>
           <div class="fg"><label>支付渠道</label><select class="field" aria-label="支付渠道"><option>全部</option><option>微信</option><option>现金</option><option>刷卡</option><option>券码</option></select></div>
           <div class="fg"><label>订单状态</label><select class="field" aria-label="订单状态"><option>全部</option><option>已支付</option><option>已完成</option><option>待自提</option><option>已核销</option><option>已退款</option></select></div>
-          <div class="fg"><label>日期区间</label><div class="range"><input type="date" aria-label="开始日期" class="field"><span class="range-sep">至</span><input type="date" aria-label="结束日期" class="field"></div></div>
+          <div class="fg dr-fg"><label>日期区间</label><button type="button" class="daterange" aria-label="选择日期区间" aria-haspopup="dialog" aria-expanded="false"><span class="sr-only">选择日期区间</span><svg class="dr-cal" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg><span class="dr-start">开始日期</span><span class="dr-dash">—</span><span class="dr-end">结束日期</span><svg class="dr-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
           <div class="fbtns"><button class="btn">查询</button><button class="btn quiet">重置</button></div>
         </div>
         <table class="table"><thead><tr><th>单号</th><th>会员</th><th>类型</th><th>内容</th><th>金额</th><th>渠道</th><th>状态</th><th>操作</th></tr></thead><tbody>
@@ -871,7 +929,7 @@
       <section class="page" id="appointments">
         <div class="page-head"><div><div class="eyebrow">APPOINTMENTS</div><h2 class="page-title">预约记录</h2><p>小程序自助 / 电话 / 到店渠道的预约明细</p></div><button class="btn">手动预约</button></div>
         <div class="filters" role="search" aria-label="预约记录筛选">
-          <div class="fg"><label>日期区间</label><div class="range"><input type="date" aria-label="开始日期" class="field"><span class="range-sep">至</span><input type="date" aria-label="结束日期" class="field"></div></div>
+          <div class="fg dr-fg"><label>日期区间</label><button type="button" class="daterange" aria-label="选择日期区间" aria-haspopup="dialog" aria-expanded="false"><span class="sr-only">选择日期区间</span><svg class="dr-cal" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg><span class="dr-start">开始日期</span><span class="dr-dash">—</span><span class="dr-end">结束日期</span><svg class="dr-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
           <div class="fg"><label>客户</label><input type="text" aria-label="客户姓名或手机号" class="field kw"></div>
           <div class="fg"><label>项目</label><select class="field" aria-label="预约项目"><option>全部</option><option>温和灸</option><option>脐灸</option><option>督脉灸</option></select></div>
           <div class="fg"><label>来源</label><select class="field" aria-label="预约来源"><option>全部</option><option>小程序</option><option>电话</option><option>到店</option></select></div>
@@ -892,7 +950,7 @@
       <section class="page" id="visits">
         <div class="page-head"><div><div class="eyebrow">VISITS</div><h2 class="page-title">来店记录</h2><p>到店打卡、项目核销与消费明细</p></div><button class="btn quiet">导出记录</button></div>
         <div class="filters" role="search" aria-label="来店记录筛选">
-          <div class="fg"><label>日期区间</label><div class="range"><input type="date" aria-label="开始日期" class="field"><span class="range-sep">至</span><input type="date" aria-label="结束日期" class="field"></div></div>
+          <div class="fg dr-fg"><label>日期区间</label><button type="button" class="daterange" aria-label="选择日期区间" aria-haspopup="dialog" aria-expanded="false"><span class="sr-only">选择日期区间</span><svg class="dr-cal" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg><span class="dr-start">开始日期</span><span class="dr-dash">—</span><span class="dr-end">结束日期</span><svg class="dr-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
           <div class="fg"><label>客户</label><input type="text" aria-label="客户姓名或手机号" class="field kw"></div>
           <div class="fg"><label>项目</label><select class="field" aria-label="到店项目"><option>全部</option><option>温和灸</option><option>脐灸</option><option>督脉灸</option><option>艾灸体验</option></select></div>
           <div class="fg"><label>核销方式</label><select class="field" aria-label="核销方式"><option>全部</option><option>次卡扣次</option><option>余额抵扣</option><option>体验券核销</option><option>单次现金</option></select></div>
@@ -976,7 +1034,7 @@
         </div>
         <div class="section-head"><span class="idx">01</span><h2>渠道明细</h2></div>
         <div class="filters" role="search" aria-label="对账筛选">
-          <div class="fg"><label>日期区间</label><div class="range"><input type="date" aria-label="开始日期" class="field"><span class="range-sep">至</span><input type="date" aria-label="结束日期" class="field"></div></div>
+          <div class="fg dr-fg"><label>日期区间</label><button type="button" class="daterange" aria-label="选择日期区间" aria-haspopup="dialog" aria-expanded="false"><span class="sr-only">选择日期区间</span><svg class="dr-cal" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg><span class="dr-start">开始日期</span><span class="dr-dash">—</span><span class="dr-end">结束日期</span><svg class="dr-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
           <div class="fg"><label>渠道</label><select class="field" aria-label="支付渠道"><option>全部</option><option>微信支付</option><option>现金</option><option>刷卡</option><option>团购券</option></select></div>
           <div class="fbtns"><button class="btn">查询</button><button class="btn quiet">重置</button></div>
         </div>
@@ -992,7 +1050,7 @@
       <section class="page" id="reports">
         <div class="page-head"><div><div class="eyebrow">INSIGHT</div><h2 class="page-title">报表</h2><p>项目热销、会员消费、卡项与商品销售</p></div><button class="btn quiet">导出报表</button></div>
         <div class="filters" role="search" aria-label="报表筛选">
-          <div class="fg"><label>日期区间</label><div class="range"><input type="date" aria-label="开始日期" class="field"><span class="range-sep">至</span><input type="date" aria-label="结束日期" class="field"></div></div>
+          <div class="fg dr-fg"><label>日期区间</label><button type="button" class="daterange" aria-label="选择日期区间" aria-haspopup="dialog" aria-expanded="false"><span class="sr-only">选择日期区间</span><svg class="dr-cal" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg><span class="dr-start">开始日期</span><span class="dr-dash">—</span><span class="dr-end">结束日期</span><svg class="dr-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
           <div class="fg"><label>内容类型</label><select class="field" aria-label="内容类型"><option>全部</option><option>服务项目</option><option>卡项</option><option>零售商品</option></select></div>
           <div class="fbtns"><button class="btn">查询</button><button class="btn quiet">重置</button></div>
         </div>
@@ -1123,11 +1181,146 @@
   document.querySelectorAll('[data-goto]').forEach(function(el){
     el.addEventListener('click',function(){go(el.getAttribute('data-goto'));});
   });
-  document.querySelectorAll('.filters input[type="date"]').forEach(function(inp){
-    inp.addEventListener('click',function(){
-      try{ if(typeof inp.showPicker==='function'){inp.showPicker();}else{inp.focus();} }catch(err){ inp.focus(); }
+  /* ===== date range picker ===== */
+  document.addEventListener('DOMContentLoaded',function(){
+    var pop=document.getElementById('drPop');
+    if(!pop)return;
+    var triggers=[].slice.call(document.querySelectorAll('.filters .daterange'));
+    var grid=pop.querySelector('.dr-grid');
+    var title=pop.querySelector('.dr-title');
+    var summary=pop.querySelector('.dr-summary');
+    var active=null,start=null,end=null,view=null,picking='start',curPreset=null;
+
+    function pad(n){return (n<10?'0':'')+n;}
+    function key(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+    function short(d){return pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+    function parseDay(s){var p=s.split('-');return new Date(+p[0],+p[1]-1,+p[2]);}
+    function startOfMonth(d){return new Date(d.getFullYear(),d.getMonth(),1);}
+    function addDays(d,n){var x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()+n);return x;}
+    function today(){var n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate());}
+
+    function render(){
+      var y=view.getFullYear(),m=view.getMonth();
+      title.textContent=y+' 年 '+(m+1)+' 月';
+      var first=new Date(y,m,1);
+      var lead=(first.getDay()+6)%7;
+      var days=new Date(y,m+1,0).getDate();
+      var html='';
+      var t=today();
+      var s=start?key(start):null,e=end?key(end):null;
+      for(var i=0;i<lead;i++)html+='<span></span>';
+      for(var d=1;d<=days;d++){
+        var cur=new Date(y,m,d),k=key(cur),cls='dr-day';
+        if(k===key(t))cls+=' today';
+        if(s&&e&&k>=s&&k<=e)cls+=' in-range';
+        if(s&&k===s)cls+=' range-start';
+        if(e&&k===e)cls+=' range-end';
+        html+='<button type="button" class="'+cls+'" data-date="'+k+'">'+d+'</button>';
+      }
+      grid.innerHTML=html;
+      if(start&&end)summary.textContent=short(start)+' 至 '+short(end)+' · 共 '+(Math.round((end-start)/86400000)+1)+' 天';
+      else if(start)summary.textContent=short(start)+' 起 · 请选择结束日期';
+      else summary.textContent='请选择日期区间';
+      pop.querySelectorAll('.dr-presets button').forEach(function(b){
+        b.classList.toggle('active',b.getAttribute('data-preset')===curPreset);
+      });
+    }
+
+    function position(){
+      if(!active)return;
+      var r=active.getBoundingClientRect();
+      var w=pop.offsetWidth,h=pop.offsetHeight;
+      var left=Math.min(r.left,window.innerWidth-w-12);
+      left=Math.max(12,left);
+      var top=r.bottom+8;
+      if(top+h>window.innerHeight-8)top=Math.max(8,r.top-h-8);
+      pop.style.left=left+'px';pop.style.top=top+'px';
+    }
+
+    function open(btn){
+      if(active&&active!==btn)close();
+      active=btn;
+      start=btn.dataset.start?parseDay(btn.dataset.start):null;
+      end=btn.dataset.end?parseDay(btn.dataset.end):null;
+      picking=start&&end?'start':(start?'end':'start');
+      curPreset=null;
+      view=startOfMonth(start||today());
+      btn.classList.add('is-open');btn.setAttribute('aria-expanded','true');
+      pop.hidden=false;
+      render();position();
+      var f=pop.querySelector('.dr-day[data-date="'+key(start||today())+'"]');
+      if(f)f.focus();
+    }
+    function close(){
+      if(active){active.classList.remove('is-open');active.setAttribute('aria-expanded','false');}
+      pop.hidden=true;active=null;
+    }
+    function apply(){
+      if(!active)return;
+      active.querySelector('.dr-start').textContent=start?key(start):'开始日期';
+      active.querySelector('.dr-end').textContent=end?key(end):'结束日期';
+      active.classList.toggle('has-value',!!(start&&end));
+      if(start)active.dataset.start=key(start);else delete active.dataset.start;
+      if(end)active.dataset.end=key(end);else delete active.dataset.end;
+    }
+
+    triggers.forEach(function(btn){
+      btn.addEventListener('click',function(e){
+        e.stopPropagation();
+        if(active===btn){close();return;}
+        open(btn);
+      });
     });
-    inp.setAttribute('title','点击选择日期');
+
+    pop.addEventListener('click',function(e){e.stopPropagation();});
+
+    grid.addEventListener('click',function(e){
+      var cell=e.target.closest('.dr-day');
+      if(!cell||!active)return;
+      var d=parseDay(cell.getAttribute('data-date'));
+      curPreset=null;
+      if(picking==='start'||!start||(start&&end)||d<start){
+        start=d;end=null;picking='end';
+      }else{
+        end=d;picking='done';
+      }
+      render();
+    });
+
+    pop.querySelector('.dr-prev').addEventListener('click',function(){view=new Date(view.getFullYear(),view.getMonth()-1,1);render();});
+    pop.querySelector('.dr-next').addEventListener('click',function(){view=new Date(view.getFullYear(),view.getMonth()+1,1);render();});
+
+    pop.querySelector('.dr-presets').addEventListener('click',function(e){
+      var b=e.target.closest('button[data-preset]');
+      if(!b||!active)return;
+      var t=today(),k=b.getAttribute('data-preset'),s,en;
+      if(k==='today'){s=t;en=t;}
+      else if(k==='yesterday'){s=addDays(t,-1);en=s;}
+      else if(k==='week'){s=addDays(t,-6);en=t;}
+      else if(k==='month'){s=addDays(t,-29);en=t;}
+      else if(k==='thisMonth'){s=startOfMonth(t);en=t;}
+      else{s=new Date(t.getFullYear(),t.getMonth()-1,1);en=new Date(t.getFullYear(),t.getMonth(),0);}
+      start=s;end=en;picking='done';view=startOfMonth(s);curPreset=k;
+      render();
+    });
+
+    pop.querySelector('.dr-clear').addEventListener('click',function(){
+      if(!active)return;
+      start=null;end=null;picking='start';curPreset=null;view=startOfMonth(today());
+      apply();render();
+    });
+    pop.querySelector('.dr-ok').addEventListener('click',function(){apply();close();});
+
+    document.addEventListener('click',function(e){
+      if(pop.hidden)return;
+      if(pop.contains(e.target)||e.target.closest('.daterange'))return;
+      close();
+    });
+    document.addEventListener('keydown',function(e){
+      if(e.key==='Escape'&&!pop.hidden)close();
+    });
+    window.addEventListener('resize',function(){if(!pop.hidden)position();});
+    window.addEventListener('scroll',function(){if(!pop.hidden)position();},true);
   });
   document.querySelectorAll('.switch').forEach(function(s){
     s.addEventListener('click',function(){s.classList.toggle('off')});
@@ -1323,6 +1516,28 @@
   <button data-state="loading">加载中</button><button data-state="empty">空数据</button><button data-state="error">错误</button><button data-state="none">关闭</button>
 </div>
 <div class="state-overlay" id="stateOverlay" hidden><div class="state-box"><div class="state-mark" id="stateMark">·</div><div class="state-msg" id="stateMsg"></div></div></div>
+<div class="dr-pop" id="drPop" hidden role="dialog" aria-modal="false" aria-label="选择日期区间">
+  <div class="dr-presets">
+    <button type="button" data-preset="today">今天</button>
+    <button type="button" data-preset="yesterday">昨天</button>
+    <button type="button" data-preset="week">近 7 天</button>
+    <button type="button" data-preset="month">近 30 天</button>
+    <button type="button" data-preset="thisMonth">本月</button>
+    <button type="button" data-preset="lastMonth">上月</button>
+  </div>
+  <div class="dr-main">
+    <div class="dr-head">
+      <span class="dr-title" aria-live="polite"></span>
+      <div class="dr-nav"><button type="button" class="dr-prev" aria-label="上个月">‹</button><button type="button" class="dr-next" aria-label="下个月">›</button></div>
+    </div>
+    <div class="dr-week"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+    <div class="dr-grid"></div>
+    <div class="dr-foot">
+      <span class="dr-summary"></span>
+      <div class="dr-actions"><button type="button" class="btn quiet dr-clear">清空</button><button type="button" class="btn dr-ok">确定</button></div>
+    </div>
+  </div>
+</div>
 <script>
   var overlay=document.getElementById('stateOverlay');
   var mark=document.getElementById('stateMark');
