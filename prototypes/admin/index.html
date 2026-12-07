@@ -163,12 +163,13 @@
   .legend{display:flex;flex-direction:column;gap:10px;font-size:11px;color:var(--ink-2)}
   .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:8px;vertical-align:-1px}
   .arttile{width:92px;height:92px;object-fit:cover;border:1px solid var(--hair);border-radius:4px;flex:0 0 92px}
-  .filters{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:flex-end;background:var(--surface);border:1px solid var(--hair);padding:14px 16px;margin-bottom:18px}
-  .filters .fg{display:flex;flex-direction:column;gap:5px}
-  .filters .fg>label{margin:0;font-size:10px;letter-spacing:.06em}
-  .filters .field{width:auto;min-height:34px;padding:7px 10px}
-  .filters .kw{width:170px}
-  .filters .range{display:flex;gap:6px}
+  .filters{display:flex;flex-wrap:wrap;gap:14px 18px;align-items:flex-end;background:var(--surface);border:1px solid var(--hair);padding:14px 16px;margin-bottom:18px}
+  .filters .fg{display:flex;flex-direction:column;gap:6px}
+  .filters .fg>label{margin:0;font-size:10px;letter-spacing:.06em;color:var(--muted);font-weight:500}
+  .filters .field{width:auto;min-height:36px;padding:8px 11px;font-size:12px}
+  .filters select.field{width:118px;min-width:118px}
+  .filters .kw{width:180px}
+  .filters .range{display:flex;gap:8px;align-items:center}
   .filters .range .field{width:138px}
   .filters .fbtns{display:flex;gap:8px;margin-left:auto}
   .pager{display:flex;align-items:center;gap:6px;margin-top:16px;font-size:12px;color:var(--muted);flex-wrap:wrap}
@@ -556,9 +557,11 @@
   .metric-link::after{content:"→";position:absolute;right:14px;top:12px;font-size:14px;color:var(--accent);opacity:0;transform:translateX(-4px);transition:opacity 160ms var(--ease-out),transform 160ms var(--ease-out)}
   .metric-link:hover::after,.metric-link:focus-visible::after{opacity:1;transform:none}
   .metric-link:hover{border-color:#d8c8b4!important}
-  .filters input[type="date"]{font-size:11px;color:#5c534b;color-scheme:light}
+  .filters input[type="date"]{font-size:11px;color:#5c534b;color-scheme:light;cursor:pointer;transition:border-color 160ms var(--ease-out),box-shadow 160ms var(--ease-out)}
+  .filters input[type="date"]:hover{border-color:#c9a36a}
+  .filters input[type="date"]::-webkit-calendar-picker-indicator{cursor:pointer}
   .range-sep{font-size:10px;color:#a99d90;align-self:center}
-  .filters .range .field{width:132px}
+  .filters .range .field{width:138px}
   @keyframes beacon-warm{0%{box-shadow:0 0 0 0 rgba(180,85,47,.4)}70%{box-shadow:0 0 0 7px rgba(180,85,47,0)}100%{box-shadow:0 0 0 0 rgba(180,85,47,0)}}
   @keyframes liveflash-warm{0%{box-shadow:0 0 0 0 rgba(180,85,47,.25),0 8px 28px -26px rgba(74,52,36,.35)}100%{box-shadow:0 0 0 14px rgba(180,85,47,0),0 8px 28px -26px rgba(74,52,36,.35)}}
 </style>
@@ -1119,6 +1122,12 @@
   });
   document.querySelectorAll('[data-goto]').forEach(function(el){
     el.addEventListener('click',function(){go(el.getAttribute('data-goto'));});
+  });
+  document.querySelectorAll('.filters input[type="date"]').forEach(function(inp){
+    inp.addEventListener('click',function(){
+      try{ if(typeof inp.showPicker==='function'){inp.showPicker();}else{inp.focus();} }catch(err){ inp.focus(); }
+    });
+    inp.setAttribute('title','点击选择日期');
   });
   document.querySelectorAll('.switch').forEach(function(s){
     s.addEventListener('click',function(){s.classList.toggle('off')});
