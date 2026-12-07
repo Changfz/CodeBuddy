@@ -1,0 +1,6 @@
+.worktrees/
+target/
+*.class
+.idea/
+.vscode/
+.DS_Store
