@@ -3,75 +3,102 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>艾灸养生店 · 微信小程序原型</title>
+<title>艾灸养生店 · 微信小程序原型（极光版）</title>
 <style>
-  :root{--primary:#c96f4a;--primary-dark:#a85432;--primary-light:#fdf0e9;--ink:#243142;--sub:#7a8798;--line:#edf0f4;--bg:#f6f7f9;--green:#2fa36b;--orange:#e0902c;--red:#d9534f}
+  :root{--hot1:#ff8a5c;--hot2:#ff4f8b;--cool1:#8b7bff;--ink:#eef1f8;--sub:#9aa7bb;--line:rgba(255,255,255,.09);--green:#4fe0a6;--orange:#ffc46b;--red:#ff6e7a}
   *{box-sizing:border-box;margin:0;padding:0}
-  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:#e9edf2;color:var(--ink);display:flex;justify-content:center;align-items:flex-start;min-height:100vh;padding:28px 12px}
-  .stage{display:flex;gap:38px;align-items:flex-start;flex-wrap:wrap;justify-content:center}
-  .phone{width:390px;height:800px;background:var(--bg);border-radius:36px;box-shadow:0 18px 50px rgba(30,45,65,.18);overflow:hidden;position:relative;border:8px solid #fff}
-  .status{height:30px;background:#fff;display:flex;justify-content:space-between;align-items:center;padding:0 22px;font-size:11px;color:#667}
-  .header{height:52px;background:linear-gradient(135deg,var(--primary),#dd916f);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;position:relative}
-  .header .back{position:absolute;left:16px;font-size:18px;cursor:pointer}
-  .screen{height:calc(100% - 30px - 52px - 62px);overflow-y:auto;padding-bottom:12px}
-  .page{display:none}.page.active{display:block}
-  .banner{background:linear-gradient(135deg,#f6dfd1,#f3cdb8);margin:12px;border-radius:14px;padding:18px;color:var(--primary-dark)}
-  .banner h2{font-size:18px;margin-bottom:6px}.banner p{font-size:12px;opacity:.8}
-  .quick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 12px 14px}
-  .quick div{background:#fff;border-radius:12px;padding:12px 4px;text-align:center;font-size:12px;box-shadow:0 2px 10px rgba(28,45,70,.04)}
-  .quick .qi{width:34px;height:34px;border-radius:10px;background:var(--primary-light);color:var(--primary);display:grid;place-items:center;margin:0 auto 6px;font-size:15px;font-weight:700}
-  .sec-title{font-size:15px;font-weight:700;margin:16px 12px 10px;display:flex;justify-content:space-between;align-items:center}
-  .sec-title span{font-size:12px;color:var(--sub);font-weight:400}
-  .cards{display:flex;gap:10px;overflow-x:auto;padding:0 12px}
-  .card{min-width:150px;background:#fff;border-radius:12px;padding:12px;box-shadow:0 2px 10px rgba(28,45,70,.05)}
-  .card .thumb{height:72px;border-radius:8px;background:linear-gradient(135deg,#f7e5d9,#eecdb9);display:grid;place-items:center;color:var(--primary-dark);font-size:12px;font-weight:700;margin-bottom:8px}
-  .card .thumb.g{background:linear-gradient(135deg,#e0efe7,#c9e3d5);color:var(--green)}
-  .card .name{font-size:13px;font-weight:700}.card .desc{font-size:11px;color:var(--sub);margin:3px 0}
-  .card .price{color:var(--primary);font-weight:750;font-size:15px}
-  .list{margin:0 12px;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 10px rgba(28,45,70,.04)}
-  .row{display:flex;align-items:center;justify-content:space-between;padding:14px;border-bottom:1px solid var(--line);font-size:13px}
-  .row:last-child{border-bottom:none}.row .l{font-weight:600}.row .r{color:var(--sub)}
-  .row .r.strong{color:var(--primary);font-weight:700}
-  .tag{display:inline-block;padding:2px 8px;border-radius:10px;font-size:10px;background:var(--primary-light);color:var(--primary)}
-  .tag.green{background:#e8f7f0;color:var(--green)}.tag.orange{background:#fdf3e4;color:var(--orange)}
-  .chip-row{display:flex;gap:8px;overflow-x:auto;padding:0 12px;margin-bottom:12px}
-  .chip{padding:7px 14px;border-radius:16px;background:#fff;color:var(--sub);font-size:12px;white-space:nowrap;border:1px solid var(--line)}
-  .chip.active{background:var(--primary);color:#fff;border-color:var(--primary)}
-  .form-card{margin:0 12px 14px;background:#fff;border-radius:12px;padding:14px;box-shadow:0 2px 10px rgba(28,45,70,.04)}
-  .form-card h3{font-size:14px;margin-bottom:10px}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:#0b0f17;color:var(--ink);display:flex;justify-content:center;align-items:flex-start;min-height:100vh;padding:28px 12px;overflow-x:hidden}
+  body::before{content:"";position:fixed;width:560px;height:560px;border-radius:50%;background:radial-gradient(circle,rgba(255,100,90,.26),transparent 68%);filter:blur(80px);top:-170px;left:18%;z-index:0;animation:aurora 14s ease-in-out infinite alternate}
+  body::after{content:"";position:fixed;width:500px;height:500px;border-radius:50%;background:radial-gradient(circle,rgba(130,110,255,.24),transparent 68%);filter:blur(80px);bottom:-160px;right:12%;z-index:0;animation:aurora 18s ease-in-out infinite alternate-reverse}
+  @keyframes aurora{from{transform:translate(0,0) scale(1)}to{transform:translate(50px,35px) scale(1.18)}}
+  .stage{display:flex;gap:40px;align-items:flex-start;flex-wrap:wrap;justify-content:center;position:relative;z-index:1}
+  .phone{width:390px;height:800px;background:linear-gradient(180deg,#1b1725,#121826 55%,#0f1520);border-radius:38px;box-shadow:0 24px 70px rgba(0,0,0,.5),0 0 0 8px rgba(255,255,255,.04);overflow:hidden;position:relative;border:1px solid rgba(255,255,255,.1)}
+  .status{height:30px;background:rgba(255,255,255,.035);display:flex;justify-content:space-between;align-items:center;padding:0 22px;font-size:11px;color:#9aa7bb;backdrop-filter:blur(10px)}
+  .header{height:54px;background:linear-gradient(120deg,rgba(255,138,92,.95),rgba(255,79,139,.9));display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;position:relative;box-shadow:0 6px 26px rgba(255,90,110,.25)}
+  .header::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.22),transparent);transform:skewX(-20deg);animation:sheen 4s infinite;pointer-events:none}
+  @keyframes sheen{0%,65%{transform:translateX(-120%) skewX(-20deg)}100%{transform:translateX(120%) skewX(-20deg)}}
+  .header .back{position:absolute;left:16px;font-size:22px;cursor:pointer;z-index:1}
+  .screen{height:calc(100% - 30px - 54px - 64px);overflow-y:auto;padding-bottom:14px;scrollbar-width:none}
+  .screen::-webkit-scrollbar{display:none}
+  .page{display:none}.page.active{display:block;animation:pageIn .35s cubic-bezier(.2,.8,.2,1)}
+  @keyframes pageIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+  .banner{margin:12px;border-radius:16px;padding:20px 18px;color:#fff;position:relative;overflow:hidden;background:linear-gradient(125deg,rgba(255,138,92,.95),rgba(255,79,139,.85) 55%,rgba(139,123,255,.85))}
+  .banner::before{content:"";position:absolute;width:180px;height:180px;border-radius:50%;background:rgba(255,255,255,.16);right:-60px;top:-80px;filter:blur(4px)}
+  .banner::after{content:"";position:absolute;width:130px;height:130px;border-radius:50%;border:1px solid rgba(255,255,255,.25);right:14px;bottom:-70px}
+  .banner h2{font-size:19px;margin-bottom:7px;position:relative}.banner p{font-size:11px;opacity:.9;position:relative}
+  .quick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 12px 16px}
+  .quick div{background:rgba(255,255,255,.045);border:1px solid var(--line);border-radius:14px;padding:12px 4px;text-align:center;font-size:11px;backdrop-filter:blur(12px);cursor:pointer;transition:.2s}
+  .quick div:hover{transform:translateY(-4px);border-color:rgba(255,138,92,.4);box-shadow:0 8px 20px rgba(0,0,0,.3)}
+  .quick .qi{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;margin:0 auto 7px;font-size:15px;font-weight:800;color:#fff;background:linear-gradient(135deg,var(--hot1),var(--hot2));box-shadow:0 0 18px rgba(255,110,100,.35)}
+  .quick div:nth-child(2) .qi{background:linear-gradient(135deg,#8b7bff,#5f6dff);box-shadow:0 0 18px rgba(130,110,255,.35)}
+  .quick div:nth-child(3) .qi{background:linear-gradient(135deg,#35c894,#4fe0a6);box-shadow:0 0 18px rgba(79,224,166,.3)}
+  .quick div:nth-child(4) .qi{background:linear-gradient(135deg,#ffb347,#ff8a5c);box-shadow:0 0 18px rgba(255,160,80,.3)}
+  .sec-title{font-size:14px;font-weight:800;margin:18px 12px 11px;display:flex;justify-content:space-between;align-items:center}
+  .sec-title span{font-size:11px;color:var(--sub);font-weight:400;cursor:pointer}
+  .cards{display:flex;gap:10px;overflow-x:auto;padding:0 12px;scrollbar-width:none}
+  .cards::-webkit-scrollbar{display:none}
+  .card{min-width:152px;background:rgba(255,255,255,.045);border:1px solid var(--line);border-radius:14px;padding:12px;backdrop-filter:blur(14px);transition:.2s}
+  .card:hover{transform:translateY(-4px);border-color:rgba(255,138,92,.35)}
+  .card .thumb{height:74px;border-radius:10px;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:800;margin-bottom:9px;background:linear-gradient(135deg,#7c4436,#c96f4a)}
+  .card .thumb.g{background:linear-gradient(135deg,#2f6b57,#4fa37d)}
+  .card .name{font-size:13px;font-weight:750}.card .desc{font-size:10px;color:var(--sub);margin:3px 0}
+  .card .price{color:#ffab84;font-weight:800;font-size:15px}
+  .list{margin:0 12px 14px;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:14px;overflow:hidden;backdrop-filter:blur(12px)}
+  .row{display:flex;align-items:center;justify-content:space-between;padding:14px;border-bottom:1px solid rgba(255,255,255,.055);font-size:12px}
+  .row:last-child{border-bottom:none}.row .l{font-weight:650}.row .r{color:var(--sub)}
+  .row .r.strong{color:#ffab84;font-weight:800}
+  .tag{display:inline-block;padding:3px 8px;border-radius:10px;font-size:9px;font-weight:700;background:rgba(255,138,92,.14);color:#ffb08c;border:1px solid rgba(255,138,92,.25)}
+  .tag.green{background:rgba(79,224,166,.11);color:var(--green);border-color:rgba(79,224,166,.22)}
+  .tag.orange{background:rgba(255,196,107,.11);color:var(--orange);border-color:rgba(255,196,107,.22)}
+  .chip-row{display:flex;gap:8px;overflow-x:auto;padding:0 12px;margin-bottom:13px;scrollbar-width:none}
+  .chip-row::-webkit-scrollbar{display:none}
+  .chip{padding:7px 14px;border-radius:18px;background:rgba(255,255,255,.045);border:1px solid var(--line);color:var(--sub);font-size:11px;white-space:nowrap;cursor:pointer;transition:.2s}
+  .chip.active{color:#fff;border-color:transparent;background:linear-gradient(120deg,var(--hot1),var(--hot2));box-shadow:0 5px 16px rgba(255,100,100,.3)}
+  .form-card{margin:0 12px 14px;background:rgba(255,255,255,.045);border:1px solid var(--line);border-radius:14px;padding:14px;backdrop-filter:blur(14px)}
+  .form-card h3{font-size:13px;margin-bottom:11px;font-weight:750}
   .slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-  .slot{padding:9px 0;text-align:center;border-radius:8px;background:#f6f7f9;font-size:12px;cursor:pointer;border:1px solid transparent}
-  .slot.active{background:var(--primary-light);color:var(--primary);border-color:var(--primary);font-weight:700}
-  .slot.full{background:#f0f2f5;color:#b3bcc8;text-decoration:line-through}
-  .btn{display:block;width:calc(100% - 24px);margin:10px 12px;background:var(--primary);color:#fff;border:none;border-radius:24px;padding:13px;font-size:14px;font-weight:700;cursor:pointer}
-  .btn.ghost{background:#fff;color:var(--primary);border:1px solid var(--primary)}
+  .slot{padding:9px 0;text-align:center;border-radius:9px;background:rgba(255,255,255,.05);border:1px solid transparent;font-size:11px;cursor:pointer;transition:.2s}
+  .slot:hover{border-color:rgba(255,138,92,.35)}
+  .slot.active{background:linear-gradient(120deg,rgba(255,138,92,.9),rgba(255,79,139,.8));color:#fff;font-weight:800;box-shadow:0 0 16px rgba(255,100,100,.3)}
+  .slot.full{background:rgba(255,255,255,.02);color:#6a778a;text-decoration:line-through}
+  .btn{display:block;width:calc(100% - 24px);margin:10px 12px;border:none;border-radius:25px;padding:14px;font-size:14px;font-weight:800;color:#fff;cursor:pointer;background:linear-gradient(120deg,var(--hot1),var(--hot2));box-shadow:0 10px 26px rgba(255,90,110,.32);transition:.2s}
+  .btn:hover{transform:translateY(-2px);box-shadow:0 14px 32px rgba(255,90,110,.45)}
+  .btn.ghost{background:rgba(255,255,255,.05);border:1px solid var(--line);box-shadow:none;color:var(--ink)}
   .product-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:0 12px}
-  .prod{background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 10px rgba(28,45,70,.04)}
-  .prod .pic{height:88px;background:linear-gradient(135deg,#f5e2d5,#ead0bd);display:grid;place-items:center;color:var(--primary-dark);font-size:12px;font-weight:700}
-  .prod .pic.g{background:linear-gradient(135deg,#dfeee6,#c8e2d4);color:var(--green)}
-  .prod .pic.b{background:linear-gradient(135deg,#e5edf9,#ccdcef);color:#4a7fd1}
-  .prod .info{padding:10px}.prod .n{font-size:13px;font-weight:700}.prod .d{font-size:11px;color:var(--sub);margin:3px 0}
-  .prod .p{color:var(--primary);font-weight:750;font-size:15px}.prod .buy{float:right;font-size:11px;background:var(--primary);color:#fff;border:none;border-radius:12px;padding:4px 9px;cursor:pointer}
-  .profile-top{background:linear-gradient(135deg,var(--primary),#dd916f);margin:0;border-radius:0 0 18px 18px;padding:20px 16px;color:#fff}
-  .profile-top .name{font-size:17px;font-weight:700;margin-bottom:4px}.profile-top .meta{font-size:12px;opacity:.85}
-  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:-14px 12px 14px;position:relative}
-  .stats div{background:#fff;border-radius:10px;padding:12px 4px;text-align:center;box-shadow:0 2px 10px rgba(28,45,70,.05)}
-  .stats b{display:block;font-size:16px;color:var(--primary);margin-bottom:2px}.stats span{font-size:11px;color:var(--sub)}
-  .member-card{margin:0 12px 14px;background:linear-gradient(120deg,#fff6ef,#fde7d7);border-radius:12px;padding:14px;border:1px solid #f3dccb}
-  .member-card .t{font-weight:700;font-size:13px;margin-bottom:8px}.member-card .n{font-size:22px;font-weight:750;color:var(--primary-dark)}
-  .qr{width:70px;height:70px;background:repeating-linear-gradient(45deg,#2c3b4d 0 4px,#fff 4px 8px);border-radius:6px;float:right;margin-top:-34px}
-  .nav{height:62px;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);align-items:center}
-  .nav div{text-align:center;font-size:11px;color:var(--sub);cursor:pointer;line-height:1.5}
-  .nav div.active{color:var(--primary);font-weight:700}
-  .nav div b{display:block;font-size:17px;font-weight:600}
-  .login{position:absolute;inset:0;background:linear-gradient(180deg,#f8e8dc,#fff 55%);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:5;text-align:center}
-  .login .logo{width:64px;height:64px;border-radius:18px;background:var(--primary);color:#fff;display:grid;place-items:center;font-size:28px;font-weight:700;margin-bottom:20px}
-  .login h2{font-size:20px;margin-bottom:8px}.login p{font-size:12px;color:var(--sub);margin-bottom:40px}
-  .login .wxbtn{background:#07c160;color:#fff;border:none;border-radius:24px;padding:13px 44px;font-size:14px;font-weight:700;cursor:pointer}
-  .login .skip{margin-top:16px;font-size:12px;color:var(--primary);cursor:pointer}
-  .note{background:#fff8ef;border:1px solid #f6dfc2;color:#a86a25;font-size:11px;padding:9px 12px;border-radius:8px;margin:0 12px 12px}
-  .side-note{max-width:260px;color:#5c6b80;font-size:13px;line-height:1.8}
-  .side-note h2{font-size:18px;color:var(--ink);margin-bottom:12px}
+  .prod{background:rgba(255,255,255,.045);border:1px solid var(--line);border-radius:14px;overflow:hidden;transition:.25s;backdrop-filter:blur(12px)}
+  .prod:hover{transform:translateY(-5px) rotateX(4deg);border-color:rgba(255,138,92,.4);box-shadow:0 14px 30px rgba(0,0,0,.35)}
+  .prod .pic{height:88px;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:800;background:linear-gradient(135deg,#7c4436,#c96f4a)}
+  .prod .pic.g{background:linear-gradient(135deg,#2f6b57,#4fa37d)}
+  .prod .pic.b{background:linear-gradient(135deg,#3e5d8f,#6f9bd6)}
+  .prod .info{padding:10px}.prod .n{font-size:12px;font-weight:750}.prod .d{font-size:10px;color:var(--sub);margin:3px 0}
+  .prod .p{color:#ffab84;font-weight:800;font-size:14px}.prod .buy{float:right;font-size:10px;border:none;border-radius:12px;padding:4px 9px;color:#fff;cursor:pointer;background:linear-gradient(120deg,var(--hot1),var(--hot2))}
+  .profile-top{padding:22px 16px;color:#fff;position:relative;overflow:hidden;background:linear-gradient(125deg,rgba(255,138,92,.95),rgba(255,79,139,.85) 60%,rgba(139,123,255,.85));border-radius:0 0 20px 20px}
+  .profile-top::after{content:"";position:absolute;width:170px;height:170px;border-radius:50%;border:1px solid rgba(255,255,255,.22);right:-40px;bottom:-100px}
+  .profile-top .name{font-size:17px;font-weight:800;margin-bottom:5px;position:relative}.profile-top .meta{font-size:11px;opacity:.88;position:relative}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:-16px 12px 15px;position:relative}
+  .stats div{background:rgba(25,32,46,.9);border:1px solid var(--line);border-radius:12px;padding:12px 4px;text-align:center;backdrop-filter:blur(16px)}
+  .stats b{display:block;font-size:16px;color:#ffab84;margin-bottom:3px}.stats span{font-size:10px;color:var(--sub)}
+  .member-card{margin:0 12px 15px;border-radius:14px;padding:15px;position:relative;overflow:hidden;border:1px solid rgba(255,138,92,.3);background:linear-gradient(120deg,#fff6ef,#fde7d7)}
+  .member-card::before{content:"";position:absolute;top:0;left:-60%;width:45%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);transform:skewX(-22deg);animation:cardSheen 5s infinite}
+  @keyframes cardSheen{0%,60%{left:-60%}100%{left:150%}}
+  .member-card .t{font-weight:800;font-size:12px;margin-bottom:8px;color:var(--primary-dark,#7c4436)}
+  .member-card .n{font-size:21px;font-weight:850;color:#8a3f28}
+  .qr{width:72px;height:72px;background:repeating-linear-gradient(45deg,#263347 0 4px,#fff 4px 8px);border-radius:7px;float:right;margin-top:-32px;border:2px solid #fff;box-shadow:0 3px 12px rgba(0,0,0,.15)}
+  .nav{height:64px;background:rgba(18,24,36,.92);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);align-items:center;backdrop-filter:blur(18px)}
+  .nav div{text-align:center;font-size:10px;color:var(--sub);cursor:pointer;line-height:1.5;position:relative}
+  .nav div b{display:block;font-size:18px;font-weight:650}
+  .nav div.active{color:#fff}
+  .nav div.active::before{content:"";position:absolute;top:-8px;left:50%;transform:translateX(-50%);width:34px;height:3px;border-radius:3px;background:linear-gradient(90deg,var(--hot1),var(--hot2));box-shadow:0 0 12px var(--hot1)}
+  .login{position:absolute;inset:0;background:linear-gradient(180deg,#251724,#121826 60%);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:5;text-align:center}
+  .login::before{content:"";position:absolute;width:280px;height:280px;border-radius:50%;background:radial-gradient(circle,rgba(255,110,100,.3),transparent 68%);filter:blur(30px);top:80px}
+  .login .logo{width:68px;height:68px;border-radius:20px;display:grid;place-items:center;font-size:30px;font-weight:850;color:#fff;margin-bottom:22px;position:relative;background:linear-gradient(135deg,var(--hot1),var(--hot2));box-shadow:0 0 34px rgba(255,100,100,.5);animation:pulse 2.8s ease-in-out infinite}
+  @keyframes pulse{50%{box-shadow:0 0 50px rgba(255,90,140,.8);transform:translateY(-3px)}}
+  .login h2{font-size:21px;position:relative}.login p{font-size:11px;color:var(--sub);margin:8px 0 42px;position:relative}
+  .login .wxbtn{border:none;border-radius:26px;padding:14px 46px;font-size:14px;font-weight:800;color:#fff;cursor:pointer;position:relative;background:linear-gradient(120deg,#12c96a,#07a85b);box-shadow:0 10px 28px rgba(18,201,106,.35)}
+  .login .skip{margin-top:18px;font-size:11px;color:#ffab84;cursor:pointer}
+  .note{background:linear-gradient(90deg,rgba(255,138,92,.12),rgba(139,123,255,.07));border:1px solid rgba(255,138,92,.2);color:#ffc0a0;font-size:10px;padding:10px 12px;border-radius:9px;margin:0 12px 12px}
+  .side-note{max-width:275px;color:#9aa7bb;font-size:13px;line-height:1.85}
+  .side-note h2{font-size:19px;color:#fff;margin-bottom:12px}
   @media(max-width:900px){.side-note{display:none}}
 </style>
 </head>
@@ -119,9 +146,9 @@
 
       <div class="page" id="cards">
         <div class="chip-row"><div class="chip active">次卡 / 疗程卡</div><div class="chip">储值充值</div><div class="chip">套餐</div></div>
-        <div class="form-card"><h3>10次艾灸卡 <span class="tag">热销</span></h3><div class="desc" style="font-size:12px;color:var(--sub);line-height:1.7">适用于温和灸、脐灸，有效期 180 天，共 10 次，到店核销扣次。</div><div style="font-size:22px;color:var(--primary);font-weight:750;margin:10px 0">¥980</div><button class="btn" style="width:100%;margin:0">立即购买</button></div>
-        <div class="form-card"><h3>暖宫疗程卡</h3><div style="font-size:12px;color:var(--sub);line-height:1.7">12 次脐灸，有效期 365 天，含 2 次泡脚包。</div><div style="font-size:22px;color:var(--primary);font-weight:750;margin:10px 0">¥1,680</div><button class="btn" style="width:100%;margin:0">立即购买</button></div>
-        <div class="form-card"><h3>储值 1000 送 150</h3><div style="font-size:12px;color:var(--sub);line-height:1.7">余额可用于所有项目与商品，长期有效。</div><div style="font-size:22px;color:var(--primary);font-weight:750;margin:10px 0">¥1,000</div><button class="btn" style="width:100%;margin:0">立即充值</button></div>
+        <div class="form-card"><h3>10次艾灸卡 <span class="tag">热销</span></h3><div style="font-size:11px;color:var(--sub);line-height:1.7">适用于温和灸、脐灸，有效期 180 天，共 10 次，到店核销扣次。</div><div style="font-size:22px;color:#ffab84;font-weight:850;margin:10px 0">¥980</div><button class="btn" style="width:100%;margin:0">立即购买</button></div>
+        <div class="form-card"><h3>暖宫疗程卡</h3><div style="font-size:11px;color:var(--sub);line-height:1.7">12 次脐灸，有效期 365 天，含 2 次泡脚包。</div><div style="font-size:22px;color:#ffab84;font-weight:850;margin:10px 0">¥1,680</div><button class="btn" style="width:100%;margin:0">立即购买</button></div>
+        <div class="form-card"><h3>储值 1000 送 150</h3><div style="font-size:11px;color:var(--sub);line-height:1.7">余额可用于所有项目与商品，长期有效。</div><div style="font-size:22px;color:#ffab84;font-weight:850;margin:10px 0">¥1,000</div><button class="btn" style="width:100%;margin:0">立即充值</button></div>
         <div class="form-card"><h3>我的卡包</h3>
           <div class="row" style="padding:8px 0"><span class="l">10次艾灸卡</span><span class="r strong">剩余 7 次</span></div>
           <div class="row" style="padding:8px 0"><span class="l">账户余额</span><span class="r strong">¥320.00</span></div>
@@ -139,15 +166,13 @@
           <div class="prod"><div class="pic b">艾草精油</div><div class="info"><div class="n">艾草精油</div><div class="d">30ml</div><div class="p">¥39 <button class="buy">购买</button></div></div></div>
         </div>
         <div class="sec-title">我的商品订单 <span>全部 ›</span></div>
-        <div class="list">
-          <div class="row"><span class="l">泡脚包 x2 · ¥76</span><span class="r"><span class="tag orange">待自提</span></span></div>
-        </div>
+        <div class="list"><div class="row"><span class="l">泡脚包 x2 · ¥76</span><span class="r"><span class="tag orange">待自提</span></span></div></div>
       </div>
 
       <div class="page" id="profile">
         <div class="profile-top"><div class="name">王女士 <span class="tag">金卡会员</span></div><div class="meta">手机号 138****2210 · 积分 1,260</div></div>
         <div class="stats"><div><b>¥320.00</b><span>余额</span></div><div><b>7 次</b><span>次卡</span></div><div><b>8 张</b><span>优惠券</span></div></div>
-        <div class="member-card"><div class="t">到店核销二维码</div><div class="n">M-20260718</div><div class="qr"></div><div style="font-size:11px;color:var(--sub);margin-top:10px">出示给店员扫码，优先扣次卡，其次扣余额</div></div>
+        <div class="member-card"><div class="t">到店核销二维码</div><div class="n">M-20260718</div><div class="qr"></div><div style="font-size:10px;color:#8a6a58;margin-top:12px">出示给店员扫码，优先扣次卡，其次扣余额</div></div>
         <div class="list">
           <div class="row"><span class="l">我的预约</span><span class="r">2 条 ›</span></div>
           <div class="row"><span class="l">消费记录</span><span class="r">›</span></div>
@@ -158,7 +183,7 @@
       </div>
 
       <div class="page" id="distribution">
-        <div class="form-card"><h3>我的推广码</h3><div style="text-align:center;padding:14px"><div class="qr" style="float:none;margin:0 auto 10px;width:100px;height:100px"></div><div style="font-size:12px;color:var(--sub)">好友通过此码注册并首次购卡，你得 10% 佣金</div></div></div>
+        <div class="form-card"><h3>我的推广码</h3><div style="text-align:center;padding:14px"><div class="qr" style="float:none;margin:0 auto 10px;width:104px;height:104px"></div><div style="font-size:11px;color:var(--sub)">好友通过此码注册并首次购卡，你得 10% 佣金</div></div></div>
         <div class="stats"><div><b>¥860.00</b><span>可提现</span></div><div><b>¥426.00</b><span>待结算</span></div><div><b>12 人</b><span>已推广</span></div></div>
         <div class="form-card"><h3>佣金明细</h3>
           <div class="row" style="padding:8px 0"><span class="l">王女士购卡</span><span class="r strong">+¥98.00</span></div>
@@ -182,8 +207,8 @@
     </div>
   </div>
   <div class="side-note">
-    <h2>微信小程序原型</h2>
-    这是可点击原型：顶部“微信一键登录”进入；底部导航切换首页、预约、商城、我的；“我的”页面可进入分销中心。预约页可点选时段，商城可浏览商品。正式版将使用微信登录授权与微信支付。
+    <h2>极光版小程序原型</h2>
+    暗色极光背景 + 玻璃拟态卡片 + 霓虹渐变高光，会员卡带扫光动效，按钮和导航带发光反馈。交互保持不变：登录进入、底部导航切换、预约选时段、商城浏览、分销中心入口。
   </div>
 </div>
 <script>
