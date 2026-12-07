@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>艾灸养生店 · PC 管理后台原型（极光版）</title>
+<style>
+  :root{
+    --hot1:#ff8a5c; --hot2:#ff4f8b; --cool1:#7b7bff; --ink:#e9eef7; --sub:#92a0b5;
+    --glass:rgba(24,31,44,.72); --line:rgba(255,255,255,.08); --green:#4fe0a6; --orange:#ffc46b; --red:#ff6e7a; --blue:#7fb4ff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:#0b0f17;color:var(--ink);font-size:14px;min-height:100vh;overflow-x:hidden}
+  body::before,body::after{content:"";position:fixed;border-radius:50%;filter:blur(90px);z-index:0;pointer-events:none;animation:aurora 16s ease-in-out infinite alternate}
+  body::before{width:520px;height:520px;background:radial-gradient(circle,rgba(255,105,80,.28),transparent 70%);top:-160px;left:22%}
+  body::after{width:480px;height:480px;background:radial-gradient(circle,rgba(105,105,255,.26),transparent 70%);bottom:-180px;right:8%;animation-delay:-8s}
+  @keyframes aurora{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(60px,40px,0) scale(1.15)}}
+  .app{display:flex;min-height:100vh;position:relative;z-index:1}
+  .side{width:218px;background:linear-gradient(180deg,rgba(18,24,36,.92),rgba(12,17,26,.88));backdrop-filter:blur(20px);border-right:1px solid var(--line);position:fixed;height:100vh;overflow-y:auto;box-shadow:12px 0 40px rgba(0,0,0,.25)}
+  .brand{height:66px;display:flex;align-items:center;gap:11px;padding:0 19px;border-bottom:1px solid var(--line);font-weight:800;font-size:16px;letter-spacing:.6px;color:#fff}
+  .brand .mark{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-size:15px;color:#fff;background:linear-gradient(135deg,var(--hot1),var(--hot2));box-shadow:0 0 22px rgba(255,110,100,.55);animation:pulse 3s ease-in-out infinite}
+  @keyframes pulse{50%{box-shadow:0 0 34px rgba(255,90,140,.8)}}
+  .nav{padding:14px 9px}
+  .nav-title{font-size:10px;color:#66758c;padding:12px 13px 7px;letter-spacing:2px;text-transform:uppercase}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:10px;cursor:pointer;color:#a9b6c9;margin-bottom:3px;transition:.22s;position:relative}
+  .nav-item:hover{background:rgba(255,255,255,.05);color:#fff;transform:translateX(3px)}
+  .nav-item.active{color:#fff;background:linear-gradient(90deg,rgba(255,138,92,.22),rgba(255,79,139,.06));box-shadow:inset 0 0 0 1px rgba(255,150,105,.28),0 0 20px rgba(255,100,90,.12)}
+  .nav-item.active::before{content:"";position:absolute;left:0;top:20%;height:60%;width:3px;border-radius:3px;background:linear-gradient(var(--hot1),var(--hot2));box-shadow:0 0 12px var(--hot1)}
+  .nav-item .ic{width:19px;text-align:center;font-size:15px}
+  .nav-item.active .ic{text-shadow:0 0 14px var(--hot1)}
+  .main{margin-left:218px;width:calc(100% - 218px)}
+  .topbar{height:66px;background:rgba(15,20,30,.7);backdrop-filter:blur(18px);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 28px;position:sticky;top:0;z-index:10}
+  .crumb{color:var(--sub)}.crumb b{color:#fff}
+  .top-right{display:flex;align-items:center;gap:15px}
+  .search{border:1px solid var(--line);border-radius:20px;padding:8px 15px;width:210px;color:#7d8ca3;background:rgba(255,255,255,.04)}
+  .avatar{width:33px;height:33px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;background:linear-gradient(135deg,var(--hot1),var(--hot2));box-shadow:0 0 16px rgba(255,110,100,.4)}
+  .content{padding:26px 28px 44px}
+  .page{display:none}.page.active{display:block;animation:pageIn .38s cubic-bezier(.2,.8,.2,1)}
+  @keyframes pageIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  .page-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:19px}
+  .page-head h1{font-size:22px;font-weight:800;letter-spacing:.4px;background:linear-gradient(90deg,#fff,#ffc4a8);-webkit-background-clip:text;color:transparent}
+  .page-head p{color:var(--sub);font-size:12px;margin-top:5px}
+  .btn{border:none;border-radius:10px;padding:10px 18px;cursor:pointer;font-size:13px;font-weight:700;color:#fff;background:linear-gradient(120deg,var(--hot1),var(--hot2));box-shadow:0 8px 22px rgba(255,90,110,.28);position:relative;overflow:hidden;transition:.2s}
+  .btn:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(255,90,110,.42)}
+  .btn::after{content:"";position:absolute;top:0;left:-80%;width:45%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);transform:skewX(-25deg);animation:shine 4s infinite}
+  @keyframes shine{0%,60%{left:-80%}100%{left:140%}}
+  .btn.ghost{background:rgba(255,255,255,.05);color:var(--ink);box-shadow:none;border:1px solid var(--line)}
+  .btn.ghost::after{display:none}
+  .grid{display:grid;gap:16px}.g4{grid-template-columns:repeat(4,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g2{grid-template-columns:repeat(2,1fr)}
+  .card{background:linear-gradient(150deg,rgba(33,41,57,.82),rgba(18,24,35,.74));backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:15px;padding:18px;box-shadow:0 12px 32px rgba(0,0,0,.26);transition:.25s;position:relative;overflow:hidden}
+  .card:hover{transform:translateY(-3px);border-color:rgba(255,150,105,.24);box-shadow:0 16px 38px rgba(0,0,0,.34)}
+  .card::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 85% 0%,rgba(255,138,92,.09),transparent 45%);pointer-events:none}
+  .stat .label{color:var(--sub);font-size:12px}
+  .stat .value{font-size:27px;font-weight:800;margin:11px 0 5px;background:linear-gradient(90deg,#fff,#ffb48d);-webkit-background-clip:text;color:transparent}
+  .stat .trend{font-size:11px;color:var(--green)}.stat .trend.down{color:var(--red)}
+  .card h3{font-size:14px;margin-bottom:14px;font-weight:750;letter-spacing:.4px}
+  .chart{height:174px;display:flex;align-items:flex-end;gap:10px;padding-top:12px}
+  .bar-wrap{flex:1;display:flex;flex-direction:column;align-items:center;gap:7px;height:100%;justify-content:flex-end}
+  .bar{width:64%;border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,var(--hot1),var(--hot2));box-shadow:0 0 16px rgba(255,110,100,.45);min-height:8px;transition:.3s}
+  .bar:hover{filter:brightness(1.25)}
+  .bar.alt{background:linear-gradient(180deg,var(--cool1),#4f7dff);box-shadow:0 0 16px rgba(110,120,255,.45)}
+  .bar-wrap span{font-size:10px;color:var(--sub)}
+  .table{width:100%;border-collapse:collapse;font-size:12px}
+  .table th,.table td{padding:12px 13px;text-align:left;border-bottom:1px solid rgba(255,255,255,.055)}
+  .table th{color:var(--sub);font-weight:650;font-size:11px;letter-spacing:.4px;text-transform:uppercase}
+  .table tr:hover td{background:rgba(255,255,255,.025)}
+  .table tr:last-child td{border-bottom:none}
+  .tag{display:inline-block;padding:3px 9px;border-radius:11px;font-size:10px;font-weight:700;background:rgba(255,138,92,.13);color:#ffb08c;border:1px solid rgba(255,138,92,.25)}
+  .tag.green{background:rgba(79,224,166,.11);color:var(--green);border-color:rgba(79,224,166,.22)}
+  .tag.orange{background:rgba(255,196,107,.11);color:var(--orange);border-color:rgba(255,196,107,.22)}
+  .tag.blue{background:rgba(127,180,255,.11);color:var(--blue);border-color:rgba(127,180,255,.22)}
+  .tag.red{background:rgba(255,110,122,.12);color:var(--red);border-color:rgba(255,110,122,.25)}
+  .mini-avatar{width:27px;height:27px;border-radius:50%;display:inline-grid;place-items:center;font-size:10px;font-weight:800;margin-right:8px;color:#fff;background:linear-gradient(135deg,#5d6b83,#8797b1)}
+  .tabs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+  .tab{padding:7px 15px;border-radius:18px;cursor:pointer;font-size:12px;color:var(--sub);background:rgba(255,255,255,.04);border:1px solid var(--line);transition:.2s}
+  .tab:hover{color:#fff}.tab.active{color:#fff;background:linear-gradient(120deg,rgba(255,138,92,.9),rgba(255,79,139,.85));border-color:transparent;box-shadow:0 5px 18px rgba(255,100,100,.3)}
+  .product-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .product{border:1px solid var(--line);border-radius:13px;overflow:hidden;background:rgba(255,255,255,.025);transition:.25s}
+  .product:hover{transform:translateY(-4px) rotateX(3deg);border-color:rgba(255,150,105,.3);box-shadow:0 14px 30px rgba(0,0,0,.3)}
+  .product .pic{height:92px;display:grid;place-items:center;color:#fff;font-size:13px;font-weight:800;background:linear-gradient(135deg,#7c4436,#c96f4a)}
+  .product .pic.green{background:linear-gradient(135deg,#2f6b57,#4fa37d)}
+  .product .pic.blue{background:linear-gradient(135deg,#3e5d8f,#6f9bd6)}
+  .product .info{padding:12px}.product .name{font-weight:750;margin-bottom:4px}
+  .product .meta{color:var(--sub);font-size:11px}.product .price{color:#ffab84;font-weight:800;font-size:16px;margin-top:8px}
+  .stock-warn{color:var(--red);font-size:11px;font-weight:700;margin-top:4px}
+  .calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+  .day{background:rgba(255,255,255,.025);border:1px solid var(--line);border-radius:10px;padding:10px;min-height:94px}
+  .day .d{font-weight:700;color:var(--sub);font-size:11px;margin-bottom:8px}
+  .slot{font-size:10px;padding:4px 6px;border-radius:5px;background:rgba(255,138,92,.13);color:#ffb08c;margin-bottom:4px;cursor:pointer;border:1px solid rgba(255,138,92,.22)}
+  .slot:hover{background:rgba(255,138,92,.25)}
+  .slot.full{background:rgba(255,255,255,.03);color:#6f7d92;border-color:transparent}
+  .promo{display:flex;justify-content:space-between;align-items:center;padding:13px;border:1px solid var(--line);border-radius:10px;margin-bottom:10px;background:rgba(255,255,255,.025)}
+  .promo .t{font-weight:750}.promo .d{color:var(--sub);font-size:11px;margin-top:4px}
+  .switch{width:39px;height:22px;border-radius:12px;position:relative;cursor:pointer;flex-shrink:0;background:linear-gradient(90deg,var(--green),#79efc0);box-shadow:0 0 14px rgba(79,224,166,.3)}
+  .switch::after{content:"";position:absolute;width:18px;height:18px;background:#fff;border-radius:50%;top:2px;right:2px;transition:.2s;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+  .switch.off{background:rgba(255,255,255,.12);box-shadow:none}.switch.off::after{right:auto;left:2px}
+  .form-row{display:flex;gap:14px;margin-bottom:14px}.field{flex:1}
+  .field label{display:block;font-size:11px;color:var(--sub);margin-bottom:6px}
+  .field input,.field select{width:100%;padding:10px 11px;border:1px solid var(--line);border-radius:8px;font-size:12px;background:rgba(255,255,255,.04);color:#fff}
+  .notice{background:linear-gradient(90deg,rgba(255,138,92,.12),rgba(255,79,139,.05));border:1px solid rgba(255,138,92,.22);color:#ffc0a0;padding:12px 14px;border-radius:9px;font-size:12px;margin-bottom:16px}
+  @media(max-width:1100px){.g4{grid-template-columns:repeat(2,1fr)}.product-grid{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(2,1fr)}}
+</style>
+<style>
+  .theme-bar{position:fixed;right:18px;bottom:18px;z-index:999;display:flex;gap:6px;align-items:center;background:rgba(12,17,26,.88);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.14);border-radius:24px;padding:7px 10px;box-shadow:0 12px 32px rgba(0,0,0,.35)}
+  .theme-bar span{font-size:11px;color:#9aa7bb;margin-right:4px}
+  .theme-bar button{border:none;background:transparent;color:#aab6c8;font-size:11px;padding:6px 11px;border-radius:14px;cursor:pointer;transition:.2s}
+  .theme-bar button:hover{color:#fff;background:rgba(255,255,255,.08)}
+  .theme-bar button.active{color:#fff;background:linear-gradient(120deg,#ff8a5c,#ff4f8b);box-shadow:0 0 14px rgba(255,110,100,.4)}
+  body.theme-guochao{--hot1:#b4432c;--hot2:#c89b4a;--cool1:#4a7d6b;--ink:#2e332d;--sub:#756d5b;--line:rgba(120,90,50,.22);--green:#4a7d6b;--orange:#c89b4a;--red:#b4432c;--blue:#4a6b7c;background:#efe7d8;font-family:"Songti SC","STSong",serif}
+  body.theme-guochao::before,body.theme-guochao::after{background:radial-gradient(circle,rgba(180,67,44,.14),transparent 70%)}
+  body.theme-guochao .side{background:rgba(32,40,42,.96);border-right:1px solid rgba(200,155,74,.32)}
+  body.theme-guochao .brand{color:#f3e7cf}
+  body.theme-guochao .nav-item.active{background:rgba(180,67,44,.2);box-shadow:inset 0 0 0 1px rgba(200,155,74,.35)}
+  body.theme-guochao .topbar{background:rgba(247,241,230,.94);border-bottom-color:rgba(120,90,50,.18)}
+  body.theme-guochao .crumb{color:#7a705e}body.theme-guochao .crumb b{color:#2f342e}
+  body.theme-guochao .card{background:rgba(255,251,242,.94);border-color:rgba(120,90,50,.2);backdrop-filter:none;box-shadow:0 8px 22px rgba(80,60,30,.08)}
+  body.theme-guochao .card::before{background:radial-gradient(circle at 88% 0%,rgba(180,67,44,.08),transparent 45%)}
+  body.theme-guochao .stat .value{background:none;color:#3b3a30}
+  body.theme-guochao .bar{background:linear-gradient(180deg,#b4432c,#c89b4a);box-shadow:none;border-radius:3px 3px 0 0}
+  body.theme-guochao .bar.alt{background:linear-gradient(180deg,#4a7d6b,#7fa894)}
+  body.theme-guochao .btn{border-radius:5px;background:linear-gradient(120deg,#b4432c,#c89b4a)}
+  body.theme-guochao .table th{color:#8a7d68}body.theme-guochao .table td{border-bottom-color:rgba(120,90,50,.13)}
+  body.theme-guochao .notice{background:rgba(180,67,44,.08);border-color:rgba(180,67,44,.2);color:#9b4029}
+  body.theme-guochao .product .pic{background:linear-gradient(135deg,#8c5a3c,#c1875f)}
+  body.theme-guochao .search{background:rgba(120,90,50,.05);border-color:rgba(120,90,50,.2);color:#8a7d68}
+  body.theme-warm{--hot1:#d4af37;--hot2:#a67c2e;--cool1:#a4834f;--ink:#3a2f28;--sub:#8a7a6c;--line:rgba(160,130,80,.26);--green:#6b8f5e;--orange:#c9973f;--red:#b25c4a;--blue:#7a8fa8;background:#f7f2ea;font-family:Georgia,"PingFang SC",serif}
+  body.theme-warm::before,body.theme-warm::after{background:radial-gradient(circle,rgba(201,162,39,.18),transparent 70%)}
+  body.theme-warm .side{background:linear-gradient(180deg,#2e2721,#241f1a);border-right:1px solid rgba(201,162,39,.25)}
+  body.theme-warm .brand{color:#f7ecd8}body.theme-warm .brand .mark{background:linear-gradient(135deg,#d4af37,#a67c2e);box-shadow:0 0 18px rgba(201,162,39,.35)}
+  body.theme-warm .topbar{background:rgba(255,251,244,.92);border-bottom-color:rgba(160,130,80,.2)}
+  body.theme-warm .crumb{color:#8a7a6c}body.theme-warm .crumb b{color:#4a382b}
+  body.theme-warm .card{background:linear-gradient(150deg,rgba(255,252,246,.97),rgba(250,244,235,.94));border-color:rgba(180,145,85,.3);backdrop-filter:none;box-shadow:0 12px 28px rgba(90,65,35,.1)}
+  body.theme-warm .stat .value{background:linear-gradient(90deg,#4a382b,#a67c2e);-webkit-background-clip:text;color:transparent}
+  body.theme-warm .bar{background:linear-gradient(180deg,#d4af37,#a67c2e);box-shadow:0 0 12px rgba(201,162,39,.25);border-radius:8px 8px 2px 2px}
+  body.theme-warm .bar.alt{background:linear-gradient(180deg,#a4834f,#c9a978)}
+  body.theme-warm .btn{border-radius:8px;background:linear-gradient(120deg,#d4af37,#a67c2e)}
+  body.theme-warm .table th{color:#9a8a78}body.theme-warm .table td{border-bottom-color:rgba(160,130,80,.15)}
+  body.theme-warm .notice{background:rgba(201,162,39,.1);border-color:rgba(201,162,39,.25);color:#8a6a2e}
+  body.theme-warm .product .pic{background:linear-gradient(135deg,#a67c2e,#d4af37)}
+  body.theme-warm .search{background:rgba(201,162,39,.05);border-color:rgba(160,130,80,.25);color:#9a8a78}
+  body.theme-cartoon{--hot1:#4cbf6b;--hot2:#8fd45f;--cool1:#3aa6c9;--ink:#234b3a;--sub:#5c8a70;--line:rgba(47,143,91,.3);--green:#2f9e5f;--orange:#ff9f43;--red:#ef5b5b;--blue:#4aa8d8;background:#e9f9e8;font-family:"Arial Rounded MT Bold","PingFang SC",sans-serif}
+  body.theme-cartoon::before{background:radial-gradient(circle,rgba(76,191,107,.3),transparent 70%)}
+  body.theme-cartoon::after{background:radial-gradient(circle,rgba(168,224,99,.26),transparent 70%)}
+  body.theme-cartoon .side{background:linear-gradient(180deg,#3aa45f,#247948);border-right:3px solid #1d6840}
+  body.theme-cartoon .brand{color:#fff}body.theme-cartoon .brand .mark{background:#fff;color:#247948;box-shadow:0 3px 0 #1d6840}
+  body.theme-cartoon .nav-title{color:#cdebd6}body.theme-cartoon .nav-item{color:#e8f8ec;border-radius:14px}
+  body.theme-cartoon .nav-item.active{background:#fff;color:#247948;box-shadow:0 4px 0 #1d6840}
+  body.theme-cartoon .nav-item.active::before{background:#ffd166}
+  body.theme-cartoon .topbar{background:rgba(255,255,255,.9);border-bottom-color:#b7e6c2}
+  body.theme-cartoon .crumb{color:#5c8a70}body.theme-cartoon .crumb b{color:#247948}
+  body.theme-cartoon .card{background:#fff;border:2px solid #2f9e5f;border-radius:18px;box-shadow:0 6px 0 rgba(47,158,95,.2);backdrop-filter:none}
+  body.theme-cartoon .card::before{display:none}
+  body.theme-cartoon .stat .value{background:none;color:#247948}
+  body.theme-cartoon .bar{background:linear-gradient(180deg,#8fd45f,#4cbf6b);border-radius:12px 12px 0 0;box-shadow:none}
+  body.theme-cartoon .bar.alt{background:linear-gradient(180deg,#7fd8e8,#3aa6c9)}
+  body.theme-cartoon .btn{border-radius:20px;background:linear-gradient(120deg,#4cbf6b,#8fd45f);color:#164c33;box-shadow:0 5px 0 #2f8f52}
+  body.theme-cartoon .tag{border-radius:12px;background:#eaf9e8;color:#247948;border:1px solid #b7e6c2}
+  body.theme-cartoon .table{background:#fff;border-radius:16px;overflow:hidden}body.theme-cartoon .table th{color:#5c8a70}body.theme-cartoon .table td{border-bottom-color:#dff2e3}
+  body.theme-cartoon .notice{background:#fff6df;border-color:#ffd166;color:#9a6a16}
+  body.theme-cartoon .product .pic{background:linear-gradient(135deg,#4cbf6b,#8fd45f);color:#fff}
+  body.theme-cartoon .search{background:#fff;border-color:#b7e6c2;color:#5c8a70}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><div class="mark">艾</div>艾灸养生管理</div>
+    <div class="nav">
+      <div class="nav-title">运营中心</div>
+      <div class="nav-item active" data-page="dashboard"><span class="ic">▦</span>仪表盘</div>
+      <div class="nav-item" data-page="members"><span class="ic">♙</span>会员管理</div>
+      <div class="nav-item" data-page="cards"><span class="ic">▤</span>项目与卡项</div>
+      <div class="nav-item" data-page="goods"><span class="ic">▣</span>商品与库存</div>
+      <div class="nav-item" data-page="orders"><span class="ic">▥</span>收银与订单</div>
+      <div class="nav-item" data-page="booking"><span class="ic">▩</span>预约管理</div>
+      <div class="nav-title">增长与分析</div>
+      <div class="nav-item" data-page="marketing"><span class="ic">✦</span>营销中心</div>
+      <div class="nav-item" data-page="finance"><span class="ic">￥</span>财务对账</div>
+      <div class="nav-item" data-page="reports"><span class="ic">◫</span>统计报表</div>
+      <div class="nav-title">系统</div>
+      <div class="nav-item" data-page="settings"><span class="ic">⚙</span>系统设置</div>
+    </div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <div class="crumb">艾灸养生店 / <b id="crumb">仪表盘</b></div>
+      <div class="top-right"><div class="search">搜索会员 / 订单 / 券码</div><div class="avatar">店</div><span>店长</span></div>
+    </header>
+    <div class="content">
+
+      <section class="page active" id="dashboard">
+        <div class="page-head"><div><h1>仪表盘</h1><p>2026年12月7日 · 今日经营概况</p></div><button class="btn">新建开单</button></div>
+        <div class="notice">库存预警：艾条（三年陈）剩余 8 盒，低于预警值 20 盒，请及时采购。</div>
+        <div class="grid g4">
+          <div class="card stat"><div class="label">今日营收</div><div class="value">¥2,860</div><div class="trend">较昨日 +12.5%</div></div>
+          <div class="card stat"><div class="label">今日订单</div><div class="value">18</div><div class="trend">较昨日 +3</div></div>
+          <div class="card stat"><div class="label">到店核销</div><div class="value">12</div><div class="trend">次卡扣次 9 / 余额 3</div></div>
+          <div class="card stat"><div class="label">新增会员</div><div class="value">5</div><div class="trend down">较昨日 -2</div></div>
+        </div>
+        <div class="grid g2" style="margin-top:16px">
+          <div class="card"><h3>近 7 日营收趋势</h3><div class="chart">
+            <div class="bar-wrap"><div class="bar" style="height:52%"></div><span>周一</span></div>
+            <div class="bar-wrap"><div class="bar" style="height:68%"></div><span>周二</span></div>
+            <div class="bar-wrap"><div class="bar" style="height:45%"></div><span>周三</span></div>
+            <div class="bar-wrap"><div class="bar" style="height:82%"></div><span>周四</span></div>
+            <div class="bar-wrap"><div class="bar" style="height:63%"></div><span>周五</span></div>
+            <div class="bar-wrap"><div class="bar" style="height:95%"></div><span>周六</span></div>
+            <div class="bar-wrap"><div class="bar alt" style="height:74%"></div><span>今日</span></div>
+          </div></div>
+          <div class="card"><h3>待处理预约</h3>
+            <table class="table"><tr><th>时间</th><th>会员</th><th>项目</th><th>状态</th></tr>
+            <tr><td>14:00</td><td>王女士</td><td>脐灸</td><td><span class="tag orange">待到店</span></td></tr>
+            <tr><td>15:30</td><td>李先生</td><td>督脉灸</td><td><span class="tag orange">待到店</span></td></tr>
+            <tr><td>17:00</td><td>张女士</td><td>温和灸</td><td><span class="tag green">已确认</span></td></tr>
+            </table>
+          </div>
+        </div>
+        <div class="card" style="margin-top:16px"><h3>最近订单</h3>
+          <table class="table"><tr><th>订单号</th><th>会员</th><th>类型</th><th>金额</th><th>渠道</th><th>状态</th></tr>
+          <tr><td>MO20261207018</td><td>王女士</td><td>10次艾灸卡</td><td>¥980</td><td>微信支付</td><td><span class="tag green">已支付</span></td></tr>
+          <tr><td>MO20261207017</td><td>李先生</td><td>单次·督脉灸</td><td>¥168</td><td>现金</td><td><span class="tag green">已完成</span></td></tr>
+          <tr><td>MO20261207016</td><td>陈女士</td><td>泡脚包 x2</td><td>¥76</td><td>微信支付</td><td><span class="tag blue">待自提</span></td></tr>
+          <tr><td>MO20261207015</td><td>赵先生</td><td>储值 1000 送 150</td><td>¥1,000</td><td>微信支付</td><td><span class="tag green">已支付</span></td></tr>
+          </table>
+        </div>
+      </section>
+
+      <section class="page" id="members">
+        <div class="page-head"><div><h1>会员管理</h1><p>共 328 位会员 · 本月新增 42 位</p></div><button class="btn">新增会员</button></div>
+        <div class="card"><div class="tabs"><div class="tab active">全部</div><div class="tab">普通会员</div><div class="tab">银卡</div><div class="tab">金卡</div><div class="tab">有次卡</div><div class="tab">有余额</div></div>
+          <table class="table"><tr><th>会员</th><th>手机号</th><th>等级</th><th>积分</th><th>余额</th><th>次卡</th><th>注册时间</th><th>操作</th></tr>
+          <tr><td><span class="mini-avatar">王</span>王女士</td><td>138****2210</td><td><span class="tag orange">金卡</span></td><td>1,260</td><td>¥320.00</td><td>剩余 7 次</td><td>2026-08-12</td><td>详情</td></tr>
+          <tr><td><span class="mini-avatar">李</span>李先生</td><td>139****8834</td><td><span class="tag blue">银卡</span></td><td>680</td><td>¥0.00</td><td>剩余 3 次</td><td>2026-09-03</td><td>详情</td></tr>
+          <tr><td><span class="mini-avatar">陈</span>陈女士</td><td>137****0091</td><td><span class="tag">普通</span></td><td>210</td><td>¥85.50</td><td>无</td><td>2026-11-20</td><td>详情</td></tr>
+          <tr><td><span class="mini-avatar">赵</span>赵先生</td><td>186****5528</td><td><span class="tag orange">金卡</span></td><td>2,040</td><td>¥1,150.00</td><td>剩余 12 次</td><td>2026-07-18</td><td>详情</td></tr>
+          </table>
+        </div>
+      </section>
+
+      <section class="page" id="cards">
+        <div class="page-head"><div><h1>项目与卡项</h1><p>配置服务项目的价格、次卡次数、有效期与可用范围</p></div><button class="btn">新建卡项</button></div>
+        <div class="tabs"><div class="tab active">服务项目</div><div class="tab">次卡 / 疗程卡</div><div class="tab">储值方案</div><div class="tab">套餐</div></div>
+        <div class="product-grid">
+          <div class="product"><div class="pic">艾</div><div class="info"><div class="name">温和灸</div><div class="meta">单次 · 60分钟</div><div class="price">¥128</div></div></div>
+          <div class="product"><div class="pic">脐</div><div class="info"><div class="name">脐灸</div><div class="meta">单次 · 45分钟</div><div class="price">¥168</div></div></div>
+          <div class="product"><div class="pic">督</div><div class="info"><div class="name">督脉灸</div><div class="meta">单次 · 90分钟</div><div class="price">¥268</div></div></div>
+          <div class="product"><div class="pic green">卡</div><div class="info"><div class="name">10次艾灸卡</div><div class="meta">有效期 180 天</div><div class="price">¥980</div></div></div>
+          <div class="product"><div class="pic green">疗</div><div class="info"><div class="name">暖宫疗程卡</div><div class="meta">12次 · 有效期 365 天</div><div class="price">¥1,680</div></div></div>
+          <div class="product"><div class="pic blue">充</div><div class="info"><div class="name">储值 1000 送 150</div><div class="meta">余额长期有效</div><div class="price">¥1,000</div></div></div>
+        </div>
+      </section>
+
+      <section class="page" id="goods">
+        <div class="page-head"><div><h1>商品与库存</h1><p>艾条、泡脚包及周边商品，支持库存查询、采购入库、盘点与服务消耗</p></div><div><button class="btn ghost">采购入库</button> <button class="btn">新增商品</button></div></div>
+        <div class="grid g4">
+          <div class="card stat"><div class="label">商品 SKU</div><div class="value">24</div><div class="trend">上架 21 / 下架 3</div></div>
+          <div class="card stat"><div class="label">库存总值</div><div class="value">¥8,420</div><div class="trend">按成本价估算</div></div>
+          <div class="card stat"><div class="label">低库存商品</div><div class="value" style="color:var(--red)">3</div><div class="trend down">需及时补货</div></div>
+          <div class="card stat"><div class="label">本月出库</div><div class="value">156</div><div class="trend">服务消耗 112 / 零售 44</div></div>
+        </div>
+        <div class="card" style="margin-top:16px"><h3>库存明细</h3>
+          <table class="table"><tr><th>商品</th><th>分类</th><th>规格</th><th>成本价</th><th>售价</th><th>当前库存</th><th>预警值</th><th>状态</th></tr>
+          <tr><td>三年陈艾条</td><td>艾条</td><td>10支/盒</td><td>¥28.00</td><td>¥58.00</td><td>8 盒</td><td>20 盒</td><td><span class="tag red">库存不足</span></td></tr>
+          <tr><td>五年陈艾条</td><td>艾条</td><td>10支/盒</td><td>¥45.00</td><td>¥88.00</td><td>32 盒</td><td>15 盒</td><td><span class="tag green">充足</span></td></tr>
+          <tr><td>艾草泡脚包</td><td>泡脚包</td><td>30g x 10包</td><td>¥18.00</td><td>¥38.00</td><td>12 盒</td><td>20 盒</td><td><span class="tag red">库存不足</span></td></tr>
+          <tr><td>艾灸盒</td><td>周边</td><td>单只装</td><td>¥22.00</td><td>¥49.00</td><td>46 个</td><td>10 个</td><td><span class="tag green">充足</span></td></tr>
+          <tr><td>艾草精油</td><td>周边</td><td>30ml</td><td>¥16.00</td><td>¥39.00</td><td>18 瓶</td><td>20 瓶</td><td><span class="tag orange">偏低</span></td></tr>
+          </table>
+        </div>
+        <div class="card" style="margin-top:16px"><h3>服务项目物料消耗清单</h3>
+          <table class="table"><tr><th>服务项目</th><th>消耗物料</th><th>单次用量</th><th>库存不足时</th></tr>
+          <tr><td>温和灸</td><td>三年陈艾条</td><td>2 支</td><td><span class="tag red">阻断核销并提示补货</span></td></tr>
+          <tr><td>督脉灸</td><td>五年陈艾条</td><td>4 支</td><td><span class="tag red">阻断核销并提示补货</span></td></tr>
+          </table>
+        </div>
+      </section>
+
+      <section class="page" id="orders">
+        <div class="page-head"><div><h1>收银与订单</h1><p>线上订单、线下开单、退款、到店核销与团购券码核销</p></div><div><button class="btn ghost">团购券核销</button> <button class="btn">线下开单</button></div></div>
+        <div class="card"><div class="tabs"><div class="tab active">全部订单</div><div class="tab">卡项订单</div><div class="tab">零售商品</div><div class="tab">退款</div></div>
+          <table class="table"><tr><th>订单号</th><th>会员</th><th>订单类型</th><th>商品/项目</th><th>金额</th><th>支付渠道</th><th>状态</th><th>操作</th></tr>
+          <tr><td>MO20261207018</td><td>王女士</td><td><span class="tag">卡项</span></td><td>10次艾灸卡</td><td>¥980</td><td>微信支付</td><td><span class="tag green">已支付</span></td><td>详情 / 退款</td></tr>
+          <tr><td>MO20261207016</td><td>陈女士</td><td><span class="tag blue">零售商品</span></td><td>泡脚包 x2</td><td>¥76</td><td>微信支付</td><td><span class="tag orange">待自提</span></td><td>核销提货</td></tr>
+          <tr><td>MO20261207014</td><td>赵先生</td><td><span class="tag">卡项</span></td><td>储值 1000 送 150</td><td>¥1,000</td><td>微信支付</td><td><span class="tag green">已支付</span></td><td>详情</td></tr>
+          <tr><td>MO20261207012</td><td>李先生</td><td><span class="tag">单次</span></td><td>督脉灸</td><td>¥168</td><td>现金</td><td><span class="tag green">已完成</span></td><td>详情</td></tr>
+          <tr><td>MO20261207008</td><td>孙女士</td><td><span class="tag blue">零售商品</span></td><td>艾草精油 x1</td><td>¥39</td><td>团购券</td><td><span class="tag green">已核销</span></td><td>详情</td></tr>
+          </table>
+        </div>
+      </section>
+
+      <section class="page" id="booking">
+        <div class="page-head"><div><h1>预约管理</h1><p>顾客小程序自助选择时段，不绑定具体技师</p></div><button class="btn">时段配置</button></div>
+        <div class="card"><h3>本周预约日历</h3><div class="calendar">
+          <div class="day"><div class="d">12/07 周一</div><div class="slot">10:00 已约</div><div class="slot">14:00 已约</div><div class="slot full">16:00 已满</div></div>
+          <div class="day"><div class="d">12/08 周二</div><div class="slot">09:30 已约</div><div class="slot">15:30 已约</div></div>
+          <div class="day"><div class="d">12/09 周三</div><div class="slot">11:00 已约</div></div>
+          <div class="day"><div class="d">12/10 周四</div><div class="slot">14:00 已约</div><div class="slot">17:00 已约</div></div>
+          <div class="day"><div class="d">12/11 周五</div><div class="slot">10:00 已约</div></div>
+          <div class="day"><div class="d">12/12 周六</div><div class="slot full">09:00 已满</div><div class="slot">13:00 已约</div><div class="slot">15:00 已约</div></div>
+          <div class="day"><div class="d">12/13 周日</div><div class="slot">11:00 已约</div></div>
+        </div></div>
+        <div class="card" style="margin-top:16px"><h3>预约列表</h3>
+          <table class="table"><tr><th>预约时间</th><th>会员</th><th>项目</th><th>状态</th><th>操作</th></tr>
+          <tr><td>12-07 14:00</td><td>王女士</td><td>脐灸</td><td><span class="tag orange">待到店</span></td><td>到店确认 / 取消</td></tr>
+          <tr><td>12-07 15:30</td><td>李先生</td><td>督脉灸</td><td><span class="tag green">已确认</span></td><td>到店确认</td></tr>
+          <tr><td>12-07 17:00</td><td>张女士</td><td>温和灸</td><td><span class="tag">已过期</span></td><td>查看详情</td></tr>
+          </table>
+        </div>
+      </section>
+
+      <section class="page" id="marketing">
+        <div class="page-head"><div><h1>营销中心</h1><p>积分、等级折扣、优惠券、充值赠送与老带新分销</p></div><button class="btn">新建活动</button></div>
+        <div class="grid g2">
+          <div class="card"><h3>营销开关</h3>
+            <div class="promo"><div><div class="t">会员积分</div><div class="d">消费 1 元得 1 积分，积分可兑换项目或抵扣</div></div><div class="switch"></div></div>
+            <div class="promo"><div><div class="t">等级折扣</div><div class="d">银卡 95 折 / 金卡 9 折</div></div><div class="switch"></div></div>
+            <div class="promo"><div><div class="t">充值赠送</div><div class="d">充 1000 送 150，充 2000 送 400</div></div><div class="switch"></div></div>
+            <div class="promo"><div><div class="t">老带新分销</div><div class="d">新会员首次购卡给推广人 10% 佣金，满 7 天可提现</div></div><div class="switch"></div></div>
+          </div>
+          <div class="card"><h3>优惠券概览</h3>
+            <table class="table"><tr><th>券名</th><th>类型</th><th>已发放</th><th>已使用</th><th>状态</th></tr>
+            <tr><td>新人艾灸体验券</td><td>项目券</td><td>128</td><td>46</td><td><span class="tag green">进行中</span></td></tr>
+            <tr><td>生日礼券</td><td>抵扣券</td><td>32</td><td>18</td><td><span class="tag green">进行中</span></td></tr>
+            <tr><td>泡脚包满减券</td><td>商品券</td><td>86</td><td>21</td><td><span class="tag green">进行中</span></td></tr>
+            </table>
+            <div style="margin-top:16px"><h3>分销待结算佣金</h3><div class="stat"><div class="value" style="font-size:22px">¥1,286.00</div><div class="trend">待结算 8 笔 · 可提现 ¥860.00</div></div></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="finance">
+        <div class="page-head"><div><h1>财务对账</h1><p>按渠道汇总、日结、退款、佣金支出与商品成本毛利</p></div><button class="btn ghost">导出日报</button></div>
+        <div class="grid g4">
+          <div class="card stat"><div class="label">今日实收</div><div class="value">¥2,860</div><div class="trend">与流水一致</div></div>
+          <div class="card stat"><div class="label">微信支付</div><div class="value">¥1,896</div><div class="trend">线上 + 扫码</div></div>
+          <div class="card stat"><div class="label">现金 / 刷卡</div><div class="value">¥628</div><div class="trend">线下收银</div></div>
+          <div class="card stat"><div class="label">商品毛利</div><div class="value">¥426</div><div class="trend">零售商品本月</div></div>
+        </div>
+        <div class="card" style="margin-top:16px"><h3>渠道流水明细</h3>
+          <table class="table"><tr><th>日期</th><th>渠道</th><th>订单数</th><th>金额</th><th>退款</th><th>净收入</th></tr>
+          <tr><td>2026-12-07</td><td>微信支付</td><td>11</td><td>¥1,896</td><td>¥0</td><td>¥1,896</td></tr>
+          <tr><td>2026-12-07</td><td>现金</td><td>4</td><td>¥428</td><td>¥0</td><td>¥428</td></tr>
+          <tr><td>2026-12-07</td><td>刷卡</td><td>1</td><td>¥200</td><td>¥0</td><td>¥200</td></tr>
+          <tr><td>2026-12-07</td><td>团购券</td><td>2</td><td>¥336</td><td>¥0</td><td>¥336</td></tr>
+          </table>
+        </div>
+      </section>
+
+      <section class="page" id="reports">
+        <div class="page-head"><div><h1>统计报表</h1><p>营收趋势、项目热销、会员排行、卡项与商品销售、预约转化</p></div><button class="btn ghost">导出报表</button></div>
+        <div class="grid g2">
+          <div class="card"><h3>项目热销 TOP 5</h3>
+            <table class="table"><tr><th>排名</th><th>项目</th><th>本月销售</th><th>营收</th></tr>
+            <tr><td>1</td><td>10次艾灸卡</td><td>42</td><td>¥41,160</td></tr>
+            <tr><td>2</td><td>督脉灸</td><td>86</td><td>¥23,048</td></tr>
+            <tr><td>3</td><td>脐灸</td><td>74</td><td>¥12,432</td></tr>
+            <tr><td>4</td><td>温和灸</td><td>92</td><td>¥11,776</td></tr>
+            <tr><td>5</td><td>泡脚包</td><td>58</td><td>¥2,204</td></tr>
+            </table>
+          </div>
+          <div class="card"><h3>会员消费排行</h3>
+            <table class="table"><tr><th>排名</th><th>会员</th><th>等级</th><th>累计消费</th></tr>
+            <tr><td>1</td><td>赵先生</td><td><span class="tag orange">金卡</span></td><td>¥8,620</td></tr>
+            <tr><td>2</td><td>王女士</td><td><span class="tag orange">金卡</span></td><td>¥6,480</td></tr>
+            <tr><td>3</td><td>李先生</td><td><span class="tag blue">银卡</span></td><td>¥4,120</td></tr>
+            <tr><td>4</td><td>张女士</td><td><span class="tag blue">银卡</span></td><td>¥3,860</td></tr>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="settings">
+        <div class="page-head"><div><h1>系统设置</h1><p>门店信息、营业时间、支付配置与小程序配置</p></div><button class="btn">保存设置</button></div>
+        <div class="grid g2">
+          <div class="card"><h3>门店信息</h3>
+            <div class="form-row"><div class="field"><label>门店名称</label><input value="艾灸养生店"></div><div class="field"><label>门店 ID（多店预留）</label><input value="1" disabled></div></div>
+            <div class="form-row"><div class="field"><label>联系电话</label><input value="138-0000-0000"></div><div class="field"><label>地址</label><input value="XXXX"></div></div>
+            <h3 style="margin-top:18px">营业时间</h3>
+            <div class="form-row"><div class="field"><label>开始</label><input value="09:00"></div><div class="field"><label>结束</label><input value="21:00"></div></div>
+          </div>
+          <div class="card"><h3>接入配置</h3>
+            <div class="field" style="margin-bottom:14px"><label>微信支付商户号</label><input value="已配置"></div>
+            <div class="field" style="margin-bottom:14px"><label>小程序 AppID</label><input value="已配置"></div>
+            <div class="field" style="margin-bottom:14px"><label>预约时段模板</label><select><option>每 30 分钟一个时段</option><option>每 60 分钟一个时段</option></select></div>
+            <div class="notice">域名需完成 ICP 备案并配置 HTTPS 后，小程序才能正常请求后台接口。</div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+<script>
+  document.querySelectorAll('.nav-item').forEach(function(item){
+    item.addEventListener('click',function(){
+      document.querySelectorAll('.nav-item').forEach(function(i){i.classList.remove('active')});
+      document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active')});
+      item.classList.add('active');
+      var id=item.getAttribute('data-page');
+      document.getElementById(id).classList.add('active');
+      document.getElementById('crumb').textContent=item.textContent.trim();
+    });
+  });
+  document.querySelectorAll('.tab').forEach(function(tab){
+    tab.addEventListener('click',function(){
+      var box=tab.parentElement;
+      box.querySelectorAll('.tab').forEach(function(t){t.classList.remove('active')});
+      tab.classList.add('active');
+    });
+  });
+  document.querySelectorAll('.switch').forEach(function(s){
+    s.addEventListener('click',function(){s.classList.toggle('off')});
+  });
+</script>
+<div class="theme-bar">
+  <span>主题</span>
+  <button data-theme="aurora" class="active">极光</button>
+  <button data-theme="guochao">国潮水墨</button>
+  <button data-theme="warm">暖色高端</button>
+  <button data-theme="cartoon">绿色卡通</button>
+</div>
+<script>
+  document.querySelectorAll('.theme-bar button').forEach(function(b){
+    b.addEventListener('click',function(){
+      document.body.className='theme-'+b.getAttribute('data-theme');
+      document.querySelectorAll('.theme-bar button').forEach(function(x){x.classList.remove('active')});
+      b.classList.add('active');
+    });
+  });
+</script>
+</body>
+</html>
