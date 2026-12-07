@@ -441,8 +441,11 @@
   .nav-item:hover{background:#f4ede3;color:#2a2420;transform:none}
   .nav-item.active{background:#f3e6d8;color:#2a2420;box-shadow:none;font-weight:600}
   .nav-item.active::before{width:3px;background:#b4552f;box-shadow:none}
-  .nav-num{color:#a99d90}
-  .nav-item.active .nav-num{color:#8f3f22}
+  .icon-defs{position:absolute;width:0;height:0;overflow:hidden}
+  .icon-defs symbol{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .nav-icon{width:16px;height:16px;flex:0 0 16px;color:#a99d90;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;transition:color 160ms var(--ease-out)}
+  .nav-item:hover .nav-icon{color:#8f3f22}
+  .nav-item.active .nav-icon{color:#b4552f}
   .rail-foot{background:#fffdf9;border-color:#eae2d6;border-radius:12px;color:#8e8378;box-shadow:none}
   .rail-foot b{color:#b4552f}
   .topbar{background:#fffdf9;border-color:#eae2d6;box-shadow:0 6px 24px -26px rgba(74,52,36,.5);backdrop-filter:none;-webkit-backdrop-filter:none}
@@ -529,31 +532,50 @@
 </style>
 </head>
 <body>
+<svg class="icon-defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-dashboard" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+  <symbol id="i-booking" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18M8 15h3"/></symbol>
+  <symbol id="i-appointments" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18m6 6 2 2 4-4"/></symbol>
+  <symbol id="i-visits" viewBox="0 0 24 24"><path d="M14 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8M18 15l3-3-3-3M10 12h11"/></symbol>
+  <symbol id="i-members" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1M16 5.5a3 3 0 0 1 0 5M18 14a5 5 0 0 1 3 5v1"/></symbol>
+  <symbol id="i-profile" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.6-1.4 1.7-2 3-2s2.4.6 3 2M14 10h4M14 13h4"/></symbol>
+  <symbol id="i-consumption" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3"/></symbol>
+  <symbol id="i-recharge" viewBox="0 0 24 24"><ellipse cx="12" cy="6.5" rx="8" ry="3"/><path d="M4 6.5v11c0 1.7 3.6 3 8 3s8-1.3 8-3v-11M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
+  <symbol id="i-cards" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></symbol>
+  <symbol id="i-goods" viewBox="0 0 24 24"><path d="M12 3 4 7v10l8 4 8-4V7zm-8 4 8 4 8-4M12 11v10"/></symbol>
+  <symbol id="i-orders" viewBox="0 0 24 24"><path d="M3 5h2l2.2 10.5a2 2 0 0 0 2 1.5h7.6a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></symbol>
+  <symbol id="i-marketing" viewBox="0 0 24 24"><path d="M4 10v4a1 1 0 0 0 1 1h3l7 4V5L8 9H5a1 1 0 0 0-1 1zM19 9a4 4 0 0 1 0 6"/></symbol>
+  <symbol id="i-analytics" viewBox="0 0 24 24"><path d="M4 20V4M4 20h16M8 16v-4M13 16V8M18 16v-6"/></symbol>
+  <symbol id="i-finance" viewBox="0 0 24 24"><path d="M12 3v18M6 6h12M5 9l7-6 7 6M7 20h10"/></symbol>
+  <symbol id="i-reports" viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6zM14 3v4h4M9 12h6M9 16h6"/></symbol>
+  <symbol id="i-basedata" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
+</svg>
 <h1 class="sr-only">艾灸养生店管理后台</h1>
 <div class="app">
   <aside class="rail">
     <div class="brand"><div class="seal">艾</div><div><div class="brand-name">艾灸养生</div><div class="brand-sub">MANAGEMENT</div></div></div>
     <nav aria-label="主导航">
       <div class="nav-group">经营</div>
-      <a class="nav-item active" data-page="dashboard"><span class="nav-num">01</span>今日概览</a>
-      <a class="nav-item" data-page="booking"><span class="nav-num">02</span>预约看板</a>
-      <a class="nav-item" data-page="appointments"><span class="nav-num">03</span>预约记录</a>
-      <a class="nav-item" data-page="visits"><span class="nav-num">04</span>来店记录</a>
-      <a class="nav-item" data-page="members"><span class="nav-num">05</span>客户管理</a>
-      <a class="nav-item" data-page="memberProfiles"><span class="nav-num">06</span>会员档案</a>
-      <a class="nav-item" data-page="consumption"><span class="nav-num">07</span>消费记录</a>
-      <a class="nav-item" data-page="recharge"><span class="nav-num">08</span>充值中心</a>
-      <a class="nav-item" data-page="cards"><span class="nav-num">09</span>项目与卡项</a>
-      <a class="nav-item" data-page="goods"><span class="nav-num">10</span>商品与库存</a>
-      <a class="nav-item" data-page="orders"><span class="nav-num">11</span>收银与订单</a>
+      <a class="nav-item active" data-page="dashboard"><svg class="nav-icon" aria-hidden="true"><use href="#i-dashboard"/></svg>今日概览</a>
+      <a class="nav-item" data-page="booking"><svg class="nav-icon" aria-hidden="true"><use href="#i-booking"/></svg>预约看板</a>
+      <a class="nav-item" data-page="appointments"><svg class="nav-icon" aria-hidden="true"><use href="#i-appointments"/></svg>预约记录</a>
+      <a class="nav-item" data-page="visits"><svg class="nav-icon" aria-hidden="true"><use href="#i-visits"/></svg>来店记录</a>
+      <a class="nav-item" data-page="members"><svg class="nav-icon" aria-hidden="true"><use href="#i-members"/></svg>客户管理</a>
+      <a class="nav-item" data-page="memberProfiles"><svg class="nav-icon" aria-hidden="true"><use href="#i-profile"/></svg>会员档案</a>
+      <a class="nav-item" data-page="consumption"><svg class="nav-icon" aria-hidden="true"><use href="#i-consumption"/></svg>消费记录</a>
+      <a class="nav-item" data-page="recharge"><svg class="nav-icon" aria-hidden="true"><use href="#i-recharge"/></svg>充值中心</a>
+      <a class="nav-item" data-page="cards"><svg class="nav-icon" aria-hidden="true"><use href="#i-cards"/></svg>项目与卡项</a>
+      <a class="nav-item" data-page="goods"><svg class="nav-icon" aria-hidden="true"><use href="#i-goods"/></svg>商品与库存</a>
+      <a class="nav-item" data-page="orders"><svg class="nav-icon" aria-hidden="true"><use href="#i-orders"/></svg>收银与订单</a>
       <div class="nav-group">增长</div>
-      <a class="nav-item" data-page="marketing"><span class="nav-num">12</span>营销</a>
-      <a class="nav-item" data-page="analytics"><span class="nav-num">13</span>经营分析</a>
-      <a class="nav-item" data-page="finance"><span class="nav-num">14</span>财务对账</a>
-      <a class="nav-item" data-page="reports"><span class="nav-num">15</span>报表</a>
+      <a class="nav-item" data-page="marketing"><svg class="nav-icon" aria-hidden="true"><use href="#i-marketing"/></svg>营销</a>
+      <a class="nav-item" data-page="analytics"><svg class="nav-icon" aria-hidden="true"><use href="#i-analytics"/></svg>经营分析</a>
+      <a class="nav-item" data-page="finance"><svg class="nav-icon" aria-hidden="true"><use href="#i-finance"/></svg>财务对账</a>
+      <a class="nav-item" data-page="reports"><svg class="nav-icon" aria-hidden="true"><use href="#i-reports"/></svg>报表</a>
       <div class="nav-group">系统</div>
-      <a class="nav-item" data-page="basedata"><span class="nav-num">16</span>基础数据</a>
-      <a class="nav-item" data-page="settings"><span class="nav-num">17</span>设置</a>
+      <a class="nav-item" data-page="basedata"><svg class="nav-icon" aria-hidden="true"><use href="#i-basedata"/></svg>基础数据</a>
+      <a class="nav-item" data-page="settings"><svg class="nav-icon" aria-hidden="true"><use href="#i-settings"/></svg>设置</a>
     </nav>
     <div class="rail-foot"><b>大雪 · 冬至进补季</b>温经通络，顺时而养<br>2026 冬季调理方案</div>
   </aside>
