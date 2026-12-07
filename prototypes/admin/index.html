@@ -172,6 +172,12 @@
   .detail-hero .meta{font-size:12px;color:var(--muted);margin-top:5px}
   .detail-hero .right{margin-left:auto;text-align:right}
   .detail-pane{display:none}.detail-pane.active{display:block;animation:enter 180ms var(--ease-out)}
+  .customer-name{font-weight:700;color:var(--accent-deep)}
+  .customer-name::before{content:"◆";font-size:8px;color:var(--accent);margin-right:6px;vertical-align:1px}
+  .balance{color:oklch(48% 0.1 250);font-weight:600;font-variant-numeric:tabular-nums;cursor:pointer}
+  .balance-btn{background:none;border:0;padding:0;color:oklch(48% 0.1 250);font-weight:600;font-variant-numeric:tabular-nums;text-decoration:underline;text-decoration-color:transparent;transition:text-decoration-color 140ms var(--ease-out)}
+  .balance-btn:hover{text-decoration-color:currentColor}
+  .balance-btn:active{transform:scale(.97)}
   .modal-mask{position:fixed;inset:0;z-index:70;background:oklch(30% 0.02 55 / .42);display:grid;place-items:center;padding:24px}
   .modal-mask[hidden]{display:none}
   .modal{width:520px;max-width:100%;max-height:86vh;overflow:auto;background:var(--surface);border:1px solid var(--hair);border-top:2px solid var(--accent);border-radius:8px;box-shadow:0 24px 60px oklch(25% 0.02 55 / .35);animation:pop 180ms var(--ease-out)}
@@ -260,7 +266,7 @@
       </section>
 
       <section class="page" id="members">
-        <div class="page-head"><div><div class="eyebrow">CUSTOMERS</div><h2 class="page-title">客户管理</h2><p>客户档案与来源建档 · 共 328 位</p></div><button class="btn" data-modal="addCustomerModal">新增客户</button></div>
+        <div class="page-head"><div><div class="eyebrow">CUSTOMERS</div><h2 class="page-title">客户管理</h2><p>客户档案与来源建档 · 共 328 位 · ◆ 表示已开会员</p></div><button class="btn" data-modal="addCustomerModal">新增客户</button></div>
         <div class="filters" role="search" aria-label="客户筛选">
           <div class="fg"><label>关键字</label><input type="text" aria-label="姓名或手机号" class="field kw"></div>
           <div class="fg"><label>客户来源</label><select class="field" aria-label="客户来源"><option>全部</option><option>到店散客</option><option>电话预约</option><option>老客推荐</option><option>团购到店</option><option>小程序自助</option></select></div>
@@ -269,10 +275,10 @@
           <div class="fbtns"><button class="btn">查询</button><button class="btn quiet">重置</button></div>
         </div>
         <table class="table"><thead><tr><th>客户</th><th>手机号</th><th>来源</th><th>会员标识</th><th>建档时间</th><th>操作</th></tr></thead><tbody>
-          <tr><td>王女士</td><td>138****2210</td><td>小程序自助</td><td><span class="tagpill">暖宫调理</span><span class="tagpill">高频客户</span></td><td>2024-03-18</td><td><button class="opbtn" onclick="go('memberProfiles')">会员档案</button> <button class="opbtn">编辑</button></td></tr>
-          <tr><td>李先生</td><td>139****8834</td><td>电话预约</td><td><span class="tagpill">肩颈不适</span></td><td>2024-06-02</td><td><button class="opbtn" onclick="go('memberProfiles')">会员档案</button> <button class="opbtn">编辑</button></td></tr>
+          <tr><td><span class="customer-name">王女士</span></td><td>138****2210</td><td>小程序自助</td><td><span class="tagpill">暖宫调理</span><span class="tagpill">高频客户</span></td><td>2024-03-18</td><td><button class="opbtn" onclick="go('memberProfiles')">会员档案</button> <button class="opbtn">编辑</button></td></tr>
+          <tr><td><span class="customer-name">李先生</span></td><td>139****8834</td><td>电话预约</td><td><span class="tagpill">肩颈不适</span></td><td>2024-06-02</td><td><button class="opbtn" onclick="go('memberProfiles')">会员档案</button> <button class="opbtn">编辑</button></td></tr>
           <tr><td>陈女士</td><td>137****0091</td><td>团购到店</td><td><span class="tagpill gray">新客未转化</span></td><td>2025-11-20</td><td><button class="opbtn">转会员</button> <button class="opbtn">编辑</button></td></tr>
-          <tr><td>赵先生</td><td>186****5528</td><td>老客推荐</td><td><span class="tagpill">督脉调理</span><span class="tagpill">分销达人</span></td><td>2023-09-11</td><td><button class="opbtn" onclick="go('memberProfiles')">会员档案</button> <button class="opbtn">编辑</button></td></tr>
+          <tr><td><span class="customer-name">赵先生</span></td><td>186****5528</td><td>老客推荐</td><td><span class="tagpill">督脉调理</span><span class="tagpill">分销达人</span></td><td>2023-09-11</td><td><button class="opbtn" onclick="go('memberProfiles')">会员档案</button> <button class="opbtn">编辑</button></td></tr>
         </tbody></table>
         <div class="pager"><span class="total">共 328 条 · 10 条/页</span><button class="pbtn pnav" data-nav="prev" aria-label="上一页">‹</button><button class="pbtn pnum active">1</button><button class="pbtn pnum">2</button><button class="pbtn pnum">3</button><span class="ellipsis">…</span><button class="pbtn pnum">33</button><button class="pbtn pnav" data-nav="next" aria-label="下一页">›</button><select class="psize" aria-label="每页条数"><option>10 条/页</option><option>20 条/页</option><option>50 条/页</option></select></div>
       </section>
@@ -287,48 +293,34 @@
           <div class="fbtns"><button class="btn">查询</button><button class="btn quiet">重置</button></div>
         </div>
         <table class="table"><thead><tr><th>会员</th><th>手机号</th><th>等级</th><th>会员标识</th><th>积分</th><th>余额</th><th>次卡</th><th>操作</th></tr></thead><tbody>
-          <tr><td>王女士</td><td>138****2210</td><td><span class="lv gold">金卡</span></td><td><span class="tagpill">暖宫调理</span><span class="tagpill">高频客户</span></td><td>1,260</td><td>¥320.00</td><td>7 次</td><td><button class="opbtn primary" onclick="go('memberDetail')">查看资料</button></td></tr>
-          <tr><td>李先生</td><td>139****8834</td><td><span class="lv silver">银卡</span></td><td><span class="tagpill">肩颈不适</span></td><td>680</td><td>¥0.00</td><td>3 次</td><td><button class="opbtn primary" onclick="go('memberDetail')">查看资料</button></td></tr>
-          <tr><td>陈女士</td><td>137****0091</td><td><span class="lv plain">普通</span></td><td><span class="tagpill gray">新客未转化</span></td><td>210</td><td>¥85.50</td><td>—</td><td><button class="opbtn primary" onclick="go('memberDetail')">查看资料</button></td></tr>
-          <tr><td>赵先生</td><td>186****5528</td><td><span class="lv gold">金卡</span></td><td><span class="tagpill">督脉调理</span><span class="tagpill">分销达人</span></td><td>2,040</td><td>¥1,150.00</td><td>12 次</td><td><button class="opbtn primary" onclick="go('memberDetail')">查看资料</button></td></tr>
+          <tr><td>王女士</td><td>138****2210</td><td><span class="lv gold">金卡</span></td><td><span class="tagpill">暖宫调理</span><span class="tagpill">高频客户</span></td><td>1,260</td><td><button class="balance-btn" onclick="openMember('王女士','paneConsumption')">¥320.00</button></td><td>7 次</td><td><button class="opbtn primary" onclick="openMember('王女士','paneInfo')">查看资料</button></td></tr>
+          <tr><td>李先生</td><td>139****8834</td><td><span class="lv silver">银卡</span></td><td><span class="tagpill">肩颈不适</span></td><td>680</td><td><button class="balance-btn" onclick="openMember('李先生','paneConsumption')">¥0.00</button></td><td>3 次</td><td><button class="opbtn primary" onclick="openMember('李先生','paneInfo')">查看资料</button></td></tr>
+          <tr><td>陈女士</td><td>137****0091</td><td><span class="lv plain">普通</span></td><td><span class="tagpill gray">新客未转化</span></td><td>210</td><td><button class="balance-btn" onclick="openMember('陈女士','paneConsumption')">¥85.50</button></td><td>—</td><td><button class="opbtn primary" onclick="openMember('陈女士','paneInfo')">查看资料</button></td></tr>
+          <tr><td>赵先生</td><td>186****5528</td><td><span class="lv gold">金卡</span></td><td><span class="tagpill">督脉调理</span><span class="tagpill">分销达人</span></td><td>2,040</td><td><button class="balance-btn" onclick="openMember('赵先生','paneConsumption')">¥1,150.00</button></td><td>12 次</td><td><button class="opbtn primary" onclick="openMember('赵先生','paneInfo')">查看资料</button></td></tr>
         </tbody></table>
         <div class="pager"><span class="total">共 286 条 · 10 条/页</span><button class="pbtn pnav" data-nav="prev" aria-label="上一页">‹</button><button class="pbtn pnum active">1</button><button class="pbtn pnum">2</button><button class="pbtn pnum">3</button><span class="ellipsis">…</span><button class="pbtn pnum">29</button><button class="pbtn pnav" data-nav="next" aria-label="下一页">›</button><select class="psize" aria-label="每页条数"><option>10 条/页</option><option>20 条/页</option><option>50 条/页</option></select></div>
       </section>
 
       <section class="page" id="memberDetail">
         <button class="detail-back" onclick="go('memberProfiles')">← 返回会员列表</button>
-        <div class="detail-hero"><div class="seal">艾</div><div><h2>王女士 <span class="lv gold">金卡</span></h2><div class="meta">138****2210 · 建档 2024-03-18 · <span class="tagpill">暖宫调理</span><span class="tagpill">高频客户</span></div></div><div class="right"><div style="font-size:11px;color:var(--muted)">累计消费</div><div style="font-family:Georgia,serif;font-size:22px;margin-top:2px">¥6,480</div></div></div>
+        <div class="detail-hero"><div class="seal">艾</div><div><h2 id="mdName">王女士 <span class="lv gold">金卡</span></h2><div class="meta" id="mdMeta">138****2210 · 建档 2024-03-18</div></div><div class="right"><div style="font-size:11px;color:var(--muted)">累计消费</div><div style="font-family:Georgia,serif;font-size:22px;margin-top:2px" id="mdTotal">¥6,480</div></div></div>
         <div class="overview">
-          <div class="metric"><div class="label">可用积分</div><div class="value">1,260</div><div class="note">可兑换项目或抵扣</div></div>
-          <div class="metric"><div class="label">账户余额</div><div class="value">¥320.00</div><div class="note">最近充值 12-07</div></div>
-          <div class="metric"><div class="label">次卡剩余</div><div class="value">7 次</div><div class="note">10次艾灸卡 · 180 天</div></div>
-          <div class="metric"><div class="label">到店次数</div><div class="value">26</div><div class="note up">近 30 天 5 次</div></div>
+          <div class="metric"><div class="label">可用积分</div><div class="value" id="mdPoints">1,260</div><div class="note">可兑换项目或抵扣</div></div>
+          <div class="metric"><div class="label">账户余额</div><div class="value balance" id="mdBalance">¥320.00</div><div class="note">点击余额可返回消费记录</div></div>
+          <div class="metric"><div class="label">次卡剩余</div><div class="value" id="mdCard">7 次</div><div class="note">10次艾灸卡 · 180 天</div></div>
+          <div class="metric"><div class="label">到店次数</div><div class="value" id="mdVisits">26</div><div class="note up">近 30 天 5 次</div></div>
         </div>
-        <div class="section-head"><span class="idx">01</span><h2>会员明细</h2></div>
+        <div class="section-head"><span class="idx">01</span><h2>会员明细 · <span id="mdSubject">王女士</span></h2></div>
         <div class="tabs detail-tabs"><button class="tab active" data-pane="paneInfo">基本信息</button><button class="tab" data-pane="paneConsumption">消费记录</button><button class="tab" data-pane="paneAppointments">预约记录</button></div>
         <div class="detail-pane active" id="paneInfo">
-          <table class="table"><tbody>
-            <tr><td style="color:var(--muted);width:180px">姓名 / 称呼</td><td>王女士</td><td style="color:var(--muted);width:180px">手机号</td><td>138****2210</td></tr>
-            <tr><td style="color:var(--muted)">会员等级</td><td><span class="lv gold">金卡</span></td><td style="color:var(--muted)">客户来源</td><td>小程序自助</td></tr>
-            <tr><td style="color:var(--muted)">会员标识</td><td><span class="tagpill">暖宫调理</span><span class="tagpill">高频客户</span></td><td style="color:var(--muted)">建档时间</td><td>2024-03-18</td></tr>
-            <tr><td style="color:var(--muted)">生日</td><td>03-18</td><td style="color:var(--muted)">备注</td><td>偏好晚间时段，对艾草气味敏感</td></tr>
-          </tbody></table>
+          <table class="table"><tbody id="mdInfoBody"></tbody></table>
         </div>
         <div class="detail-pane" id="paneConsumption">
-          <table class="table"><thead><tr><th>时间</th><th>内容</th><th>类型</th><th>金额 / 扣次</th><th>支付方式</th><th>余额 / 剩次</th></tr></thead><tbody>
-            <tr><td>12-07 11:05</td><td>脐灸</td><td>项目核销</td><td>扣次 1</td><td>次卡</td><td>剩 6 次</td></tr>
-            <tr><td>12-07 09:12</td><td>10次艾灸卡</td><td>购卡</td><td>¥980</td><td>微信</td><td>—</td></tr>
-            <tr><td>12-05 15:30</td><td>储值 1000 送 150</td><td>充值</td><td>¥1,000</td><td>微信</td><td>余额 ¥320</td></tr>
-            <tr><td>11-28 17:40</td><td>督脉灸</td><td>项目核销</td><td>扣次 1</td><td>次卡</td><td>剩 7 次</td></tr>
-          </tbody></table>
+          <table class="table"><thead><tr><th>时间</th><th>内容</th><th>类型</th><th>金额 / 扣次</th><th>支付方式</th><th>余额 / 剩次</th></tr></thead><tbody id="mdConsBody"></tbody></table>
           <div class="pager"><span class="total">共 18 条 · 10 条/页</span><button class="pbtn pnav" data-nav="prev" aria-label="上一页">‹</button><button class="pbtn pnum active">1</button><button class="pbtn pnum">2</button><button class="pbtn pnav" data-nav="next" aria-label="下一页">›</button><select class="psize" aria-label="每页条数"><option>10 条/页</option><option>20 条/页</option></select></div>
         </div>
         <div class="detail-pane" id="paneAppointments">
-          <table class="table"><thead><tr><th>日期</th><th>时段</th><th>项目</th><th>来源</th><th>状态</th></tr></thead><tbody>
-            <tr><td>12-07</td><td>14:00</td><td>脐灸</td><td>小程序</td><td><span class="status pending">待到店</span></td></tr>
-            <tr><td>12-05</td><td>17:00</td><td>温和灸</td><td>小程序</td><td><span class="status">已到店</span></td></tr>
-            <tr><td>11-28</td><td>15:30</td><td>督脉灸</td><td>电话</td><td><span class="status">已到店</span></td></tr>
-          </tbody></table>
+          <table class="table"><thead><tr><th>日期</th><th>时段</th><th>项目</th><th>来源</th><th>状态</th></tr></thead><tbody id="mdAppBody"></tbody></table>
         </div>
       </section>
 
@@ -674,6 +666,44 @@
     else{document.getElementById('crumb').textContent='会员详情';}
     window.scrollTo(0,0);
   }
+  var memberData={
+    '王女士':{level:'金卡',levelClass:'gold',phone:'138****2210',created:'2024-03-18',source:'小程序自助',birthday:'03-18',note:'偏好晚间时段，对艾草气味敏感',tags:['暖宫调理','高频客户'],total:'¥6,480',points:'1,260',balance:'¥320.00',card:'7 次',visits:'26',
+      info:'<tr><td style="color:var(--muted);width:180px">姓名 / 称呼</td><td>王女士</td><td style="color:var(--muted);width:180px">手机号</td><td>138****2210</td></tr><tr><td style="color:var(--muted)">会员等级</td><td><span class="lv gold">金卡</span></td><td style="color:var(--muted)">客户来源</td><td>小程序自助</td></tr><tr><td style="color:var(--muted)">会员标识</td><td><span class="tagpill">暖宫调理</span><span class="tagpill">高频客户</span></td><td style="color:var(--muted)">建档时间</td><td>2024-03-18</td></tr><tr><td style="color:var(--muted)">生日</td><td>03-18</td><td style="color:var(--muted)">备注</td><td>偏好晚间时段，对艾草气味敏感</td></tr>',
+      cons:'<tr><td>12-07 11:05</td><td>脐灸</td><td>项目核销</td><td>扣次 1</td><td>次卡</td><td>剩 6 次</td></tr><tr><td>12-07 09:12</td><td>10次艾灸卡</td><td>购卡</td><td>¥980</td><td>微信</td><td>—</td></tr><tr><td>12-05 15:30</td><td>储值 1000 送 150</td><td>充值</td><td>¥1,000</td><td>微信</td><td>余额 ¥320</td></tr><tr><td>11-28 17:40</td><td>督脉灸</td><td>项目核销</td><td>扣次 1</td><td>次卡</td><td>剩 7 次</td></tr>',
+      app:'<tr><td>12-07</td><td>14:00</td><td>脐灸</td><td>小程序</td><td><span class="status pending">待到店</span></td></tr><tr><td>12-05</td><td>17:00</td><td>温和灸</td><td>小程序</td><td><span class="status">已到店</span></td></tr><tr><td>11-28</td><td>15:30</td><td>督脉灸</td><td>电话</td><td><span class="status">已到店</span></td></tr>'},
+    '李先生':{level:'银卡',levelClass:'silver',phone:'139****8834',created:'2024-06-02',source:'电话预约',birthday:'08-12',note:'肩颈调理，周末时段优先',tags:['肩颈不适'],total:'¥4,120',points:'680',balance:'¥0.00',card:'3 次',visits:'14',
+      info:'<tr><td style="color:var(--muted);width:180px">姓名 / 称呼</td><td>李先生</td><td style="color:var(--muted);width:180px">手机号</td><td>139****8834</td></tr><tr><td style="color:var(--muted)">会员等级</td><td><span class="lv silver">银卡</span></td><td style="color:var(--muted)">客户来源</td><td>电话预约</td></tr><tr><td style="color:var(--muted)">会员标识</td><td><span class="tagpill">肩颈不适</span></td><td style="color:var(--muted)">建档时间</td><td>2024-06-02</td></tr><tr><td style="color:var(--muted)">生日</td><td>08-12</td><td style="color:var(--muted)">备注</td><td>肩颈调理，周末时段优先</td></tr>',
+      cons:'<tr><td>12-07 15:30</td><td>督脉灸</td><td>项目核销</td><td>扣次 1</td><td>次卡</td><td>剩 3 次</td></tr><tr><td>11-22 10:00</td><td>督脉灸</td><td>项目核销</td><td>扣次 1</td><td>次卡</td><td>剩 4 次</td></tr><tr><td>11-08 16:00</td><td>5次督脉灸卡</td><td>购卡</td><td>¥880</td><td>微信</td><td>—</td></tr>',
+      app:'<tr><td>12-07</td><td>15:30</td><td>督脉灸</td><td>小程序</td><td><span class="status">已确认</span></td></tr><tr><td>11-22</td><td>10:00</td><td>督脉灸</td><td>电话</td><td><span class="status">已到店</span></td></tr>'},
+    '陈女士':{level:'普通',levelClass:'plain',phone:'137****0091',created:'2025-11-20',source:'团购到店',birthday:'05-06',note:'首次体验券到店，尚未转化',tags:['新客未转化'],total:'¥210',points:'210',balance:'¥85.50',card:'—',visits:'2',
+      info:'<tr><td style="color:var(--muted);width:180px">姓名 / 称呼</td><td>陈女士</td><td style="color:var(--muted);width:180px">手机号</td><td>137****0091</td></tr><tr><td style="color:var(--muted)">会员等级</td><td><span class="lv plain">普通</span></td><td style="color:var(--muted)">客户来源</td><td>团购到店</td></tr><tr><td style="color:var(--muted)">会员标识</td><td><span class="tagpill gray">新客未转化</span></td><td style="color:var(--muted)">建档时间</td><td>2025-11-20</td></tr><tr><td style="color:var(--muted)">生日</td><td>05-06</td><td style="color:var(--muted)">备注</td><td>首次体验券到店，尚未转化</td></tr>',
+      cons:'<tr><td>12-06 18:40</td><td>艾草泡脚包 × 2</td><td>商品零售</td><td>¥76</td><td>微信</td><td>待自提</td></tr><tr><td>11-20 14:20</td><td>温和灸体验</td><td>项目核销</td><td>¥39</td><td>体验券</td><td>—</td></tr>',
+      app:'<tr><td>12-06</td><td>16:00</td><td>温和灸</td><td>到店</td><td><span class="status">已到店</span></td></tr>'},
+    '赵先生':{level:'金卡',levelClass:'gold',phone:'186****5528',created:'2023-09-11',source:'老客推荐',birthday:'11-23',note:'分销活跃，推广 12 位新客',tags:['督脉调理','分销达人'],total:'¥8,620',points:'2,040',balance:'¥1,150.00',card:'12 次',visits:'38',
+      info:'<tr><td style="color:var(--muted);width:180px">姓名 / 称呼</td><td>赵先生</td><td style="color:var(--muted);width:180px">手机号</td><td>186****5528</td></tr><tr><td style="color:var(--muted)">会员等级</td><td><span class="lv gold">金卡</span></td><td style="color:var(--muted)">客户来源</td><td>老客推荐</td></tr><tr><td style="color:var(--muted)">会员标识</td><td><span class="tagpill">督脉调理</span><span class="tagpill">分销达人</span></td><td style="color:var(--muted)">建档时间</td><td>2023-09-11</td></tr><tr><td style="color:var(--muted)">生日</td><td>11-23</td><td style="color:var(--muted)">备注</td><td>分销活跃，推广 12 位新客</td></tr>',
+      cons:'<tr><td>12-07 09:35</td><td>督脉灸</td><td>项目核销</td><td>扣次 1</td><td>次卡</td><td>剩 11 次</td></tr><tr><td>12-06 15:22</td><td>储值 1000 送 150</td><td>充值</td><td>¥1,000</td><td>微信</td><td>余额 ¥1,150</td></tr><tr><td>11-30 10:12</td><td>12次艾灸卡</td><td>购卡</td><td>¥1,380</td><td>微信</td><td>—</td></tr>',
+      app:'<tr><td>12-07</td><td>09:00</td><td>督脉灸</td><td>小程序</td><td><span class="status">已到店</span></td></tr><tr><td>11-30</td><td>10:00</td><td>脐灸</td><td>电话</td><td><span class="status">已到店</span></td></tr>'}
+  };
+  function openMember(name,pane){
+    var m=memberData[name]||memberData['王女士'];
+    document.getElementById('mdName').innerHTML=name+' <span class="lv '+m.levelClass+'">'+m.level+'</span>';
+    document.getElementById('mdMeta').innerHTML=m.phone+' · 建档 '+m.created;
+    document.getElementById('mdTotal').textContent=m.total;
+    document.getElementById('mdPoints').textContent=m.points;
+    document.getElementById('mdBalance').textContent=m.balance;
+    document.getElementById('mdCard').textContent=m.card;
+    document.getElementById('mdVisits').textContent=m.visits;
+    document.getElementById('mdSubject').textContent=name;
+    document.getElementById('mdInfoBody').innerHTML=m.info;
+    document.getElementById('mdConsBody').innerHTML=m.cons;
+    document.getElementById('mdAppBody').innerHTML=m.app;
+    go('memberDetail');
+    document.querySelectorAll('.detail-tabs .tab').forEach(function(t){t.classList.toggle('active',t.getAttribute('data-pane')===pane)});
+    document.querySelectorAll('.detail-pane').forEach(function(p){p.classList.toggle('active',p.id===pane)});
+  }
+  document.getElementById('mdBalance').addEventListener('click',function(){
+    openMember(document.getElementById('mdSubject').textContent,'paneConsumption');
+  });
   document.querySelectorAll('.tab').forEach(function(tab){
     tab.addEventListener('click',function(){
       tab.parentElement.querySelectorAll('.tab').forEach(function(t){t.classList.remove('active')});
