@@ -476,7 +476,7 @@
   .metric:hover{transform:translateY(-2px);box-shadow:0 16px 36px -28px rgba(74,52,36,.36)}
   .metric .label{color:#8e8378}
   .metric .label::before{background:#c9a36a}
-  .metric .value{color:#2a2420}
+  .metric .value{font-family:inherit;font-size:30px;font-weight:600;letter-spacing:0;line-height:1.15;color:#2a2420;font-variant-numeric:tabular-nums}
   .metric.is-live{animation:liveflash-warm 900ms var(--ease-out)}
   .panel{background:#fffdf9;border-color:#eae2d6;border-radius:16px;box-shadow:0 8px 30px -30px rgba(74,52,36,.32);backdrop-filter:none;-webkit-backdrop-filter:none}
   .chart{filter:none}
@@ -1201,6 +1201,7 @@
         card.classList.remove('is-live');
         void card.offsetWidth;
         card.classList.add('is-live');
+        setTimeout(function(){card.classList.remove('is-live');},950);
         if(revNote){
           revNote.textContent='刚刚入账 +¥'+delta;
           revNote.className='note up';
