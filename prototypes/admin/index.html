@@ -405,6 +405,127 @@
   @keyframes beacon{0%{box-shadow:0 0 0 0 rgba(255,139,99,.65)}70%{box-shadow:0 0 0 7px rgba(255,139,99,0)}100%{box-shadow:0 0 0 0 rgba(255,139,99,0)}}
   @keyframes liveflash{0%{box-shadow:0 0 0 0 rgba(224,102,60,.45),var(--shadow-2)}100%{box-shadow:0 0 0 16px rgba(224,102,60,0),var(--shadow-2)}}
   @media(max-width:700px){.livelatency,.feedtime{display:none}.inkband .livefeed{padding:10px 18px}}
+
+  /* ===== warm paper theme ===== */
+  :root{
+    --paper:#f7f2ea;
+    --surface:#fffdf9;
+    --ink:#2a2420;
+    --ink-2:#5c534b;
+    --muted:#8e8378;
+    --hair:#e9e1d5;
+    --accent:#b4552f;
+    --accent-deep:#8f3f22;
+    --gold:#c9a36a;
+    --ok:#5f7a56;
+    --warn:#a07845;
+    --bad:#a65a4d;
+    --glass-line:#eae2d6;
+    --shadow-1:0 1px 2px rgba(74,52,36,.05);
+    --shadow-2:0 10px 30px -26px rgba(74,52,36,.32);
+    --shadow-3:0 16px 36px -28px rgba(74,52,36,.36);
+    --r-lg:16px;
+    --r-md:14px;
+  }
+  body{background:#f7f2ea;background-image:linear-gradient(180deg,#faf6f0 0%,#f4ede3 100%)}
+  body::before{opacity:.02}
+  .app{gap:16px;padding:16px}
+  .rail{background:#fbf7f1;border:1px solid #eae2d6;box-shadow:0 8px 30px -28px rgba(74,52,36,.35)}
+  .rail::before{display:none}
+  .brand{border-bottom-color:#f3ece2}
+  .seal{background:#b4552f;color:#fff;border-radius:10px;box-shadow:none}
+  .brand-name{color:#2a2420}
+  .brand-sub{color:#8e8378}
+  .nav-group{color:#a99d90}
+  .nav-item{color:#6b6159;border-radius:9px}
+  .nav-item:hover{background:#f4ede3;color:#2a2420;transform:none}
+  .nav-item.active{background:#f3e6d8;color:#2a2420;box-shadow:none;font-weight:600}
+  .nav-item.active::before{width:3px;background:#b4552f;box-shadow:none}
+  .nav-num{color:#a99d90}
+  .nav-item.active .nav-num{color:#8f3f22}
+  .rail-foot{background:#fffdf9;border-color:#eae2d6;border-radius:12px;color:#8e8378;box-shadow:none}
+  .rail-foot b{color:#b4552f}
+  .topbar{background:#fffdf9;border-color:#eae2d6;box-shadow:0 6px 24px -26px rgba(74,52,36,.5);backdrop-filter:none;-webkit-backdrop-filter:none}
+  .statusline{background:#faf6f0;border-color:#eae2d6}
+  .pulse{background:#5f7a56;box-shadow:0 0 0 3px rgba(95,122,86,.12)}
+  .liveclock{color:#2a2420}
+  .livelatency{color:#8e8378}
+  input.search{background:#faf6f0;border-color:#eae2d6;box-shadow:none}
+  input.search:focus{border-color:#b4552f;box-shadow:0 0 0 3px rgba(180,85,47,.1)}
+  .eyebrow{color:#8e8378}
+  .page-title{color:#2a2420}
+  .btn{background:#b4552f;border-color:#b4552f;color:#fff;box-shadow:none}
+  .btn:hover{background:#8f3f22;box-shadow:none;transform:none}
+  .btn.quiet{background:#fffdf9;border-color:#e6dccb;color:#5c534b;box-shadow:none}
+  .btn.quiet:hover{background:#faf5ee;border-color:#d8c8b4;color:#2a2420}
+  .inkband{background:#f3e8da;border:1px solid #e8dccb;border-radius:18px;box-shadow:none}
+  .inkband::before,.inkband::after{display:none}
+  .inkband .motto{color:#3a2b22;text-shadow:none}
+  .inkband .motto small{color:#8e8378}
+  .inkband .stamp{background:#fffdf9;border-color:#e6d9c7;color:#3a2b22;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:12px}
+  .inkband .stamp span{color:#8e8378}
+  .inkband .livefeed{background:#fffdf9;border-top-color:#eae2d6;color:#6b6159}
+  .livebadge{color:#6b6159;border-color:#e6d9c7;background:#faf6f0}
+  .livebadge i{background:#b4552f;animation:beacon-warm 1.8s var(--ease-out) infinite}
+  .feedtime{color:#a99d90}
+  .metric{background:#fffdf9;border:1px solid #eae2d6!important;border-radius:16px;box-shadow:0 8px 28px -26px rgba(74,52,36,.35);backdrop-filter:none;-webkit-backdrop-filter:none}
+  .metric::after{display:none}
+  .metric:hover{transform:translateY(-2px);box-shadow:0 16px 36px -28px rgba(74,52,36,.36)}
+  .metric .label{color:#8e8378}
+  .metric .label::before{background:#c9a36a}
+  .metric .value{color:#2a2420}
+  .metric.is-live{animation:liveflash-warm 900ms var(--ease-out)}
+  .panel{background:#fffdf9;border-color:#eae2d6;border-radius:16px;box-shadow:0 8px 30px -30px rgba(74,52,36,.32);backdrop-filter:none;-webkit-backdrop-filter:none}
+  .chart{filter:none}
+  .chart-grid{stroke:#eee5d7}
+  .chart-line{stroke:#b4552f}
+  .chart-line.gold{stroke:#b08a55}
+  .chart-dot{fill:#fffdf9;stroke:#b4552f}
+  .chart-dot.gold{stroke:#b08a55}
+  .chart-pulse{stroke:#b4552f}
+  .chart-tag rect{fill:#fffdf9;stroke:#e6dccb;filter:none}
+  .chart-tag text{fill:#8f3f22}
+  .table{background:#fffdf9;border-color:#eae2d6;border-radius:14px;box-shadow:0 8px 30px -30px rgba(74,52,36,.3);backdrop-filter:none;-webkit-backdrop-filter:none}
+  .table th{background:#faf6f0;color:#8e8378;border-bottom-color:#eae2d6}
+  .table td{border-bottom-color:#f4ece1}
+  .table tbody tr:hover{background:#fbf7f2}
+  .filters{background:#fffdf9;border-color:#eae2d6;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+  input.field,select.field{background:#fffdf9;border-color:#e6dccb;box-shadow:none}
+  input.field:focus,select.field:focus{border-color:#b4552f;box-shadow:0 0 0 3px rgba(180,85,47,.1)}
+  .pbtn{background:#fffdf9;border-color:#e6dccb;box-shadow:none}
+  .pbtn:hover{border-color:#c9a36a;color:#8f3f22}
+  .pbtn.active{background:#b4552f;border-color:#b4552f;box-shadow:none;color:#fff}
+  .pager .psize{background:#fffdf9;border-color:#e6dccb}
+  .opbtn{background:#fffdf9;border-color:#e6dccb;box-shadow:none}
+  .opbtn:hover{border-color:#c9a36a;color:#8f3f22}
+  .opbtn.primary{border-color:#dcc39c;color:#8f3f22;background:#faf1e6}
+  .tabs{border-bottom-color:#eae2d6}
+  .tab.active{background:#f7efe4;border-bottom-color:#b4552f;color:#2a2420}
+  .heatgrid .hcell{border-color:#eae2d6;background:#faf6f0;box-shadow:none}
+  .heatgrid .hcell.l1{background:#f7ede1;color:#6b6159}
+  .heatgrid .hcell.l2{background:#e8d3bd;color:#3a2b22}
+  .heatgrid .hcell.l3{background:#c98f68;color:#3a2b22}
+  .heatgrid .hcell.full{background:#8f3f22;box-shadow:none}
+  .donut{background:conic-gradient(#b4552f 0 72%,#d9c2a6 72% 81%,#eee5d7 81% 100%);box-shadow:none}
+  .donut::after{background:#fffdf9;box-shadow:none}
+  .arttile{border-color:#eae2d6;box-shadow:none}
+  .tagpill{background:#faf1e6;border-color:#e6dccb;color:#5c534b;box-shadow:none}
+  .tagpill.gray{background:#faf6f0;border-color:#eae2d6;color:#8e8378}
+  .lv.gold{background:linear-gradient(100deg,#f7ead6,#efdcc0);color:#6b4a22;border-color:#dcc39c;box-shadow:none}
+  .lv.silver{background:#f1e9dd;color:#5c534b;border-color:#e2d5c3;box-shadow:none}
+  .lv.plain{background:transparent;border-color:#ded1bf;color:#8e8378;box-shadow:none}
+  .notice{background:#fbf4ea;border:1px solid #eee1d1;border-left:3px solid #b4552f;color:#5c534b;box-shadow:none}
+  .detail-hero{background:#fffdf9;border-color:#eae2d6;box-shadow:0 10px 30px -28px rgba(74,52,36,.32)}
+  .detail-hero .seal{box-shadow:none}
+  .rowline{border-bottom-color:#f4ece1}
+  .rowline.head{border-bottom-color:#dfd3c2}
+  .switch{background:#b4552f;box-shadow:none}
+  .switch::after{box-shadow:none}
+  .switch.off{background:#e8dccb}
+  .modal{background:#fffdf9;border-color:#eae2d6;box-shadow:0 40px 80px -40px rgba(52,38,28,.45);backdrop-filter:none;-webkit-backdrop-filter:none}
+  .modal-mask{background:rgba(52,38,28,.3);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+  @keyframes beacon-warm{0%{box-shadow:0 0 0 0 rgba(180,85,47,.4)}70%{box-shadow:0 0 0 7px rgba(180,85,47,0)}100%{box-shadow:0 0 0 0 rgba(180,85,47,0)}}
+  @keyframes liveflash-warm{0%{box-shadow:0 0 0 0 rgba(180,85,47,.25),0 8px 28px -26px rgba(74,52,36,.35)}100%{box-shadow:0 0 0 14px rgba(180,85,47,0),0 8px 28px -26px rgba(74,52,36,.35)}}
 </style>
 </head>
 <body>
@@ -456,7 +577,7 @@
         <div class="split">
           <div class="panel"><h3>营收走势 <span style="font-size:10px;color:var(--muted);font-weight:400;margin-left:8px">近 7 日 · 单位元</span></h3>
             <svg class="chart" viewBox="0 0 640 170" role="img" aria-label="近七日营收走势">
-              <defs><linearGradient id="areaDaily" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="oklch(55% 0.135 38)" stop-opacity=".28"/><stop offset="1" stop-color="oklch(55% 0.135 38)" stop-opacity="0"/></linearGradient></defs>
+              <defs><linearGradient id="areaDaily" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b4552f" stop-opacity=".16"/><stop offset="1" stop-color="#b4552f" stop-opacity="0"/></linearGradient></defs>
               <path class="chart-grid" d="M20 30H620M20 80H620M20 130H620"/>
               <path d="M50 131 L145 101 L240 145 L335 74 L430 111 L525 50 L610 39 L610 150 L50 150 Z" fill="url(#areaDaily)"/>
               <path class="chart-line" d="M50 131 L145 101 L240 145 L335 74 L430 111 L525 50 L610 39"/>
@@ -749,7 +870,7 @@
         <div class="panel">
           <h3>月度营收走势 <span style="font-size:10px;color:var(--muted);font-weight:400;margin-left:8px">近 6 个月 · 单位元</span></h3>
           <svg class="chart" viewBox="0 0 640 170" role="img" aria-label="近六个月营收走势">
-            <defs><linearGradient id="areaMonthly" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="oklch(72% 0.08 65)" stop-opacity=".32"/><stop offset="1" stop-color="oklch(72% 0.08 65)" stop-opacity="0"/></linearGradient></defs>
+            <defs><linearGradient id="areaMonthly" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b08a55" stop-opacity=".16"/><stop offset="1" stop-color="#b08a55" stop-opacity="0"/></linearGradient></defs>
             <path class="chart-grid" d="M20 30H620M20 80H620M20 130H620"/>
             <path d="M60 128 L170 107 L280 85 L390 93 L500 69 L600 37 L600 150 L60 150 Z" fill="url(#areaMonthly)"/>
             <path class="chart-line gold" d="M60 128 L170 107 L280 85 L390 93 L500 69 L600 37"/>
