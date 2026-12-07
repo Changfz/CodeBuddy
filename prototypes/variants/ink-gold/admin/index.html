@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>艾灸养生 · 管理台</title>
+<style>
+  :root{
+    --paper:oklch(97.2% 0.012 72);
+    --surface:oklch(99.2% 0.008 75);
+    --ink:oklch(26% 0.022 55);
+    --ink-2:oklch(43% 0.018 60);
+    --muted:oklch(60% 0.014 65);
+    --hair:oklch(88% 0.015 68);
+    --accent:oklch(55% 0.135 38);
+    --accent-deep:oklch(44% 0.13 38);
+    --gold:oklch(72% 0.08 65);
+    --rail:oklch(23% 0.022 55);
+    --on-rail:oklch(88% 0.012 72);
+    --ok:oklch(52% 0.095 150);
+    --warn:oklch(62% 0.11 70);
+    --bad:oklch(55% 0.15 25);
+    --radius:6px;
+    --ease-out:cubic-bezier(.23,1,.32,1);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{font-size:16px}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    color:var(--ink);background:var(--paper);font-size:.875rem;line-height:1.55;
+    font-kerning:normal;
+    background-image:repeating-linear-gradient(0deg,transparent 0 3px,oklch(93% 0.014 72 / .28) 3px 4px);
+  }
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:60;opacity:.055;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='.6'/%3E%3C/svg%3E")}
+  button,input,select{font:inherit;color:inherit}
+  button{cursor:pointer}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+  .app{display:flex;min-height:100vh}
+  .rail{width:212px;flex:0 0 212px;background:var(--rail);border-right:1px solid oklch(30% 0.02 55);position:sticky;top:0;height:100vh;overflow:auto;color:var(--on-rail)}
+  .brand{height:72px;display:flex;align-items:center;gap:12px;padding:0 22px;border-bottom:1px solid oklch(32% 0.02 55)}
+  .seal{width:32px;height:32px;background:var(--accent);color:#fff;display:grid;place-items:center;font-family:"Songti SC",Georgia,serif;font-size:17px;border-radius:3px;letter-spacing:0;box-shadow:0 2px 8px oklch(15% 0.02 55 / .5)}
+  .brand-name{font-family:"Songti SC",Georgia,serif;font-size:17px;font-weight:600;letter-spacing:.06em;color:oklch(95% 0.01 75)}
+  .brand-sub{font-size:10px;color:oklch(58% 0.02 70);letter-spacing:.18em;margin-top:1px}
+  nav{padding:20px 14px}
+  .nav-group{font-size:10px;letter-spacing:.2em;color:oklch(54% 0.05 75);padding:16px 10px 8px}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:var(--radius);color:oklch(76% 0.012 70);text-decoration:none;position:relative;transition:background 160ms var(--ease-out),color 160ms var(--ease-out)}
+  .nav-item:hover{background:oklch(28% 0.02 55);color:#fff}
+  .nav-item.active{color:#fff;font-weight:600;background:oklch(30% 0.025 55)}
+  .nav-item.active::before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:3px;background:var(--gold)}
+  .nav-num{font-family:Georgia,serif;font-size:10px;color:oklch(52% 0.012 70);width:16px}
+  .nav-item.active .nav-num{color:var(--gold)}
+  .rail-foot{margin:18px 14px 22px;padding-top:16px;border-top:1px solid oklch(32% 0.02 55);font-size:10px;line-height:1.8;color:oklch(56% 0.012 70)}
+  .rail-foot b{display:block;font-family:"Songti SC",serif;font-size:13px;letter-spacing:.14em;color:var(--gold);font-weight:500;margin-bottom:3px}
+  .statusline{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--ink-2)}
+  .pulse{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px oklch(52% 0.09 150 / .16)}
+  .chart{width:100%;height:170px;display:block}
+  .chart-grid{stroke:var(--hair);stroke-width:1;fill:none}
+  .chart-line{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+  .chart-line.gold{stroke:oklch(58% 0.08 65)}
+  .chart-dot{fill:var(--surface);stroke:var(--accent);stroke-width:2}
+  .chart-dot.gold{stroke:oklch(58% 0.08 65)}
+  .chart-label{font-size:10px;fill:var(--muted);font-family:Georgia,serif}
+  .shell{flex:1;min-width:0}
+  .topbar{height:72px;border-bottom:1px solid var(--hair);display:flex;align-items:center;justify-content:space-between;padding:0 40px;background:oklch(99% 0.008 75 / .88);position:sticky;top:0;z-index:5}
+  .crumb{font-size:12px;color:var(--muted);letter-spacing:.04em}
+  .crumb b{color:var(--ink);font-weight:600}
+  .tools{display:flex;align-items:center;gap:20px}
+  input.search{border:0;border-bottom:1px solid var(--hair);background:transparent;padding:6px 2px;width:200px;font-size:12px;outline:none}
+  input.search:focus{border-color:var(--accent)}
+  .who{font-size:12px;color:var(--ink-2)}
+  .who b{color:var(--ink);font-weight:600}
+  main{padding:34px 40px 64px;max-width:1440px}
+  .page{display:none}
+  .page.active{display:block;animation:enter 180ms var(--ease-out)}
+  @keyframes enter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:28px}
+  .eyebrow{font-size:10px;letter-spacing:.2em;color:var(--accent);text-transform:uppercase;margin-bottom:8px}
+  .page-title{font-family:"Songti SC",Georgia,serif;font-size:28px;font-weight:600;letter-spacing:.04em;line-height:1.25}
+  .page-head p{font-size:12px;color:var(--muted);margin-top:6px}
+  .btn{background:var(--accent);color:#fff;border:1px solid var(--accent-deep);border-radius:var(--radius);padding:9px 16px;font-size:12px;letter-spacing:.04em;transition:transform 120ms var(--ease-out),background 160ms var(--ease-out)}
+  .btn{box-shadow:0 1px 2px oklch(35% 0.08 45 / .2)}
+  .btn:hover{background:var(--accent-deep);transform:translateY(-1px)}
+  .btn:active{transform:scale(.98)}
+  .btn.quiet{background:transparent;color:var(--ink-2);border-color:var(--hair)}
+  .btn.quiet:hover{color:var(--accent);border-color:var(--accent)}
+  .section-head{display:flex;align-items:baseline;gap:12px;margin:34px 0 14px}
+  .section-head .idx{font-family:Georgia,serif;font-size:11px;color:var(--accent)}
+  .section-head h2{font-family:"Songti SC",Georgia,serif;font-size:17px;font-weight:600;letter-spacing:.05em}
+  .section-head .hint{font-size:11px;color:var(--muted);margin-left:auto}
+  .overview{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--hair);border-top:2px solid var(--accent);background:var(--surface)}
+  .metric{padding:22px 24px;border-right:1px solid var(--hair)}
+  .metric:last-child{border-right:0}
+  .metric .label{font-size:11px;color:var(--muted);letter-spacing:.06em}
+  .metric .label::before{content:"";display:block;width:18px;height:2px;background:var(--gold);margin-bottom:8px}
+  .metric .value{font-family:Georgia,"Songti SC",serif;font-size:30px;font-variant-numeric:tabular-nums;margin-top:10px;letter-spacing:-.01em}
+  .metric .note{font-size:11px;color:var(--muted);margin-top:4px}
+  .metric .note.up{color:var(--ok)}
+  .metric .note.down{color:var(--bad)}
+  .split{display:grid;grid-template-columns:1.15fr .85fr;gap:32px}
+  .panel{border-top:1px solid var(--ink);padding-top:14px}
+  .panel h3{font-size:13px;font-weight:600;margin-bottom:16px}
+  .trend-row{display:grid;grid-template-columns:42px 1fr 64px;align-items:center;gap:12px;margin-bottom:11px;font-size:11px;color:var(--muted)}
+  .trend-row .track{height:6px;background:oklch(94% 0.012 72);position:relative}
+  .trend-row .fill{height:100%;background:var(--accent);opacity:.85}
+  .trend-row .fill.soft{background:oklch(70% 0.05 60)}
+  .trend-row .amt{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink-2)}
+  .entry{padding:11px 0;border-bottom:1px solid var(--hair);display:flex;justify-content:space-between;gap:16px;font-size:13px}
+  .entry:last-child{border-bottom:0}
+  .entry .sub{font-size:11px;color:var(--muted);margin-top:2px}
+  .dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:8px;vertical-align:1px;background:var(--accent)}
+  .dot.ok{background:var(--ok)}.dot.warn{background:var(--warn)}
+  .table{width:100%;border-collapse:collapse;font-size:13px}
+  .table th{text-align:left;font-weight:500;font-size:11px;letter-spacing:.14em;color:var(--muted);padding:10px 12px;border-bottom:1px solid var(--ink);text-transform:uppercase}
+  .table td{padding:14px 12px;border-bottom:1px solid var(--hair);font-variant-numeric:tabular-nums}
+  .table tbody tr:hover{background:oklch(97% 0.018 60)}
+  .table td:first-child{font-family:Georgia,serif;color:var(--ink-2)}
+  .status{font-size:12px;color:var(--ink-2)}
+  .status::before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--ok);margin-right:7px;vertical-align:1px}
+  .status.pending::before{background:var(--warn)}
+  .status.bad::before{background:var(--bad)}
+  .tabs{display:flex;gap:22px;border-bottom:1px solid var(--hair);margin-bottom:20px}
+  .tab{background:none;border:0;border-bottom:2px solid transparent;padding:8px 0 10px;color:var(--muted);font-size:12px}
+  .tab.active{color:var(--accent-deep);border-bottom-color:var(--accent);font-weight:600}
+  .rows{border-top:1px solid var(--hair)}
+  .rowline{display:grid;grid-template-columns:1.4fr 1fr 1fr .8fr;gap:16px;align-items:center;padding:14px 0;border-bottom:1px solid var(--hair);font-size:13px}
+  .rowline.head{font-size:10px;letter-spacing:.1em;color:var(--muted);border-bottom-color:var(--ink)}
+  .rowline .name{font-weight:600}
+  .rowline .meta{font-size:11px;color:var(--muted)}
+  .rowline .price{font-family:Georgia,serif;font-size:14px}
+  .switchline{display:flex;align-items:center;justify-content:space-between;padding:16px 0;border-bottom:1px solid var(--hair)}
+  .switchline:last-child{border-bottom:0}
+  .switchline .t{font-weight:600;font-size:12px}
+  .switchline .d{font-size:11px;color:var(--muted);margin-top:3px}
+  .switch{width:34px;height:20px;border-radius:10px;background:var(--accent);position:relative;border:0;padding:0;transition:background 160ms var(--ease-out)}
+  .switch::after{content:"";position:absolute;right:3px;top:3px;width:14px;height:14px;background:#fff;border-radius:50%;transition:transform 160ms var(--ease-out)}
+  .switch.off{background:oklch(82% 0.012 70)}
+  .switch.off::after{transform:translateX(-14px)}
+  .notice{border-left:2px solid var(--accent);background:oklch(96% 0.03 55);padding:12px 16px;font-size:11px;color:var(--accent-deep);margin-bottom:22px}
+  .fieldrow{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:18px}
+  label{display:block;font-size:11px;color:var(--muted);margin-bottom:6px}
+  input.field,select.field{width:100%;border:1px solid var(--hair);background:var(--surface);padding:10px 12px;border-radius:var(--radius);font-size:12px}
+  .tagpill{display:inline-block;font-size:11px;color:var(--accent-deep);border:1px solid oklch(85% 0.05 45);background:oklch(96% 0.025 45);border-radius:3px;padding:2px 8px;margin-right:4px}
+  .tagpill.gray{color:var(--muted);border-color:var(--hair);background:oklch(96% 0.008 70)}
+  .inkband{position:relative;margin-bottom:26px;border:1px solid var(--hair);border-top:2px solid var(--accent);background:var(--surface);overflow:hidden}
+  .inkband .art{position:absolute;right:0;top:0;bottom:0;width:46%;background:url('../assets/ink-mountains.jpg') right center/cover no-repeat;opacity:.55;-webkit-mask-image:linear-gradient(90deg,transparent,black 45%);mask-image:linear-gradient(90deg,transparent,black 45%)}
+  .inkband .inner{position:relative;padding:22px 28px;display:flex;justify-content:space-between;align-items:center;gap:24px}
+  .inkband .motto{font-family:"Songti SC",Georgia,serif;font-size:22px;font-weight:600;letter-spacing:.12em}
+  .inkband .motto small{display:block;font-family:Georgia,serif;font-size:10px;color:var(--muted);letter-spacing:.3em;margin-top:6px;font-weight:400}
+  .stamp{width:56px;height:56px;background:var(--accent);color:#fff;display:grid;place-content:center;text-align:center;border-radius:4px;transform:rotate(-4deg);flex:0 0 56px;box-shadow:0 2px 12px oklch(45% 0.1 38 / .3)}
+  .stamp b{font-family:"Songti SC",serif;font-size:19px;line-height:1.15}
+  .stamp span{font-size:8px;letter-spacing:.24em;opacity:.85}
+  .heatgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+  .heatgrid .hcell{aspect-ratio:1.5;border-radius:3px;background:oklch(96% 0.012 72);border:1px solid var(--hair);display:grid;place-items:center;font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .heatgrid .hcell.l1{background:oklch(93% 0.032 60);color:var(--ink-2);border-color:transparent}
+  .heatgrid .hcell.l2{background:oklch(87% 0.052 55);color:var(--ink);border-color:transparent;font-weight:600}
+  .heatgrid .hcell.l3{background:oklch(78% 0.082 50);color:#fff;border-color:transparent;font-weight:600}
+  .heatgrid .hcell.full{background:oklch(68% 0.1 45);color:#fff;border-color:transparent;font-weight:600}
+  .donut{width:150px;height:150px;border-radius:50%;background:conic-gradient(var(--accent) 0 72%,oklch(72% 0.06 90) 72% 81%,oklch(86% 0.02 70) 81% 100%);position:relative}
+  .donut::after{content:"";position:absolute;inset:26px;background:var(--surface);border-radius:50%}
+  .donut .center{position:absolute;inset:0;display:grid;place-content:center;text-align:center;z-index:1}
+  .donut .center b{font-family:Georgia,serif;font-size:16px}
+  .legend{display:flex;flex-direction:column;gap:10px;font-size:11px;color:var(--ink-2)}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:8px;vertical-align:-1px}
+  .arttile{width:92px;height:92px;object-fit:cover;border:1px solid var(--hair);border-radius:4px;flex:0 0 92px}
+  .filters{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:flex-end;background:var(--surface);border:1px solid var(--hair);padding:14px 16px;margin-bottom:18px}
+  .filters .fg{display:flex;flex-direction:column;gap:5px}
+  .filters .fg>label{margin:0;font-size:10px;letter-spacing:.06em}
+  .filters .field{width:auto;min-height:34px;padding:7px 10px}
+  .filters .kw{width:170px}
+  .filters .range{display:flex;gap:6px}
+  .filters .range .field{width:138px}
+  .filters .fbtns{display:flex;gap:8px;margin-left:auto}
+  .pager{display:flex;align-items:center;gap:6px;margin-top:16px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+  .pager .total{margin-right:auto}
+  .pager .ellipsis{padding:0 2px}
+  .pbtn{border:1px solid var(--hair);background:var(--surface);border-radius:4px;padding:6px 10px;font-size:12px;color:var(--ink-2);min-width:32px;text-align:center;transition:border-color 140ms var(--ease-out),color 140ms var(--ease-out),transform 120ms var(--ease-out)}
+  .pbtn:hover{border-color:var(--accent);color:var(--accent-deep)}
+  .pbtn:active{transform:scale(.97)}
+  .pbtn.active{background:var(--accent);border-color:var(--accent-deep);color:#fff;font-weight:600}
+  .pager .psize{border:1px solid var(--hair);background:var(--surface);border-radius:4px;padding:6px 8px;font-size:11px;color:var(--ink-2)}
+  .opbtn{border:1px solid var(--hair);background:var(--surface);border-radius:4px;padding:5px 10px;font-size:11px;color:var(--ink-2);white-space:nowrap;transition:border-color 140ms var(--ease-out),color 140ms var(--ease-out)}
+  .opbtn:hover{border-color:var(--accent);color:var(--accent-deep)}
+  .opbtn.primary{border-color:var(--accent);color:var(--accent-deep)}
+  .detail-back{background:none;border:0;color:var(--accent-deep);font-size:12px;padding:0;margin-bottom:16px}
+  .detail-hero{display:flex;align-items:center;gap:18px;border:1px solid var(--hair);border-top:2px solid var(--accent);background:var(--surface);padding:20px 24px;margin-bottom:20px}
+  .detail-hero .seal{width:48px;height:48px;font-size:22px}
+  .detail-hero h2{font-family:"Songti SC",Georgia,serif;font-size:20px;font-weight:600}
+  .detail-hero .meta{font-size:12px;color:var(--muted);margin-top:5px}
+  .detail-hero .right{margin-left:auto;text-align:right}
+  .detail-pane{display:none}.detail-pane.active{display:block;animation:enter 180ms var(--ease-out)}
+  .customer-name{font-weight:700;color:var(--accent-deep)}
+  .customer-name::before{content:"◆";font-size:8px;color:var(--accent);margin-right:6px;vertical-align:1px}
+  .balance{color:oklch(48% 0.1 250);font-weight:600;font-variant-numeric:tabular-nums;cursor:pointer}
+  .balance-btn{background:none;border:0;padding:0;color:oklch(48% 0.1 250);font-weight:600;font-variant-numeric:tabular-nums;text-decoration:underline;text-decoration-color:transparent;transition:text-decoration-color 140ms var(--ease-out)}
+  .balance-btn:hover{text-decoration-color:currentColor}
+  .balance-btn:active{transform:scale(.97)}
+  .modal-mask{position:fixed;inset:0;z-index:70;background:oklch(30% 0.02 55 / .42);display:grid;place-items:center;padding:24px}
+  .modal-mask[hidden]{display:none}
+  .modal{width:520px;max-width:100%;max-height:86vh;overflow:auto;background:var(--surface);border:1px solid var(--hair);border-top:2px solid var(--accent);border-radius:8px;box-shadow:0 24px 60px oklch(25% 0.02 55 / .35);animation:pop 180ms var(--ease-out)}
+  @keyframes pop{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+  .modal-head{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:1px solid var(--hair)}
+  .modal-head h3{font-family:"Songti SC",Georgia,serif;font-size:17px;letter-spacing:.05em}
+  .mclose{background:none;border:0;font-size:20px;color:var(--muted);padding:2px 6px;line-height:1}
+  .mclose:hover{color:var(--accent)}
+  .modal-body{padding:20px 22px 4px}
+  .modal-foot{display:flex;justify-content:flex-end;gap:10px;padding:14px 22px 20px}
+  .lv{display:inline-block;font-size:11px;font-weight:600;padding:2px 10px;border-radius:3px;letter-spacing:.04em}
+  .lv.gold{color:oklch(38% 0.09 80);background:linear-gradient(100deg,oklch(94% 0.055 85),oklch(87% 0.085 80));border:1px solid oklch(75% 0.09 80);box-shadow:inset 0 1px 0 oklch(99% 0.02 80 / .8)}
+  .lv.silver{color:oklch(40% 0.014 70);background:oklch(94% 0.008 70);border:1px solid oklch(84% 0.014 70)}
+  .lv.plain{color:var(--muted);background:transparent;border:1px dashed var(--hair)}
+  @media(max-width:1000px){.split{grid-template-columns:1fr}.overview{grid-template-columns:repeat(2,1fr)}.metric:nth-child(2){border-right:0}.rail{display:none}.topbar,main{padding-left:20px;padding-right:20px}}
+  /* sm: md: lg: xl: breakpoints are implemented with @media rules above */
+  @media(prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<h1 class="sr-only">艾灸养生店管理后台</h1>
+<div class="app">
+  <aside class="rail">
+    <div class="brand"><div class="seal">艾</div><div><div class="brand-name">艾灸养生</div><div class="brand-sub">MANAGEMENT</div></div></div>
+    <nav aria-label="主导航">
+      <div class="nav-group">经营</div>
+      <a class="nav-item active" data-page="dashboard"><span class="nav-num">01</span>今日概览</a>
+      <a class="nav-item" data-page="booking"><span class="nav-num">02</span>预约看板</a>
+      <a class="nav-item" data-page="appointments"><span class="nav-num">03</span>预约记录</a>
+      <a class="nav-item" data-page="visits"><span class="nav-num">04</span>来店记录</a>
+      <a class="nav-item" data-page="members"><span class="nav-num">05</span>客户管理</a>
+      <a class="nav-item" data-page="memberProfiles"><span class="nav-num">06</span>会员档案</a>
+      <a class="nav-item" data-page="consumption"><span class="nav-num">07</span>消费记录</a>
+      <a class="nav-item" data-page="recharge"><span class="nav-num">08</span>充值中心</a>
+      <a class="nav-item" data-page="cards"><span class="nav-num">09</span>项目与卡项</a>
+      <a class="nav-item" data-page="goods"><span class="nav-num">10</span>商品与库存</a>
+      <a class="nav-item" data-page="orders"><span class="nav-num">11</span>收银与订单</a>
+      <div class="nav-group">增长</div>
+      <a class="nav-item" data-page="marketing"><span class="nav-num">12</span>营销</a>
+      <a class="nav-item" data-page="analytics"><span class="nav-num">13</span>经营分析</a>
+      <a class="nav-item" data-page="finance"><span class="nav-num">14</span>财务对账</a>
+      <a class="nav-item" data-page="reports"><span class="nav-num">15</span>报表</a>
+      <div class="nav-group">系统</div>
+      <a class="nav-item" data-page="basedata"><span class="nav-num">16</span>基础数据</a>
+      <a class="nav-item" data-page="settings"><span class="nav-num">17</span>设置</a>
+    </nav>
+    <div class="rail-foot"><b>大雪 · 冬至进补季</b>温经通络，顺时而养<br>2026 冬季调理方案</div>
+  </aside>
+  <div class="shell">
+    <header class="topbar"><div class="crumb">艾灸养生店 / <b id="crumb">今日概览</b></div><div class="tools"><div class="statusline"><span class="pulse"></span>营业中 · 09:00 — 21:00</div><input type="search" class="search" aria-label="搜索会员、订单或券码"><div class="who"><b>店长</b></div></div></header>
+    <main>
+
+      <section class="page active" id="dashboard">
+        <div class="page-head"><div><div class="eyebrow">12 / 07 · MONDAY</div><h2 class="page-title">今日概览</h2><p>门店日常经营与待办事项</p></div><button class="btn">线下开单</button></div>
+        <div class="inkband"><div class="art"></div><div class="inner"><div class="motto">温经通络 · 扶阳固本<small>WINTER REGIMEN · SOLAR TERM</small></div><div class="stamp"><b>大雪</b><span>节氣</span></div></div></div>
+        <div class="notice">库存提醒：三年陈艾条剩余 8 盒，低于预警值 20 盒。</div>
+        <div class="overview">
+          <div class="metric"><div class="label">今日实收</div><div class="value">¥2,860</div><div class="note up">较昨日 +12.5%</div></div>
+          <div class="metric"><div class="label">订单</div><div class="value">18</div><div class="note">次卡 9 · 现金 4</div></div>
+          <div class="metric"><div class="label">到店核销</div><div class="value">12</div><div class="note">扣次 9 · 余额 3</div></div>
+          <div class="metric"><div class="label">新增会员</div><div class="value">5</div><div class="note down">较昨日 -2</div></div>
+        </div>
+        <div class="section-head"><span class="idx">01</span><h2>经营脉络</h2><span class="hint">近 7 日</span></div>
+        <div class="split">
+          <div class="panel"><h3>营收走势 <span style="font-size:10px;color:var(--muted);font-weight:400;margin-left:8px">近 7 日 · 单位元</span></h3>
+            <svg class="chart" viewBox="0 0 640 170" role="img" aria-label="近七日营收走势">
+              <defs><linearGradient id="areaDaily" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="oklch(55% 0.135 38)" stop-opacity=".28"/><stop offset="1" stop-color="oklch(55% 0.135 38)" stop-opacity="0"/></linearGradient></defs>
+              <path class="chart-grid" d="M20 30H620M20 80H620M20 130H620"/>
+              <path d="M50 131 L145 101 L240 145 L335 74 L430 111 L525 50 L610 39 L610 150 L50 150 Z" fill="url(#areaDaily)"/>
+              <path class="chart-line" d="M50 131 L145 101 L240 145 L335 74 L430 111 L525 50 L610 39"/>
+              <circle class="chart-dot" cx="50" cy="131" r="3.5"/><circle class="chart-dot" cx="145" cy="101" r="3.5"/><circle class="chart-dot" cx="240" cy="145" r="3.5"/><circle class="chart-dot" cx="335" cy="74" r="3.5"/><circle class="chart-dot" cx="430" cy="111" r="3.5"/><circle class="chart-dot" cx="525" cy="50" r="3.5"/><circle class="chart-dot" cx="610" cy="39" r="4"/>
+              <text class="chart-label" x="34" y="166">一</text><text class="chart-label" x="129" y="166">二</text><text class="chart-label" x="224" y="166">三</text><text class="chart-label" x="319" y="166">四</text><text class="chart-label" x="414" y="166">五</text><text class="chart-label" x="509" y="166">六</text><text class="chart-label" x="596" y="166">今</text>
+            </svg>
+          </div>
+          <div class="panel"><h3>待处理预约</h3>
+            <div class="entry"><div><span class="dot warn"></span>王女士 · 脐灸<div class="sub">14:00 · 待到店</div></div><span>确认</span></div>
+            <div class="entry"><div><span class="dot warn"></span>李先生 · 督脉灸<div class="sub">15:30 · 待到店</div></div><span>确认</span></div>
+            <div class="entry"><div><span class="dot ok"></span>张女士 · 温和灸<div class="sub">17:00 · 已确认</div></div><span>—</span></div>
+          </div>
+        </div>
+        <div class="section-head"><span class="idx">02</span><h2>最近订单</h2><span class="hint">今日</span></div>
+        <table class="table"><thead><tr><th>单号</th><th>会员</th><th>内容</th><th>金额</th><th>渠道</th><th>状态</th></tr></thead><tbody>
+          <tr><td>MO07018</td><td>王女士</td><td>10次艾灸卡</td><td>¥980</td><td>微信</td><td><span class="status">已支付</span></td></tr>
+          <tr><td>MO07017</td><td>李先生</td><td>督脉灸 单次</td><td>¥168</td><td>现金</td><td><span class="status">已完成</span></td></tr>
+          <tr><td>MO07016</td><td>陈女士</td><td>泡脚包 × 2</td><td>¥76</td><td>微信</td><td><span class="status pending">待自提</span></td></tr>
+          <tr><td>MO07015</td><td>赵先生</td><td>储值 1000 送 150</td><td>¥1,000</td><td>微信</td><td><span class="status">已支付</span></td></tr>
+        </tbody></table>
+      </section>
+
+      <section class="page" id="members">
+        <div class="page-head"><div><div class="eyebrow">CUSTOMERS</div><h2 class="page-title">客户管理</h2><p>客户档案与来源建档 · 共 328 位 · ◆ 表示已开会员</p></div><button class="btn" data-modal="addCustomerModal">新增客户</button></div>
+        <div class="filters" role="search" aria-label="客户筛选">
+          <div class="fg"><label>关键字</label><input type="text" aria-label="姓名或手机号" class="field kw"></div>
+          <div class="fg"><label>客户来源</label><select class="field" aria-label="客户来源"><option>全部</option><option>到店散客</option><option>电话预约</option><option>老客推荐</option><option>团购到店</option><option>小程序自助</option></select></div>
+          <div class="fg"><label>会员标识</label><select class="field" aria-label="会员标识筛选"><option>全部</option><option>暖宫调理</option><option>肩颈不适</option><option>督脉调理</option><option>高频客户</option><option>新客未转化</option></select></div>
+          <div class="fg"><label>建档时间</label><div class="range"><input type="date" aria-label="开始日期" class="field"><input type="date" aria-label="结束日期" class="field"></div></div>
+          <div class="fbtns"><button class="btn">查询</button><button class="btn quiet">重置</button></div>
+        </div>
+        <table class="table"><thead><tr><th>客户</th><th>手机号</th><th>来源</th><th>会员标识</th><th>建档时间</th><th>操作</th></tr></thead><tbody>
+          <tr><td><span class="customer-name">王女士</span></td><td>138****2210</td><td>小程序自助</td><td><span class="tagpill">暖宫调理</span><span class="tagpill">高频客户</span></td><td>2024-03-18</td><td><button class="opbtn" onclick="go('memberProfiles')">会员档案</button> <button class="opbtn">编辑</button></td></tr>
+          <tr><td><span class="customer-name">李先生</span></td><td>139****8834</td><td>电话预约</td><td><span class="tagpill">肩颈不适</span></td><td>2024-06-02</td><td><button class="opbtn" onclick="go('memberProfiles')">会员档案</button> <button class="opbtn">编辑</button></td></tr>
+          <tr><td>陈女士</td><td>137****0091</td><td>团购到店</td><td><span class="tagpill gray">新客未转化</span></td><td>2025-11-20</td><td><button class="opbtn">转会员</button> <button class="opbtn">编辑</button></td></tr>
+          <tr><td><span class="customer-name">赵先生</span></td><td>186****5528</td><td>老客推荐</td><td><span class="tagpill">督脉调理</span><span class="tagpill">分销达人</span></td><td>2023-09-11</td><td><button class="opbtn" onclick="go('memberProfiles')">会员档案</button> <button class="opbtn">编辑</button></td></tr>
+        </tbody></table>
+        <div class="pager"><span class="total">共 328 条 · 10 条/页</span><button class="pbtn pnav" data-nav="prev" aria-label="上一页">‹</button><button class="pbtn pnum active">1</button><button class="pbtn pnum">2</button><button class="pbtn pnum">3</button><span class="ellipsis">…</span><button class="pbtn pnum">33</button><button class="pbtn pnav" data-nav="next" aria-label="下一页">›</button><select class="psize" aria-label="每页条数"><option>10 条/页</option><option>20 条/页</option><option>50 条/页</option></select></div>
+      </section>
+
+      <section class="page" id="memberProfiles">
+        <div class="page-head"><div><div class="eyebrow">MEMBERS</div><h2 class="page-title">会员档案</h2><p>等级、积分、余额与次卡权益一览</p></div><button class="btn">新增会员</button></div>
+        <div class="filters" role="search" aria-label="会员筛选">
+          <div class="fg"><label>关键字</label><input type="text" aria-label="会员姓名或手机号" class="field kw"></div>
+          <div class="fg"><label>会员等级</label><select class="field" aria-label="会员等级"><option>全部</option><option>金卡</option><option>银卡</option><option>普通</option></select></div>
+          <div class="fg"><label>会员标识</label><select class="field" aria-label="会员标识"><option>全部</option><option>高频客户</option><option>暖宫调理</option><option>肩颈不适</option><option>督脉调理</option><option>分销达人</option></select></div>
+          <div class="fg"><label>卡项状态</label><select class="field" aria-label="卡项状态"><option>全部</option><option>有次卡</option><option>有余额</option><option>无权益</option></select></div>
+          <div class="fbtns"><button class="btn">查询</button><button class="btn quiet">重置</button></div>
+        </div>
+        <table class="table"><thead><tr><th>会员</th><th>手机号</th><th>等级</th><th>会员标识</th><th>积分</th><th>余额</th><th>次卡</th><th>操作</th></tr></thead><tbody>
+          <tr><td>王女士</td><td>138****2210</td><td><span class="lv gold">金卡</span></td><td><span class="tagpill">暖宫调理</span><span class="tagpill">高频客户</span></td><td>1,260</td><td><button class="balance-btn" onclick="openMember('王女士','paneConsumption')">¥320.00</button></td><td>7 次</td><td><button class="opbtn primary" onclick="openMember('王女士','paneInfo')">查看资料</button></td></tr>
+          <tr><td>李先生</td><td>139****8834</td><td><span class="lv silver">银卡</span></td><td><span class="tagpill">肩颈不适</span></td><td>680</td><td><button class="balance-btn" onclick="openMember('李先生','paneConsumption')">¥0.00</button></td><td>3 次</td><td><button class="opbtn primary" onclick="openMember('李先生','paneInfo')">查看资料</button></td></tr>
+          <tr><td>陈女士</td><td>137****0091</td><td><span class="lv plain">普通</span></td><td><span class="tagpill gray">新客未转化</span></td><td>210</td><td><button class="balance-btn" onclick="openMember('陈女士','paneConsumption')">¥85.50</button></td><td>—</td><td><button class="opbtn primary" onclick="openMember('陈女士','paneInfo')">查看资料</button></td></tr>
+          <tr><td>赵先生</td><td>186****5528</td><td><span class="lv gold">金卡</span></td><td><span class="tagpill">督脉调理</span><span class="tagpill">分销达人</span></td><td>2,040</td><td><button class="balance-btn" onclick="openMember('赵先生','paneConsumption')">¥1,150.00</button></td><td>12 次</td><td><button class="opbtn primary" onclick="openMember('赵先生','paneInfo')">查看资料</button></td></tr>
+        </tbody></table>
+        <div class="pager"><span class="total">共 286 条 · 10 条/页</span><button class="pbtn pnav" data-nav="prev" aria-label="上一页">‹</button><button class="pbtn pnum active">1</button><button class="pbtn pnum">2</button><button class="pbtn pnum">3</button><span class="ellipsis">…</span><button class="pbtn pnum">29</button><button class="pbtn pnav" data-nav="next" aria-label="下一页">›</button><select class="psize" aria-label="每页条数"><option>10 条/页</option><option>20 条/页</option><option>50 条/页</option></select></div>
+      </section>
+
+      <section class="page" id="memberDetail">
+        <button class="detail-back" onclick="go('memberProfiles')">← 返回会员列表</button>
+        <div class="detail-hero"><div class="seal">艾</div><div><h2 id="mdName">王女士 <span class="lv gold">金卡</span></h2><div class="meta" id="mdMeta">138****2210 · 建档 2024-03-18</div></div><div class="right"><div style="font-size:11px;color:var(--muted)">累计消费</div><div style="font-family:Georgia,serif;font-size:22px;margin-top:2px" id="mdTotal">¥6,480</div></div></div>
+        <div class="overview">
+          <div class="metric"><div class="label">可用积分</div><div class="value" id="mdPoints">1,260</div><div class="note">可兑换项目或抵扣</div></div>
+          <div class="metric"><div class="label">账户余额</div><div class="value balance" id="mdBalance">¥320.00</div><div class="note">点击余额可返回消费记录</div></div>
+          <div class="metric"><div class="label">次卡剩余</div><div class="value" id="mdCard">7 次</div><div class="note">10次艾灸卡 · 180 天</div></div>
+          <div class="metric"><div class="label">到店次数</div><div class="value" id="mdVisits">26</div><div class="note up">近 30 天 5 次</div></div>
+        </div>
+        <div class="section-head"><span class="idx">01</span><h2>会员明细 · <span id="mdSubject">王女士</span></h2></div>
+        <div class="tabs detail-tabs"><button class="tab active" data-pane="paneInfo">基本信息</button><button class="tab" data-pane="paneConsumption">消费记录</button><button class="tab" data-pane="paneAppointments">预约记录</button></div>
+        <div class="detail-pane active" id="paneInfo">
+          <table class="table"><tbody id="mdInfoBody"></tbody></table>
+        </div>
+        <div class="detail-pane" id="paneConsumption">
+          <table class="table"><thead><tr><th>时间</th><th>内容</th><th>类型</th><th>金额 / 扣次</th><th>支付方式</th><th>余额 / 剩次</th></tr></thead><tbody id="mdConsBody"></tbody></table>
+          <div class="pager"><span class="total">共 18 条 · 10 条/页</span><button class="pbtn pnav" data-nav="prev" aria-label="上一页">‹</button><button class="pbtn pnum active">1</button><button class="pbtn pnum">2</button><button class="pbtn pnav" data-nav="next" aria-label="下一页">›</button><select class="psize" aria-label="每页条数"><option>10 条/页</option><option>20 条/页</option></select></div>
+        </div>
+        <div class="detail-pane" id="paneAppointments">
+          <table class="table"><thead><tr><th>日期</th><th>时段</th><th>项目</th><th>来源</th><th>状态</th></tr></thead><tbody id="mdAppBody"></tbody></table>
+        </div>
+      </section>
+
+      <section class="page" id="consumption">
+        <div class="page-head"><div><div class="eyebrow">CONSUMPTION</div><h2 class="page-title">消费记录</h2><p>客户每一笔项目、商品、卡项流水</p></div><button class="btn quiet">导出明细</button></div>
+        <div class="tabs"><button class="tab active">全部</button><button class="tab">项目核销</button><button class="tab">商品零售</button><button class="tab">购卡 / 充值</button><button class="tab">退款</button></div>
+        <div class="filters" role="search" aria-label="消费记录筛选">
+          <div class="fg"><label>关键字</label><input type="text" aria-label="客户姓名或手机号" class="field kw"></div>
+          <div class="fg"><label>类型</label><select class="field" aria-label="消费类型"><option>全部</option><option>项目核销</option><option>商品零售</option><option>购卡</option><option>充值</option></select></div>
+          <div class="fg"><label>内容</label><select class="field" aria-label="消费内容"><option>全部</option><option>艾灸项目</option><option>次卡 / 疗程卡</option><option>艾条及周边</option><option>储值充值</option></select></div>
+          <div class="fg"><label>支付方式</label><select class="field" aria-label="支付方式"><option>全部</option><option>次卡扣次</option><option>余额抵扣</option><option>微信</option><option>现金</option></select></div>
+          <div class="fg"><label>时间区间</label><div class="range"><input type="date" aria-label="开始日期" class="field"><input type="date" aria-label="结束日期" class="field"></div></div>
+          <div class="fbtns"><button class="btn">查询</button><button class="btn quiet">重置</button></div>
+        </div>
+        <table class="table"><thead><tr><th>时间</th><th>客户</th><th>内容</th><th>类型</th><th>金额 / 扣次</th><th>支付方式</th><th>余额 / 剩次</th><th>操作</th></tr></thead><tbody>
+          <tr><td>12-07 11:05</td><td>王女士</td><td>脐灸</td><td>项目核销</td><td>扣次 1</td><td>次卡</td><td>剩 6 次</td><td><button class="opbtn">详情</button></td></tr>
+          <tr><td>12-07 09:35</td><td>赵先生</td><td>督脉灸</td><td>项目核销</td><td>扣次 1</td><td>次卡</td><td>剩 11 次</td><td><button class="opbtn">详情</button></td></tr>
+          <tr><td>12-07 10:20</td><td>钱女士</td><td>温和灸</td><td>项目核销</td><td>¥128</td><td>余额抵扣</td><td>剩 ¥85.50</td><td><button class="opbtn">详情</button></td></tr>
+          <tr><td>12-07 09:12</td><td>王女士</td><td>10次艾灸卡</td><td>购卡</td><td>¥980</td><td>微信</td><td>—</td><td><button class="opbtn">详情</button></td></tr>
+          <tr><td>12-06 18:40</td><td>陈女士</td><td>艾草泡脚包 × 2</td><td>商品零售</td><td>¥76</td><td>微信</td><td>待自提</td><td><button class="opbtn primary">确认自提</button></td></tr>
+          <tr><td>12-06 15:22</td><td>赵先生</td><td>储值 1000 送 150</td><td>充值</td><td>¥1,000</td><td>微信</td><td>余额 ¥1,150</td><td><button class="opbtn">详情</button></td></tr>
+        </tbody></table>
+        <div class="pager"><span class="total">共 486 条 · 10 条/页</span><button class="pbtn pnav" data-nav="prev" aria-label="上一页">‹</button><button class="pbtn pnum active">1</button><button class="pbtn pnum">2</button><button class="pbtn pnum">3</button><span class="ellipsis">…</span><button class="pbtn pnum">49</button><button class="pbtn pnav" data-nav="next" aria-label="下一页">›</button><select class="psize" aria-label="每页条数"><option>10 条/页</option><option>20 条/页</option><option>50 条/页</option></select></div>
+      </section>
+
+      <section class="page" id="recharge">
+        <div class="page-head"><div><div class="eyebrow">RECHARGE</div><h2 class="page-title">充值中心</h2><p>扫码收款确认、手动添加充值与赠送记录</p></div><div><button class="btn quiet">门店收款码</button> <button class="btn" data-modal="addRechargeModal">手动添加充值</button></div></div>
+        <div class="overview">
+          <div class="metric"><div class="label">本月充值总额</div><div class="value">¥28,600</div><div class="note up">环比 +18%</div></div>
+          <div class="metric"><div class="label">充值笔数</div><div class="value">31</div><div class="note">扫码 24 · 手动 7</div></div>
+          <div class="metric"><div class="label">赠送金额</div><div class="value">¥4,150</div><div class="note">按充值活动自动计算</div></div>
+          <div class="metric"><div class="label">未消耗余额</div><div class="value">¥36,820</div><div class="note">预收负债口径</div></div>
+        </div>
+        <div class="section-head"><span class="idx">01</span><h2>充值规则</h2></div>
+        <div class="rows">
+          <div class="rowline"><span class="name">储值 1000 送 150<div class="meta">全店通用</div></span><span>充 1000</span><span>送 150</span><span class="price">—</span></div>
+          <div class="rowline"><span class="name">储值 2000 送 400<div class="meta">全店通用</div></span><span>充 2000</span><span>送 400</span><span class="price">—</span></div>
+          <div class="rowline"><span class="name">储值 5000 送 1200<div class="meta">大额充值，需二次确认</div></span><span>充 5000</span><span>送 1200</span><span class="price">—</span></div>
+        </div>
+        <div class="section-head"><span class="idx">02</span><h2>充值记录</h2><span class="hint">客户扫码或现金付款后录入</span></div>
+        <div class="filters" role="search" aria-label="充值记录筛选">
+          <div class="fg"><label>客户手机号</label><input type="text" aria-label="客户手机号" class="field kw"></div>
+          <div class="fg"><label>付款方式</label><select class="field" aria-label="付款方式"><option>全部</option><option>扫码</option><option>现金</option><option>刷卡</option></select></div>
+          <div class="fg"><label>状态</label><select class="field" aria-label="状态"><option>全部</option><option>已入账</option><option>待确认</option></select></div>
+          <div class="fg"><label>时间区间</label><div class="range"><input type="date" aria-label="开始日期" class="field"><input type="date" aria-label="结束日期" class="field"></div></div>
+          <div class="fbtns"><button class="btn">查询</button><button class="btn quiet">重置</button></div>
+        </div>
+        <table class="table"><thead><tr><th>时间</th><th>客户</th><th>充值</th><th>赠送</th><th>实收</th><th>方式</th><th>状态</th><th>操作</th></tr></thead><tbody>
+          <tr><td>12-07 09:12</td><td>王女士</td><td>¥1,000</td><td>¥150</td><td>¥1,000</td><td>扫码</td><td><span class="status">已入账</span></td><td><button class="opbtn">详情</button></td></tr>
+          <tr><td>12-06 15:22</td><td>赵先生</td><td>¥1,000</td><td>¥150</td><td>¥1,000</td><td>扫码</td><td><span class="status">已入账</span></td><td><button class="opbtn">详情</button></td></tr>
+          <tr><td>12-06 14:05</td><td>刘女士</td><td>¥2,000</td><td>¥400</td><td>¥2,000</td><td>现金</td><td><span class="status">已入账</span></td><td><button class="opbtn">详情</button></td></tr>
+          <tr><td>12-05 16:48</td><td>孙先生</td><td>¥5,000</td><td>¥1,200</td><td>¥5,000</td><td>刷卡</td><td><span class="status pending">待确认</span></td><td><button class="opbtn primary">确认入账</button></td></tr>
+        </tbody></table>
+        <div class="pager"><span class="total">共 31 条 · 10 条/页</span><button class="pbtn pnav" data-nav="prev" aria-label="上一页">‹</button><button class="pbtn pnum active">1</button><button class="pbtn pnum">2</button><button class="pbtn pnum">3</button><button class="pbtn pnum">4</button><button class="pbtn pnav" data-nav="next" aria-label="下一页">›</button><select class="psize" aria-label="每页条数"><option>10 条/页</option><option>20 条/页</option><option>50 条/页</option></select></div>
+      </section>
+
+      <section class="page" id="cards">
+        <div class="page-head"><div><div class="eyebrow">CATALOGUE</div><h2 class="page-title">项目与卡项</h2><p>服务、次卡、储值与套餐配置</p></div><button class="btn">新建卡项</button></div>
+        <div class="tabs"><button class="tab active">服务项目</button><button class="tab">次卡 / 疗程卡</button><button class="tab">储值</button><button class="tab">套餐</button></div>
+        <div class="rows"><div class="rowline head"><span>名称</span><span>类型</span><span>有效期</span><span>售价</span></div>
+          <div class="rowline"><span class="name">温和灸<div class="meta">60 分钟</div></span><span>单次</span><span>—</span><span class="price">¥128</span></div>
+          <div class="rowline"><span class="name">脐灸<div class="meta">45 分钟</div></span><span>单次</span><span>—</span><span class="price">¥168</span></div>
+          <div class="rowline"><span class="name">督脉灸<div class="meta">90 分钟</div></span><span>单次</span><span>—</span><span class="price">¥268</span></div>
+          <div class="rowline"><span class="name">10次艾灸卡<div class="meta">适用温和灸、脐灸</div></span><span>次卡</span><span>180 天</span><span class="price">¥980</span></div>
+          <div class="rowline"><span class="name">暖宫疗程卡<div class="meta">12 次</div></span><span>疗程卡</span><span>365 天</span><span class="price">¥1,680</span></div>
+          <div class="rowline"><span class="name">储值 1000 送 150<div class="meta">余额可购商品</div></span><span>储值</span><span>长期</span><span class="price">¥1,000</span></div>
+        </div>
+      </section>
+
+      <section class="page" id="goods">
+        <div class="page-head"><div><div class="eyebrow">INVENTORY</div><h2 class="page-title">商品与库存</h2><p>艾条、泡脚包及周边 · 采购、盘点、消耗</p></div><div><button class="btn quiet">采购入库</button> <button class="btn">新增商品</button></div></div>
+        <div class="notice">低库存：三年陈艾条 8 盒、艾草泡脚包 12 盒，均低于预警值。</div>
+        <div class="section-head"><span class="idx">01</span><h2>当季主推</h2><span class="hint">大雪 · 冬至进补季</span></div>
+        <div class="panel" style="display:flex;gap:20px;align-items:center;margin-bottom:26px">
+          <img class="arttile" src="../assets/moxa.jpg" alt="三年陈艾条与艾草静物">
+          <div>
+            <div style="font-weight:600;font-size:13px">三年陈艾条 · 10 支装</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:4px">冬至前后艾灸进补主推 SKU · 售价 ¥58 · 成本 ¥28 · 毛利率 51%</div>
+            <button class="btn" style="margin-top:10px">查看库存</button>
+          </div>
+        </div>
+        <div class="section-head"><span class="idx">02</span><h2>库存明细</h2></div>
+        <div class="filters" role="search" aria-label="库存筛选">
+          <div class="fg"><label>关键字</label><input type="text" aria-label="商品名称" class="field kw"></div>
+          <div class="fg"><label>分类</label><select class="field" aria-label="商品分类"><option>全部</option><option>艾条</option><option>泡脚包</option><option>周边</option></select></div>
+          <div class="fg"><label>库存状态</label><select class="field" aria-label="库存状态"><option>全部</option><option>充足</option><option>不足</option></select></div>
+          <div class="fbtns"><button class="btn">查询</button><button class="btn quiet">重置</button></div>
+        </div>
+        <table class="table"><thead><tr><th>商品</th><th>分类</th><th>规格</th><th>成本</th><th>售价</th><th>库存</th><th>预警</th><th>状态</th><th>操作</th></tr></thead><tbody>
+          <tr><td>三年陈艾条</td><td>艾条</td><td>10支/盒</td><td>¥28</td><td>¥58</td><td>8 盒</td><td>20 盒</td><td><span class="status bad">不足</span></td><td><button class="opbtn primary">采购入库</button></td></tr>
+          <tr><td>五年陈艾条</td><td>艾条</td><td>10支/盒</td><td>¥45</td><td>¥88</td><td>32 盒</td><td>15 盒</td><td><span class="status">充足</span></td><td><button class="opbtn">盘点</button></td></tr>
+          <tr><td>艾草泡脚包</td><td>泡脚包</td><td>10包/盒</td><td>¥18</td><td>¥38</td><td>12 盒</td><td>20 盒</td><td><span class="status bad">不足</span></td><td><button class="opbtn primary">采购入库</button></td></tr>
+          <tr><td>艾灸盒</td><td>周边</td><td>单只</td><td>¥22</td><td>¥49</td><td>46 个</td><td>10 个</td><td><span class="status">充足</span></td><td><button class="opbtn">盘点</button></td></tr>
+        </tbody></table>
+        <div class="pager"><span class="total">共 24 个 SKU · 10 条/页</span><button class="pbtn pnav" data-nav="prev" aria-label="上一页">‹</button><button class="pbtn pnum active">1</button><button class="pbtn pnum">2</button><button class="pbtn pnum">3</button><button class="pbtn pnav" data-nav="next" aria-label="下一页">›</button><select class="psize" aria-label="每页条数"><option>10 条/页</option><option>20 条/页</option></select></div>
+        <div class="section-head"><span class="idx">03</span><h2>服务项目物料消耗</h2></div>
+        <div class="rows"><div class="rowline head"><span>项目</span><span>物料</span><span>单次用量</span><span>不足处理</span></div>
+          <div class="rowline"><span class="name">温和灸</span><span>三年陈艾条</span><span>2 支</span><span>阻断核销</span></div>
+          <div class="rowline"><span class="name">督脉灸</span><span>五年陈艾条</span><span>4 支</span><span>阻断核销</span></div>
+        </div>
+      </section>
+
+      <section class="page" id="orders">
+        <div class="page-head"><div><div class="eyebrow">TRANSACTIONS</div><h2 class="page-title">收银与订单</h2><p>线上支付、线下开单、核销与退款</p></div><div><button class="btn quiet">团购券核销</button> <button class="btn">线下开单</button></div></div>
+        <div class="tabs"><button class="tab active">全部</button><button class="tab">卡项</button><button class="tab">零售商品</button><button class="tab">退款</button></div>
+        <div class="filters" role="search" aria-label="订单筛选">
+          <div class="fg"><label>关键字</label><input type="text" aria-label="单号或会员" class="field kw"></div>
+          <div class="fg"><label>订单类型</label><select class="field" aria-label="订单类型"><option>全部</option><option>卡项</option><option>单次项目</option><option>零售商品</option><option>储值</option></select></div>
+          <div class="fg"><label>支付渠道</label><select class="field" aria-label="支付渠道"><option>全部</option><option>微信</option><option>现金</option><option>刷卡</option><option>券码</option></select></div>
+          <div class="fg"><label>订单状态</label><select class="field" aria-label="订单状态"><option>全部</option><option>已支付</option><option>已完成</option><option>待自提</option><option>已核销</option><option>已退款</option></select></div>
+          <div class="fg"><label>时间区间</label><div class="range"><input type="date" aria-label="开始日期" class="field"><input type="date" aria-label="结束日期" class="field"></div></div>
+          <div class="fbtns"><button class="btn">查询</button><button class="btn quiet">重置</button></div>
+        </div>
+        <table class="table"><thead><tr><th>单号</th><th>会员</th><th>类型</th><th>内容</th><th>金额</th><th>渠道</th><th>状态</th><th>操作</th></tr></thead><tbody>
+          <tr><td>MO07018</td><td>王女士</td><td>卡项</td><td>10次艾灸卡</td><td>¥980</td><td>微信</td><td><span class="status">已支付</span></td><td><button class="opbtn">详情</button></td></tr>
+          <tr><td>MO07016</td><td>陈女士</td><td>零售</td><td>泡脚包 × 2</td><td>¥76</td><td>微信</td><td><span class="status pending">待自提</span></td><td><button class="opbtn primary">确认自提</button></td></tr>
+          <tr><td>MO07014</td><td>赵先生</td><td>储值</td><td>1000 送 150</td><td>¥1,000</td><td>微信</td><td><span class="status">已支付</span></td><td><button class="opbtn">详情</button></td></tr>
+          <tr><td>MO07012</td><td>李先生</td><td>单次</td><td>督脉灸</td><td>¥168</td><td>现金</td><td><span class="status">已完成</span></td><td><button class="opbtn">详情</button></td></tr>
+          <tr><td>MO07008</td><td>孙女士</td><td>团购券</td><td>艾草精油</td><td>¥39</td><td>券码</td><td><span class="status">已核销</span></td><td><button class="opbtn">详情</button></td></tr>
+        </tbody></table>
+        <div class="pager"><span class="total">共 156 条 · 10 条/页</span><button class="pbtn pnav" data-nav="prev" aria-label="上一页">‹</button><button class="pbtn pnum active">1</button><button class="pbtn pnum">2</button><button class="pbtn pnum">3</button><span class="ellipsis">…</span><button class="pbtn pnum">16</button><button class="pbtn pnav" data-nav="next" aria-label="下一页">›</button><select class="psize" aria-label="每页条数"><option>10 条/页</option><option>20 条/页</option><option>50 条/页</option></select></div>
+      </section>
+
+      <section class="page" id="booking">
+        <div class="page-head"><div><div class="eyebrow">SCHEDULE</div><h2 class="page-title">预约看板</h2><p>今日预约与时段占用概览</p></div><div><button class="btn quiet">时段配置</button> <button class="btn">手动预约</button></div></div>
+        <div class="overview">
+          <div class="metric"><div class="label">今日预约量</div><div class="value">6</div><div class="note up">待到店 2</div></div>
+          <div class="metric"><div class="label">本周预约总数</div><div class="value">34</div><div class="note">环比上周 +15%</div></div>
+          <div class="metric"><div class="label">本周到店率</div><div class="value">91%</div><div class="note up">高于上月 4%</div></div>
+          <div class="metric"><div class="label">今日来店</div><div class="value">12</div><div class="note">扣次 9 · 单次 3</div></div>
+        </div>
+        <div class="section-head"><span class="idx">01</span><h2>今日时段占用</h2><span class="hint">颜色越深越满 · 周一 容量 3 人/档</span></div>
+        <div class="heatgrid">
+          <div class="hcell">09:00<br>1/3</div><div class="hcell l1">10:00<br>2/3</div><div class="hcell l2">11:00<br>3/3</div><div class="hcell l1">13:30<br>2/3</div><div class="hcell l3">14:00<br>3/3</div><div class="hcell full">15:30<br>满</div><div class="hcell l2">17:00<br>2/3</div><div class="hcell">19:00<br>1/3</div>
+        </div>
+        <div class="section-head"><span class="idx">02</span><h2>待处理预约</h2><span class="hint">今日</span></div>
+        <div class="panel">
+          <div class="entry"><div><span class="dot warn"></span>王女士 · 脐灸<div class="sub">14:00 · 待到店</div></div><button class="opbtn primary">到店确认</button></div>
+          <div class="entry"><div><span class="dot warn"></span>李先生 · 督脉灸<div class="sub">15:30 · 待到店</div></div><button class="opbtn primary">到店确认</button></div>
+          <div class="entry"><div><span class="dot ok"></span>张女士 · 温和灸<div class="sub">17:00 · 已确认</div></div><button class="opbtn">改期</button></div>
+        </div>
+        <div style="display:flex;gap:10px;margin-top:18px"><button class="btn quiet" onclick="go('appointments')">查看全部预约记录</button><button class="btn quiet" onclick="go('visits')">查看来店记录</button></div>
+      </section>
+
+      <section class="page" id="appointments">
+        <div class="page-head"><div><div class="eyebrow">APPOINTMENTS</div><h2 class="page-title">预约记录</h2><p>小程序自助 / 电话 / 到店渠道的预约明细</p></div><button class="btn">手动预约</button></div>
+        <div class="filters" role="search" aria-label="预约记录筛选">
+          <div class="fg"><label>日期区间</label><div class="range"><input type="date" aria-label="开始日期" class="field"><input type="date" aria-label="结束日期" class="field"></div></div>
+          <div class="fg"><label>客户</label><input type="text" aria-label="客户姓名或手机号" class="field kw"></div>
+          <div class="fg"><label>项目</label><select class="field" aria-label="预约项目"><option>全部</option><option>温和灸</option><option>脐灸</option><option>督脉灸</option></select></div>
+          <div class="fg"><label>来源</label><select class="field" aria-label="预约来源"><option>全部</option><option>小程序</option><option>电话</option><option>到店</option></select></div>
+          <div class="fg"><label>状态</label><select class="field" aria-label="预约状态"><option>全部</option><option>待到店</option><option>已确认</option><option>已到店</option><option>已取消</option></select></div>
+          <div class="fbtns"><button class="btn">查询</button><button class="btn quiet">重置</button></div>
+        </div>
+        <table class="table"><thead><tr><th>日期</th><th>时段</th><th>客户</th><th>项目</th><th>来源</th><th>状态</th><th>操作</th></tr></thead><tbody>
+          <tr><td>12-07</td><td>14:00</td><td>王女士</td><td>脐灸</td><td>小程序</td><td><span class="status pending">待到店</span></td><td><button class="opbtn primary">到店确认</button></td></tr>
+          <tr><td>12-07</td><td>15:30</td><td>李先生</td><td>督脉灸</td><td>小程序</td><td><span class="status">已确认</span></td><td><button class="opbtn primary">到店确认</button></td></tr>
+          <tr><td>12-07</td><td>17:00</td><td>张女士</td><td>温和灸</td><td>电话</td><td><span class="status">已确认</span></td><td><button class="opbtn">改期</button></td></tr>
+          <tr><td>12-08</td><td>10:00</td><td>孙女士</td><td>温和灸</td><td>小程序</td><td><span class="status">已确认</span></td><td><button class="opbtn">取消</button></td></tr>
+          <tr><td>12-08</td><td>16:00</td><td>—</td><td>—</td><td>—</td><td><span class="status bad">已满</span></td><td><button class="opbtn">查看时段</button></td></tr>
+          <tr><td>12-06</td><td>11:00</td><td>周女士</td><td>脐灸</td><td>到店</td><td><span class="status">已到店</span></td><td><button class="opbtn">详情</button></td></tr>
+        </tbody></table>
+        <div class="pager"><span class="total">共 34 条 · 10 条/页</span><button class="pbtn pnav" data-nav="prev" aria-label="上一页">‹</button><button class="pbtn pnum active">1</button><button class="pbtn pnum">2</button><button class="pbtn pnum">3</button><button class="pbtn pnum">4</button><button class="pbtn pnav" data-nav="next" aria-label="下一页">›</button><select class="psize" aria-label="每页条数"><option>10 条/页</option><option>20 条/页</option></select></div>
+      </section>
+
+      <section class="page" id="visits">
+        <div class="page-head"><div><div class="eyebrow">VISITS</div><h2 class="page-title">来店记录</h2><p>到店打卡、项目核销与消费明细</p></div><button class="btn quiet">导出记录</button></div>
+        <div class="filters" role="search" aria-label="来店记录筛选">
+          <div class="fg"><label>日期区间</label><div class="range"><input type="date" aria-label="开始日期" class="field"><input type="date" aria-label="结束日期" class="field"></div></div>
+          <div class="fg"><label>客户</label><input type="text" aria-label="客户姓名或手机号" class="field kw"></div>
+          <div class="fg"><label>项目</label><select class="field" aria-label="到店项目"><option>全部</option><option>温和灸</option><option>脐灸</option><option>督脉灸</option><option>艾灸体验</option></select></div>
+          <div class="fg"><label>核销方式</label><select class="field" aria-label="核销方式"><option>全部</option><option>次卡扣次</option><option>余额抵扣</option><option>体验券核销</option><option>单次现金</option></select></div>
+          <div class="fg"><label>操作人</label><select class="field" aria-label="操作人"><option>全部</option><option>店长</option><option>收银员</option></select></div>
+          <div class="fbtns"><button class="btn">查询</button><button class="btn quiet">重置</button></div>
+        </div>
+        <table class="table"><thead><tr><th>时间</th><th>客户</th><th>项目</th><th>核销方式</th><th>操作人</th><th>备注</th><th>操作</th></tr></thead><tbody>
+          <tr><td>12-07 09:35</td><td>赵先生</td><td>督脉灸</td><td>次卡扣次（剩 11）</td><td>店长</td><td>—</td><td><button class="opbtn">详情</button></td></tr>
+          <tr><td>12-07 10:20</td><td>钱女士</td><td>温和灸</td><td>余额抵扣 ¥128</td><td>店长</td><td>首次来店</td><td><button class="opbtn">详情</button></td></tr>
+          <tr><td>12-07 11:05</td><td>王女士</td><td>脐灸</td><td>次卡扣次（剩 6）</td><td>店长</td><td>—</td><td><button class="opbtn">详情</button></td></tr>
+          <tr><td>12-07 13:40</td><td>吴先生</td><td>艾灸体验</td><td>体验券核销</td><td>店长</td><td>新客转化</td><td><button class="opbtn">详情</button></td></tr>
+        </tbody></table>
+        <div class="pager"><span class="total">共 126 条 · 10 条/页</span><button class="pbtn pnav" data-nav="prev" aria-label="上一页">‹</button><button class="pbtn pnum active">1</button><button class="pbtn pnum">2</button><button class="pbtn pnum">3</button><span class="ellipsis">…</span><button class="pbtn pnum">13</button><button class="pbtn pnav" data-nav="next" aria-label="下一页">›</button><select class="psize" aria-label="每页条数"><option>10 条/页</option><option>20 条/页</option></select></div>
+      </section>
+
+      <section class="page" id="marketing">
+        <div class="page-head"><div><div class="eyebrow">GROWTH</div><h2 class="page-title">营销</h2><p>积分、等级、优惠券、充值赠送与分销</p></div><button class="btn">新建活动</button></div>
+        <div class="section-head"><span class="idx">01</span><h2>规则开关</h2></div>
+        <div class="rows">
+          <div class="switchline"><div><div class="t">会员积分</div><div class="d">消费 1 元得 1 分，可兑换项目或抵扣</div></div><button class="switch" aria-label="会员积分"></button></div>
+          <div class="switchline"><div><div class="t">等级折扣</div><div class="d">银卡 95 折 · 金卡 9 折</div></div><button class="switch" aria-label="等级折扣"></button></div>
+          <div class="switchline"><div><div class="t">充值赠送</div><div class="d">充 1000 送 150 · 充 2000 送 400</div></div><button class="switch" aria-label="充值赠送"></button></div>
+          <div class="switchline"><div><div class="t">老带新分销</div><div class="d">首次购卡返 10% 佣金，满 7 天可提现</div></div><button class="switch" aria-label="老带新分销"></button></div>
+        </div>
+        <div class="section-head"><span class="idx">02</span><h2>优惠券</h2></div>
+        <table class="table"><thead><tr><th>券名</th><th>类型</th><th>已发放</th><th>已使用</th><th>状态</th></tr></thead><tbody>
+          <tr><td>新人艾灸体验券</td><td>项目券</td><td>128</td><td>46</td><td><span class="status">进行中</span></td></tr>
+          <tr><td>生日礼券</td><td>抵扣券</td><td>32</td><td>18</td><td><span class="status">进行中</span></td></tr>
+          <tr><td>泡脚包满减券</td><td>商品券</td><td>86</td><td>21</td><td><span class="status">进行中</span></td></tr>
+        </tbody></table>
+      </section>
+
+      <section class="page" id="analytics">
+        <div class="page-head"><div><div class="eyebrow">OPERATION</div><h2 class="page-title">经营分析</h2><p>本月营收概况与关键经营指标</p></div><button class="btn quiet">导出月报</button></div>
+        <div class="overview">
+          <div class="metric"><div class="label">本月实收</div><div class="value">¥86,420</div><div class="note up">环比 +12.4%</div></div>
+          <div class="metric"><div class="label">客单价</div><div class="value">¥186</div><div class="note">本月均值</div></div>
+          <div class="metric"><div class="label">到店率</div><div class="value">91%</div><div class="note up">预约转化口径</div></div>
+          <div class="metric"><div class="label">客户复购率</div><div class="value">64%</div><div class="note">30 天内二次消费</div></div>
+        </div>
+        <div class="section-head"><span class="idx">01</span><h2>营收概况</h2><span class="hint">近 6 个月</span></div>
+        <div class="panel">
+          <h3>月度营收走势 <span style="font-size:10px;color:var(--muted);font-weight:400;margin-left:8px">近 6 个月 · 单位元</span></h3>
+          <svg class="chart" viewBox="0 0 640 170" role="img" aria-label="近六个月营收走势">
+            <defs><linearGradient id="areaMonthly" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="oklch(72% 0.08 65)" stop-opacity=".32"/><stop offset="1" stop-color="oklch(72% 0.08 65)" stop-opacity="0"/></linearGradient></defs>
+            <path class="chart-grid" d="M20 30H620M20 80H620M20 130H620"/>
+            <path d="M60 128 L170 107 L280 85 L390 93 L500 69 L600 37 L600 150 L60 150 Z" fill="url(#areaMonthly)"/>
+            <path class="chart-line gold" d="M60 128 L170 107 L280 85 L390 93 L500 69 L600 37"/>
+            <circle class="chart-dot gold" cx="60" cy="128" r="3.5"/><circle class="chart-dot gold" cx="170" cy="107" r="3.5"/><circle class="chart-dot gold" cx="280" cy="85" r="3.5"/><circle class="chart-dot gold" cx="390" cy="93" r="3.5"/><circle class="chart-dot gold" cx="500" cy="69" r="3.5"/><circle class="chart-dot gold" cx="600" cy="37" r="4"/>
+            <text class="chart-label" x="48" y="166">7月</text><text class="chart-label" x="158" y="166">8月</text><text class="chart-label" x="268" y="166">9月</text><text class="chart-label" x="375" y="166">10月</text><text class="chart-label" x="485" y="166">11月</text><text class="chart-label" x="588" y="166">12月</text>
+          </svg>
+        </div>
+        <div class="section-head"><span class="idx">02</span><h2>营收构成与经营指标</h2></div>
+        <div class="split">
+          <div class="panel"><h3>本月营收构成</h3>
+            <div style="display:grid;grid-template-columns:auto 1fr;gap:30px;align-items:center">
+              <div class="donut"><div class="center"><b>¥86,420</b><div style="font-size:10px;color:var(--muted);margin-top:2px">本月实收</div></div></div>
+              <div class="legend">
+                <span><i style="background:var(--accent)"></i>项目服务 ¥62,300 · 72%</span>
+                <span><i style="background:oklch(86% 0.02 70)"></i>单次与其他 ¥16,000 · 19%</span>
+                <span><i style="background:oklch(72% 0.06 90)"></i>商品零售 ¥8,120 · 9%</span>
+              </div>
+            </div>
+          </div>
+          <div class="panel"><h3>关键指标</h3>
+            <div class="entry"><div>新增客户<div class="sub">本月累计</div></div><span>42</span></div>
+            <div class="entry"><div>卡项消耗<div class="sub">次卡扣次次数</div></div><span>96 次</span></div>
+            <div class="entry"><div>沉睡唤醒<div class="sub">超 60 天未到店后回访到店</div></div><span>12 人</span></div>
+            <div class="entry"><div>预约取消率<div class="sub">取消 / 总预约</div></div><span>6%</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="finance">
+        <div class="page-head"><div><div class="eyebrow">RECONCILIATION</div><h2 class="page-title">财务对账</h2><p>渠道流水、日结、退款与毛利</p></div><button class="btn quiet">导出日报</button></div>
+        <div class="overview">
+          <div class="metric"><div class="label">今日实收</div><div class="value">¥2,860</div><div class="note up">与流水一致</div></div>
+          <div class="metric"><div class="label">微信支付</div><div class="value">¥1,896</div><div class="note">线上 + 扫码</div></div>
+          <div class="metric"><div class="label">现金 / 刷卡</div><div class="value">¥628</div><div class="note">线下收银</div></div>
+          <div class="metric"><div class="label">商品毛利</div><div class="value">¥426</div><div class="note">本月零售</div></div>
+        </div>
+        <div class="section-head"><span class="idx">01</span><h2>渠道明细</h2></div>
+        <div class="filters" role="search" aria-label="对账筛选">
+          <div class="fg"><label>日期区间</label><div class="range"><input type="date" aria-label="开始日期" class="field"><input type="date" aria-label="结束日期" class="field"></div></div>
+          <div class="fg"><label>渠道</label><select class="field" aria-label="支付渠道"><option>全部</option><option>微信支付</option><option>现金</option><option>刷卡</option><option>团购券</option></select></div>
+          <div class="fbtns"><button class="btn">查询</button><button class="btn quiet">重置</button></div>
+        </div>
+        <table class="table"><thead><tr><th>日期</th><th>渠道</th><th>订单</th><th>金额</th><th>退款</th><th>净收入</th><th>操作</th></tr></thead><tbody>
+          <tr><td>12-07</td><td>微信支付</td><td>11</td><td>¥1,896</td><td>¥0</td><td>¥1,896</td><td><button class="opbtn">查看流水</button></td></tr>
+          <tr><td>12-07</td><td>现金</td><td>4</td><td>¥428</td><td>¥0</td><td>¥428</td><td><button class="opbtn">查看流水</button></td></tr>
+          <tr><td>12-07</td><td>刷卡</td><td>1</td><td>¥200</td><td>¥0</td><td>¥200</td><td><button class="opbtn">查看流水</button></td></tr>
+          <tr><td>12-07</td><td>团购券</td><td>2</td><td>¥336</td><td>¥0</td><td>¥336</td><td><button class="opbtn">查看流水</button></td></tr>
+        </tbody></table>
+        <div class="pager"><span class="total">共 90 天 · 10 条/页</span><button class="pbtn pnav" data-nav="prev" aria-label="上一页">‹</button><button class="pbtn pnum active">1</button><button class="pbtn pnum">2</button><button class="pbtn pnum">3</button><span class="ellipsis">…</span><button class="pbtn pnum">9</button><button class="pbtn pnav" data-nav="next" aria-label="下一页">›</button><select class="psize" aria-label="每页条数"><option>10 条/页</option><option>20 条/页</option></select></div>
+      </section>
+
+      <section class="page" id="reports">
+        <div class="page-head"><div><div class="eyebrow">INSIGHT</div><h2 class="page-title">报表</h2><p>项目热销、会员消费、卡项与商品销售</p></div><button class="btn quiet">导出报表</button></div>
+        <div class="filters" role="search" aria-label="报表筛选">
+          <div class="fg"><label>统计周期</label><select class="field" aria-label="统计周期"><option>本月</option><option>上月</option><option>近三个月</option><option>自定义</option></select></div>
+          <div class="fg"><label>内容类型</label><select class="field" aria-label="内容类型"><option>全部</option><option>服务项目</option><option>卡项</option><option>零售商品</option></select></div>
+          <div class="fbtns"><button class="btn">查询</button><button class="btn quiet">重置</button></div>
+        </div>
+        <div class="split">
+          <div class="panel"><h3>项目热销</h3>
+            <table class="table"><thead><tr><th>项目</th><th>本月</th><th>营收</th></tr></thead><tbody>
+              <tr><td>10次艾灸卡</td><td>42</td><td>¥41,160</td></tr><tr><td>督脉灸</td><td>86</td><td>¥23,048</td></tr><tr><td>脐灸</td><td>74</td><td>¥12,432</td></tr><tr><td>温和灸</td><td>92</td><td>¥11,776</td></tr><tr><td>泡脚包</td><td>58</td><td>¥2,204</td></tr>
+            </tbody></table>
+          </div>
+          <div class="panel"><h3>会员消费</h3>
+            <table class="table"><thead><tr><th>会员</th><th>等级</th><th>累计</th></tr></thead><tbody>
+              <tr><td>赵先生</td><td><span class="lv gold">金卡</span></td><td>¥8,620</td></tr><tr><td>王女士</td><td><span class="lv gold">金卡</span></td><td>¥6,480</td></tr><tr><td>李先生</td><td><span class="lv silver">银卡</span></td><td>¥4,120</td></tr><tr><td>张女士</td><td><span class="lv silver">银卡</span></td><td>¥3,860</td></tr>
+            </tbody></table>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="basedata">
+        <div class="page-head"><div><div class="eyebrow">MASTER DATA</div><h2 class="page-title">基础数据</h2><p>会员标识、预约时段与业务字典维护</p></div><button class="btn">保存</button></div>
+        <div class="section-head"><span class="idx">01</span><h2>会员标识</h2><span class="hint">用于客户档案打标、筛选与营销圈人</span></div>
+        <div class="fieldrow"><div><label>新增标识名称</label><input type="text" aria-label="新增标识名称" class="field"></div><div><label>说明</label><input type="text" aria-label="标识说明" class="field"></div></div>
+        <button class="btn quiet" style="margin-bottom:18px">添加标识</button>
+        <div class="rows">
+          <div class="switchline"><div><div class="t">高频客户</div><div class="d">月到店 ≥ 4 次</div></div><button class="switch" aria-label="高频客户"></button></div>
+          <div class="switchline"><div><div class="t">暖宫调理</div><div class="d">需求方向标签</div></div><button class="switch" aria-label="暖宫调理"></button></div>
+          <div class="switchline"><div><div class="t">肩颈不适</div><div class="d">需求方向标签</div></div><button class="switch" aria-label="肩颈不适"></button></div>
+          <div class="switchline"><div><div class="t">督脉调理</div><div class="d">需求方向标签</div></div><button class="switch" aria-label="督脉调理"></button></div>
+          <div class="switchline"><div><div class="t">分销达人</div><div class="d">参与老带新且有推广订单</div></div><button class="switch" aria-label="分销达人"></button></div>
+          <div class="switchline"><div><div class="t">新客未转化</div><div class="d">首单核销后 30 天未复购</div></div><button class="switch off" aria-label="新客未转化"></button></div>
+          <div class="switchline"><div><div class="t">敏感肌</div><div class="d">禁忌与注意事项标签</div></div><button class="switch off" aria-label="敏感肌"></button></div>
+        </div>
+        <div class="section-head"><span class="idx">02</span><h2>预约时段配置</h2><span class="hint">不绑定技师，按时段容量控制</span></div>
+        <div class="rows">
+          <div class="rowline"><span class="name">工作日（周一至周五）</span><span>09:00 — 21:00</span><span>每 90 分钟一档</span><span class="price">3 人/档</span></div>
+          <div class="rowline"><span class="name">周末（周六、周日）</span><span>09:00 — 21:00</span><span>每 60 分钟一档</span><span class="price">4 人/档</span></div>
+          <div class="rowline"><span class="name">节假日</span><span>按周末配置</span><span>可临时关闭时段</span><span class="price">—</span></div>
+        </div>
+        <div class="section-head"><span class="idx">03</span><h2>业务字典</h2></div>
+        <div class="rows">
+          <div class="switchline"><div><div class="t">客户来源</div><div class="d">小程序自助 · 电话预约 · 到店散客 · 老客推荐 · 团购到店</div></div><button class="switch" aria-label="客户来源"></button></div>
+          <div class="switchline"><div><div class="t">支付渠道</div><div class="d">微信 · 现金 · 刷卡 · 团购券码</div></div><button class="switch" aria-label="支付渠道"></button></div>
+          <div class="switchline"><div><div class="t">商品分类</div><div class="d">艾条 · 泡脚包 · 周边</div></div><button class="switch" aria-label="商品分类"></button></div>
+        </div>
+      </section>
+
+      <section class="page" id="settings">
+        <div class="page-head"><div><div class="eyebrow">CONFIGURATION</div><h2 class="page-title">设置</h2><p>门店信息、营业时间与接入配置</p></div><button class="btn">保存</button></div>
+        <div class="section-head"><span class="idx">01</span><h2>门店</h2></div>
+        <div class="fieldrow"><div><label>门店名称</label><input type="text" aria-label="设置字段" class="field" value="艾灸养生店"></div><div><label>门店编号</label><input type="text" aria-label="设置字段" class="field" value="1" disabled></div></div>
+        <div class="fieldrow"><div><label>联系电话</label><input type="text" aria-label="设置字段" class="field" value="138-0000-0000"></div><div><label>营业时间</label><input type="text" aria-label="设置字段" class="field" value="09:00 — 21:00"></div></div>
+        <div class="section-head"><span class="idx">02</span><h2>接入</h2></div>
+        <div class="fieldrow"><div><label>微信支付商户号</label><input type="text" aria-label="设置字段" class="field" value="已配置"></div><div><label>小程序 AppID</label><input type="text" aria-label="设置字段" class="field" value="已配置"></div></div>
+        <div class="notice">小程序请求后台需已备案域名与 HTTPS 证书。</div>
+      </section>
+
+    </main>
+  </div>
+</div>
+<script>
+  document.querySelectorAll('.nav-item').forEach(function(item){
+    item.addEventListener('click',function(e){
+      e.preventDefault();
+      document.querySelectorAll('.nav-item').forEach(function(i){i.classList.remove('active')});
+      document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active')});
+      item.classList.add('active');
+      var id=item.getAttribute('data-page');
+      document.getElementById(id).classList.add('active');
+      document.getElementById('crumb').textContent=item.textContent.replace(/^\d+\s*/,'').trim();
+    });
+  });
+  function go(id){
+    document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active')});
+    document.getElementById(id).classList.add('active');
+    var nav=document.querySelector('.nav-item[data-page="'+id+'"]');
+    document.querySelectorAll('.nav-item').forEach(function(i){i.classList.remove('active')});
+    if(nav){nav.classList.add('active');document.getElementById('crumb').textContent=nav.textContent.replace(/^\d+\s*/,'').trim();}
+    else{document.getElementById('crumb').textContent='会员详情';}
+    window.scrollTo(0,0);
+  }
+  var memberData={
+    '王女士':{level:'金卡',levelClass:'gold',phone:'138****2210',created:'2024-03-18',source:'小程序自助',birthday:'03-18',note:'偏好晚间时段，对艾草气味敏感',tags:['暖宫调理','高频客户'],total:'¥6,480',points:'1,260',balance:'¥320.00',card:'7 次',visits:'26',
+      info:'<tr><td style="color:var(--muted);width:180px">姓名 / 称呼</td><td>王女士</td><td style="color:var(--muted);width:180px">手机号</td><td>138****2210</td></tr><tr><td style="color:var(--muted)">会员等级</td><td><span class="lv gold">金卡</span></td><td style="color:var(--muted)">客户来源</td><td>小程序自助</td></tr><tr><td style="color:var(--muted)">会员标识</td><td><span class="tagpill">暖宫调理</span><span class="tagpill">高频客户</span></td><td style="color:var(--muted)">建档时间</td><td>2024-03-18</td></tr><tr><td style="color:var(--muted)">生日</td><td>03-18</td><td style="color:var(--muted)">备注</td><td>偏好晚间时段，对艾草气味敏感</td></tr>',
+      cons:'<tr><td>12-07 11:05</td><td>脐灸</td><td>项目核销</td><td>扣次 1</td><td>次卡</td><td>剩 6 次</td></tr><tr><td>12-07 09:12</td><td>10次艾灸卡</td><td>购卡</td><td>¥980</td><td>微信</td><td>—</td></tr><tr><td>12-05 15:30</td><td>储值 1000 送 150</td><td>充值</td><td>¥1,000</td><td>微信</td><td>余额 ¥320</td></tr><tr><td>11-28 17:40</td><td>督脉灸</td><td>项目核销</td><td>扣次 1</td><td>次卡</td><td>剩 7 次</td></tr>',
+      app:'<tr><td>12-07</td><td>14:00</td><td>脐灸</td><td>小程序</td><td><span class="status pending">待到店</span></td></tr><tr><td>12-05</td><td>17:00</td><td>温和灸</td><td>小程序</td><td><span class="status">已到店</span></td></tr><tr><td>11-28</td><td>15:30</td><td>督脉灸</td><td>电话</td><td><span class="status">已到店</span></td></tr>'},
+    '李先生':{level:'银卡',levelClass:'silver',phone:'139****8834',created:'2024-06-02',source:'电话预约',birthday:'08-12',note:'肩颈调理，周末时段优先',tags:['肩颈不适'],total:'¥4,120',points:'680',balance:'¥0.00',card:'3 次',visits:'14',
+      info:'<tr><td style="color:var(--muted);width:180px">姓名 / 称呼</td><td>李先生</td><td style="color:var(--muted);width:180px">手机号</td><td>139****8834</td></tr><tr><td style="color:var(--muted)">会员等级</td><td><span class="lv silver">银卡</span></td><td style="color:var(--muted)">客户来源</td><td>电话预约</td></tr><tr><td style="color:var(--muted)">会员标识</td><td><span class="tagpill">肩颈不适</span></td><td style="color:var(--muted)">建档时间</td><td>2024-06-02</td></tr><tr><td style="color:var(--muted)">生日</td><td>08-12</td><td style="color:var(--muted)">备注</td><td>肩颈调理，周末时段优先</td></tr>',
+      cons:'<tr><td>12-07 15:30</td><td>督脉灸</td><td>项目核销</td><td>扣次 1</td><td>次卡</td><td>剩 3 次</td></tr><tr><td>11-22 10:00</td><td>督脉灸</td><td>项目核销</td><td>扣次 1</td><td>次卡</td><td>剩 4 次</td></tr><tr><td>11-08 16:00</td><td>5次督脉灸卡</td><td>购卡</td><td>¥880</td><td>微信</td><td>—</td></tr>',
+      app:'<tr><td>12-07</td><td>15:30</td><td>督脉灸</td><td>小程序</td><td><span class="status">已确认</span></td></tr><tr><td>11-22</td><td>10:00</td><td>督脉灸</td><td>电话</td><td><span class="status">已到店</span></td></tr>'},
+    '陈女士':{level:'普通',levelClass:'plain',phone:'137****0091',created:'2025-11-20',source:'团购到店',birthday:'05-06',note:'首次体验券到店，尚未转化',tags:['新客未转化'],total:'¥210',points:'210',balance:'¥85.50',card:'—',visits:'2',
+      info:'<tr><td style="color:var(--muted);width:180px">姓名 / 称呼</td><td>陈女士</td><td style="color:var(--muted);width:180px">手机号</td><td>137****0091</td></tr><tr><td style="color:var(--muted)">会员等级</td><td><span class="lv plain">普通</span></td><td style="color:var(--muted)">客户来源</td><td>团购到店</td></tr><tr><td style="color:var(--muted)">会员标识</td><td><span class="tagpill gray">新客未转化</span></td><td style="color:var(--muted)">建档时间</td><td>2025-11-20</td></tr><tr><td style="color:var(--muted)">生日</td><td>05-06</td><td style="color:var(--muted)">备注</td><td>首次体验券到店，尚未转化</td></tr>',
+      cons:'<tr><td>12-06 18:40</td><td>艾草泡脚包 × 2</td><td>商品零售</td><td>¥76</td><td>微信</td><td>待自提</td></tr><tr><td>11-20 14:20</td><td>温和灸体验</td><td>项目核销</td><td>¥39</td><td>体验券</td><td>—</td></tr>',
+      app:'<tr><td>12-06</td><td>16:00</td><td>温和灸</td><td>到店</td><td><span class="status">已到店</span></td></tr>'},
+    '赵先生':{level:'金卡',levelClass:'gold',phone:'186****5528',created:'2023-09-11',source:'老客推荐',birthday:'11-23',note:'分销活跃，推广 12 位新客',tags:['督脉调理','分销达人'],total:'¥8,620',points:'2,040',balance:'¥1,150.00',card:'12 次',visits:'38',
+      info:'<tr><td style="color:var(--muted);width:180px">姓名 / 称呼</td><td>赵先生</td><td style="color:var(--muted);width:180px">手机号</td><td>186****5528</td></tr><tr><td style="color:var(--muted)">会员等级</td><td><span class="lv gold">金卡</span></td><td style="color:var(--muted)">客户来源</td><td>老客推荐</td></tr><tr><td style="color:var(--muted)">会员标识</td><td><span class="tagpill">督脉调理</span><span class="tagpill">分销达人</span></td><td style="color:var(--muted)">建档时间</td><td>2023-09-11</td></tr><tr><td style="color:var(--muted)">生日</td><td>11-23</td><td style="color:var(--muted)">备注</td><td>分销活跃，推广 12 位新客</td></tr>',
+      cons:'<tr><td>12-07 09:35</td><td>督脉灸</td><td>项目核销</td><td>扣次 1</td><td>次卡</td><td>剩 11 次</td></tr><tr><td>12-06 15:22</td><td>储值 1000 送 150</td><td>充值</td><td>¥1,000</td><td>微信</td><td>余额 ¥1,150</td></tr><tr><td>11-30 10:12</td><td>12次艾灸卡</td><td>购卡</td><td>¥1,380</td><td>微信</td><td>—</td></tr>',
+      app:'<tr><td>12-07</td><td>09:00</td><td>督脉灸</td><td>小程序</td><td><span class="status">已到店</span></td></tr><tr><td>11-30</td><td>10:00</td><td>脐灸</td><td>电话</td><td><span class="status">已到店</span></td></tr>'}
+  };
+  function openMember(name,pane){
+    var m=memberData[name]||memberData['王女士'];
+    document.getElementById('mdName').innerHTML=name+' <span class="lv '+m.levelClass+'">'+m.level+'</span>';
+    document.getElementById('mdMeta').innerHTML=m.phone+' · 建档 '+m.created;
+    document.getElementById('mdTotal').textContent=m.total;
+    document.getElementById('mdPoints').textContent=m.points;
+    document.getElementById('mdBalance').textContent=m.balance;
+    document.getElementById('mdCard').textContent=m.card;
+    document.getElementById('mdVisits').textContent=m.visits;
+    document.getElementById('mdSubject').textContent=name;
+    document.getElementById('mdInfoBody').innerHTML=m.info;
+    document.getElementById('mdConsBody').innerHTML=m.cons;
+    document.getElementById('mdAppBody').innerHTML=m.app;
+    go('memberDetail');
+    document.querySelectorAll('.detail-tabs .tab').forEach(function(t){t.classList.toggle('active',t.getAttribute('data-pane')===pane)});
+    document.querySelectorAll('.detail-pane').forEach(function(p){p.classList.toggle('active',p.id===pane)});
+  }
+  document.getElementById('mdBalance').addEventListener('click',function(){
+    openMember(document.getElementById('mdSubject').textContent,'paneConsumption');
+  });
+  document.querySelectorAll('.tab').forEach(function(tab){
+    tab.addEventListener('click',function(){
+      tab.parentElement.querySelectorAll('.tab').forEach(function(t){t.classList.remove('active')});
+      tab.classList.add('active');
+      if(tab.hasAttribute('data-pane')){
+        var pane=tab.getAttribute('data-pane');
+        document.querySelectorAll('.detail-pane').forEach(function(p){p.classList.toggle('active',p.id===pane)});
+      }
+    });
+  });
+  document.querySelectorAll('.switch').forEach(function(s){
+    s.addEventListener('click',function(){s.classList.toggle('off')});
+  });
+  document.querySelectorAll('.pager').forEach(function(pg){
+    pg.addEventListener('click',function(e){
+      var b=e.target.closest('.pbtn');
+      if(!b)return;
+      var nums=[].slice.call(pg.querySelectorAll('.pnum'));
+      var cur=nums.findIndex(function(n){return n.classList.contains('active')});
+      if(b.hasAttribute('data-nav')){
+        var nxt=b.getAttribute('data-nav')==='prev'?cur-1:cur+1;
+        if(nxt<0||nxt>=nums.length)return;
+        nums[cur].classList.remove('active');nums[nxt].classList.add('active');
+      }else if(b.classList.contains('pnum')){
+        nums[cur].classList.remove('active');b.classList.add('active');
+      }else{return;}
+    });
+  });
+  document.querySelectorAll('[data-modal]').forEach(function(b){
+    b.addEventListener('click',function(){
+      var m=document.getElementById(b.getAttribute('data-modal'));
+      if(m)m.hidden=false;
+    });
+  });
+  document.querySelectorAll('.modal-mask').forEach(function(mk){
+    mk.addEventListener('click',function(e){if(e.target===mk)mk.hidden=true;});
+    mk.querySelectorAll('.mclose').forEach(function(x){
+      x.addEventListener('click',function(){mk.hidden=true;});
+    });
+  });
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Escape')document.querySelectorAll('.modal-mask').forEach(function(mk){mk.hidden=true;});
+  });
+</script>
+<div class="modal-mask" id="addCustomerModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="acTitle">
+    <div class="modal-head"><h3 id="acTitle">新增客户</h3><button class="mclose" aria-label="关闭弹框">×</button></div>
+    <div class="modal-body">
+      <div class="fieldrow"><div><label>手机号</label><input type="text" aria-label="手机号" class="field"></div><div><label>姓名 / 称呼</label><input type="text" aria-label="姓名或称呼" class="field"></div></div>
+      <div class="fieldrow"><div><label>客户来源</label><select class="field" aria-label="客户来源"><option>到店散客</option><option>电话预约</option><option>老客推荐</option><option>团购到店</option><option>小程序自助</option></select></div><div><label>会员等级</label><select class="field" aria-label="会员等级"><option>普通</option><option>银卡</option><option>金卡</option></select></div></div>
+      <div class="fieldrow"><div><label>会员标识（可多选）</label><select class="field" aria-label="会员标识"><option>暂不选择</option><option>暖宫调理</option><option>肩颈不适</option><option>督脉调理</option><option>高频客户</option><option>新客未转化</option></select></div><div><label>导购 / 经手人</label><input type="text" aria-label="导购或经手人" class="field"></div></div>
+      <div class="fieldrow"><div><label>备注</label><input type="text" aria-label="备注" class="field"></div></div>
+    </div>
+    <div class="modal-foot"><button class="btn quiet mclose">取消</button><button class="btn">保存建档</button></div>
+  </div>
+</div>
+<div class="modal-mask" id="addRechargeModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="arTitle">
+    <div class="modal-head"><h3 id="arTitle">手动添加充值</h3><button class="mclose" aria-label="关闭弹框">×</button></div>
+    <div class="modal-body">
+      <div class="notice" style="margin-bottom:18px">客户扫码或现金付款后录入，交易与流水同步生成。</div>
+      <div class="fieldrow"><div><label>客户手机号（自动带出客户）</label><input type="text" aria-label="客户手机号" class="field"></div><div><label>充值金额</label><input type="text" aria-label="充值金额" class="field"></div></div>
+      <div class="fieldrow"><div><label>付款方式</label><select class="field" aria-label="付款方式"><option>扫码收款</option><option>现金</option><option>刷卡</option></select></div><div><label>关联充值活动</label><select class="field" aria-label="关联充值活动"><option>不参与赠送</option><option>充 1000 送 150</option><option>充 2000 送 400</option><option>充 5000 送 1200</option></select></div></div>
+    </div>
+    <div class="modal-foot"><button class="btn quiet mclose">取消</button><button class="btn">确认入账</button></div>
+  </div>
+</div>
+<style>
+  .state-panel{position:fixed;right:16px;bottom:16px;z-index:90;display:flex;gap:6px;align-items:center;background:#1e2430;color:#cbd5e1;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10px;border-radius:6px;padding:6px 8px}
+  .state-panel button{background:#2d3544;color:#dbe3ef;border:1px solid #3d4757;border-radius:4px;padding:4px 8px;font-size:10px}
+  .state-overlay{position:fixed;inset:0;z-index:80;background:oklch(97% 0.012 72 / .94);display:grid;place-items:center;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .state-overlay[hidden]{display:none}
+  .state-box{text-align:center;color:oklch(42% 0.016 60)}
+  .state-mark{width:34px;height:34px;margin:0 auto 12px;border:1px solid var(--hair);display:grid;place-items:center;font-size:16px;color:var(--accent)}
+  .state-msg{font-size:12px}
+  @media(prefers-reduced-motion:reduce){.state-overlay{animation:none}}
+</style>
+<div class="state-panel" role="group" aria-label="状态演示">
+  <span>STATE</span>
+  <button data-state="loading">加载中</button><button data-state="empty">空数据</button><button data-state="error">错误</button><button data-state="none">关闭</button>
+</div>
+<div class="state-overlay" id="stateOverlay" hidden><div class="state-box"><div class="state-mark" id="stateMark">·</div><div class="state-msg" id="stateMsg"></div></div></div>
+<script>
+  var overlay=document.getElementById('stateOverlay');
+  var mark=document.getElementById('stateMark');
+  var msg=document.getElementById('stateMsg');
+  var texts={loading:['·','正在读取今日经营数据…'],empty:['—','暂无符合条件的记录，试试调整筛选条件'],error:['!','数据加载失败，请稍后重试或联系店长']};
+  document.querySelectorAll('.state-panel button').forEach(function(b){
+    b.addEventListener('click',function(){
+      var s=b.getAttribute('data-state');
+      if(s==='none'){overlay.hidden=true;return;}
+      mark.textContent=texts[s][0];msg.textContent=texts[s][1];overlay.hidden=false;
+    });
+  });
+</script>
+</body>
+</html>

@@ -212,6 +212,199 @@
   @media(max-width:1000px){.split{grid-template-columns:1fr}.overview{grid-template-columns:repeat(2,1fr)}.metric:nth-child(2){border-right:0}.rail{display:none}.topbar,main{padding-left:20px;padding-right:20px}}
   /* sm: md: lg: xl: breakpoints are implemented with @media rules above */
   @media(prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01ms!important}}
+
+  /* ===== 3D modern spatial theme ===== */
+  :root{
+    --paper:#eef1f8;
+    --surface:rgba(255,255,255,.74);
+    --ink:#1b1e2b;
+    --ink-2:#464b61;
+    --muted:#6f758c;
+    --hair:rgba(27,30,43,.09);
+    --accent:oklch(63% 0.17 38);
+    --accent-deep:oklch(50% 0.16 36);
+    --radius:12px;
+    --r-lg:22px;
+    --r-md:16px;
+    --glass:rgba(255,255,255,.66);
+    --glass-line:rgba(255,255,255,.78);
+    --shadow-1:0 1px 2px rgba(22,26,45,.05),0 10px 24px -14px rgba(22,26,45,.22);
+    --shadow-2:0 2px 4px rgba(22,26,45,.04),0 26px 50px -28px rgba(22,26,45,.42),inset 0 1px 0 rgba(255,255,255,.95);
+    --shadow-3:0 40px 80px -40px rgba(22,26,45,.55),inset 0 1px 0 rgba(255,255,255,.9);
+  }
+  body{
+    color:var(--ink);
+    background:
+      radial-gradient(900px 620px at 6% -6%,rgba(224,102,60,.22),transparent 62%),
+      radial-gradient(760px 540px at 94% 2%,rgba(108,99,255,.18),transparent 62%),
+      radial-gradient(820px 620px at 62% 104%,rgba(56,189,248,.14),transparent 64%),
+      linear-gradient(180deg,#f5f7fc 0%,#e8ecf6 100%);
+    background-attachment:fixed;
+  }
+  body::before{opacity:.035}
+  .app{gap:18px;padding:18px;min-height:100vh;align-items:flex-start}
+  .rail{
+    width:226px;flex:0 0 226px;height:calc(100vh - 36px);top:18px;border-radius:26px;
+    background:linear-gradient(168deg,#242a41 0%,#161a29 58%,#10131f 100%);
+    border:1px solid rgba(255,255,255,.09);
+    box-shadow:0 34px 70px -34px rgba(14,18,32,.75),inset 0 1px 0 rgba(255,255,255,.09);
+    position:sticky;overflow:auto;
+  }
+  .rail::before{content:"";position:absolute;right:-70px;top:-50px;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,rgba(224,102,60,.42),transparent 68%);filter:blur(6px);pointer-events:none}
+  .brand,.rail nav,.rail-foot{position:relative;z-index:1}
+  .brand{height:78px;border-bottom:1px solid rgba(255,255,255,.08);padding:0 20px}
+  .seal{width:36px;height:36px;border-radius:12px;font-size:18px;background:linear-gradient(155deg,#f2794f,#c24a24);box-shadow:0 8px 18px -8px rgba(224,102,60,.9),inset 0 1px 0 rgba(255,255,255,.55)}
+  .brand-name{color:#f6f7fb;font-size:18px}
+  .brand-sub{color:rgba(214,219,236,.5)}
+  nav{padding:18px 12px}
+  .nav-group{color:rgba(180,188,214,.45);padding:18px 10px 8px}
+  .nav-item{border-radius:12px;padding:10px 12px;color:rgba(206,213,234,.78);transition:background 180ms var(--ease-out),color 180ms var(--ease-out),transform 180ms var(--ease-out)}
+  .nav-item:hover{background:rgba(255,255,255,.07);color:#fff;transform:translateX(2px)}
+  .nav-item.active{background:linear-gradient(100deg,rgba(224,102,60,.26),rgba(255,255,255,.06));color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 10px 20px -14px rgba(0,0,0,.7)}
+  .nav-item.active::before{width:3px;border-radius:3px;background:linear-gradient(180deg,#ff9a72,#e05a33);box-shadow:0 0 12px rgba(224,102,60,.8)}
+  .nav-item.active .nav-num{color:#ffb59a}
+  .rail-foot{margin:14px 14px 20px;padding:14px 14px 16px;border:1px solid rgba(255,255,255,.08);border-radius:16px;background:rgba(255,255,255,.04);color:rgba(190,198,222,.6);font-size:10px}
+  .rail-foot b{color:#ffb59a;font-size:12px;letter-spacing:.12em}
+  .shell{flex:1;min-width:0}
+  .topbar{
+    height:64px;margin:0 2px 0 0;border-radius:18px;border:1px solid var(--glass-line);
+    background:rgba(255,255,255,.68);backdrop-filter:blur(18px) saturate(160%);
+    -webkit-backdrop-filter:blur(18px) saturate(160%);
+    box-shadow:0 18px 34px -26px rgba(22,26,45,.5),inset 0 1px 0 #fff;
+    padding:0 22px;top:18px;
+  }
+  .crumb{color:var(--muted)}
+  input.search{background:rgba(255,255,255,.7);border:1px solid var(--hair);border-radius:10px;padding:8px 12px;box-shadow:inset 0 1px 2px rgba(22,26,45,.04)}
+  input.search:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(224,102,60,.14)}
+  .statusline{background:rgba(255,255,255,.6);border:1px solid var(--hair);border-radius:999px;padding:5px 12px}
+  main{padding:24px 2px 64px;max-width:1480px}
+  .page-head{margin-bottom:24px}
+  .eyebrow{color:var(--accent);letter-spacing:.22em}
+  .page-title{font-size:30px;letter-spacing:.03em}
+  .btn{border-radius:12px;padding:10px 18px;border:1px solid rgba(255,255,255,.35);background:linear-gradient(160deg,#ef7148,#cf4f27);box-shadow:0 1px 0 rgba(255,255,255,.4) inset,0 10px 22px -12px rgba(224,102,60,.9)}
+  .btn:hover{background:linear-gradient(160deg,#f27c53,#bf4520);transform:translateY(-2px);box-shadow:0 1px 0 rgba(255,255,255,.45) inset,0 16px 30px -14px rgba(224,102,60,.9)}
+  .btn.quiet{background:rgba(255,255,255,.7);border:1px solid var(--glass-line);color:var(--ink-2);box-shadow:0 1px 2px rgba(22,26,45,.05),inset 0 1px 0 #fff}
+  .btn.quiet:hover{color:var(--accent-deep);border-color:rgba(224,102,60,.35);background:#fff}
+  .section-head{margin:32px 0 14px}
+  .inkband{
+    border-radius:26px;border:1px solid rgba(255,255,255,.16);border-top:1px solid rgba(255,255,255,.2);
+    background:
+      radial-gradient(620px 320px at 82% 12%,rgba(224,102,60,.42),transparent 66%),
+      radial-gradient(520px 320px at 12% 110%,rgba(108,99,255,.3),transparent 64%),
+      linear-gradient(135deg,#252b44 0%,#161a2a 58%,#10131f 100%);
+    box-shadow:0 40px 80px -42px rgba(14,18,32,.8),inset 0 1px 0 rgba(255,255,255,.14);
+    padding:0;margin-bottom:24px;
+  }
+  .inkband .art{display:none}
+  .inkband .inner{padding:30px 34px;position:relative;z-index:2}
+  .inkband .motto{color:#f8f9fd;font-size:27px;letter-spacing:.14em;text-shadow:0 2px 18px rgba(0,0,0,.35)}
+  .inkband .motto small{color:rgba(214,220,240,.55)}
+  .inkband::before{content:"";position:absolute;right:128px;top:-62px;width:180px;height:180px;border-radius:38px;background:linear-gradient(145deg,rgba(255,255,255,.22),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.22);transform:rotate(-16deg);box-shadow:0 34px 70px -34px rgba(0,0,0,.65);backdrop-filter:blur(3px);z-index:1}
+  .inkband::after{content:"";position:absolute;right:306px;bottom:-64px;width:130px;height:130px;border-radius:50%;background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.34),rgba(255,255,255,.03) 62%);border:1px solid rgba(255,255,255,.16);box-shadow:0 26px 46px -24px rgba(0,0,0,.6);z-index:1}
+  .inkband .stamp{width:auto;height:auto;min-width:64px;padding:10px 14px;border-radius:16px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.28);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 16px 30px -18px rgba(0,0,0,.7);backdrop-filter:blur(10px);transform:rotate(-3deg)}
+  .inkband .stamp b{font-size:17px}.inkband .stamp span{color:rgba(255,255,255,.7)}
+  .overview{grid-template-columns:repeat(4,1fr);gap:16px;border:0;background:none;box-shadow:none;overflow:visible}
+  .metric{
+    position:relative;overflow:hidden;padding:20px 22px;border:1px solid var(--glass-line)!important;border-radius:var(--r-lg);
+    background:linear-gradient(158deg,rgba(255,255,255,.94),rgba(255,255,255,.62));
+    backdrop-filter:blur(16px) saturate(150%);-webkit-backdrop-filter:blur(16px) saturate(150%);
+    box-shadow:var(--shadow-2);
+    transition:transform 260ms var(--ease-out),box-shadow 260ms var(--ease-out);
+  }
+  .metric::after{content:"";position:absolute;right:-28px;top:-34px;width:96px;height:96px;border-radius:50%;background:radial-gradient(circle,rgba(224,102,60,.2),transparent 70%)}
+  .metric:hover{transform:perspective(900px) rotateX(2.4deg) rotateY(-2deg) translateY(-4px);box-shadow:var(--shadow-3)}
+  .metric .label{font-size:11px;color:var(--muted);letter-spacing:.08em}
+  .metric .label::before{width:20px;height:2px;background:linear-gradient(90deg,#ef7148,transparent);border-radius:2px;margin-bottom:10px}
+  .metric .value{font-size:33px;letter-spacing:-.015em;color:#151826}
+  .metric .note{font-size:11px}
+  .split{gap:22px}
+  .panel{
+    border:1px solid var(--glass-line);border-radius:var(--r-lg);padding:22px;
+    background:linear-gradient(160deg,rgba(255,255,255,.88),rgba(255,255,255,.6));
+    backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%);
+    box-shadow:var(--shadow-2);
+  }
+  .panel h3{font-size:13px;letter-spacing:.05em;color:var(--ink-2)}
+  .chart{filter:drop-shadow(0 8px 18px rgba(224,102,60,.18))}
+  .table{
+    border-collapse:separate;border-spacing:0;font-size:13px;
+    background:rgba(255,255,255,.7);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+    border:1px solid var(--glass-line);border-radius:var(--r-lg);overflow:hidden;box-shadow:var(--shadow-2);
+  }
+  .table th{background:rgba(247,248,253,.88);padding:12px 14px;border-bottom:1px solid var(--hair);font-size:10px;letter-spacing:.16em}
+  .table td{padding:15px 14px;border-bottom:1px solid rgba(27,30,43,.06)}
+  .table tbody tr{transition:background 160ms var(--ease-out)}
+  .table tbody tr:hover{background:rgba(224,102,60,.05)}
+  .table tbody tr:last-child td{border-bottom:0}
+  .filters{
+    border:1px solid var(--glass-line);border-radius:var(--r-md);padding:16px 18px;margin-bottom:18px;
+    background:linear-gradient(160deg,rgba(255,255,255,.86),rgba(255,255,255,.6));
+    backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+    box-shadow:var(--shadow-1);
+  }
+  input.field,select.field{border:1px solid rgba(27,30,43,.12);background:rgba(255,255,255,.86);border-radius:10px;box-shadow:inset 0 1px 2px rgba(22,26,45,.04)}
+  input.field:focus,select.field:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(224,102,60,.13);outline:none}
+  .pager{margin-top:18px}
+  .pbtn{border-radius:10px;background:rgba(255,255,255,.78);border:1px solid var(--glass-line);box-shadow:0 1px 2px rgba(22,26,45,.05),inset 0 1px 0 #fff}
+  .pbtn.active{background:linear-gradient(160deg,#ef7148,#cf4f27);border-color:rgba(255,255,255,.2);box-shadow:0 8px 16px -8px rgba(224,102,60,.85),inset 0 1px 0 rgba(255,255,255,.35)}
+  .pager .psize{border-radius:10px;background:rgba(255,255,255,.78);border:1px solid var(--glass-line)}
+  .opbtn{border-radius:9px;background:rgba(255,255,255,.8);border:1px solid var(--glass-line);box-shadow:0 1px 2px rgba(22,26,45,.05)}
+  .opbtn:hover{transform:translateY(-1px)}
+  .opbtn.primary{color:var(--accent-deep);border-color:rgba(224,102,60,.35);background:rgba(255,244,238,.9)}
+  .tabs{border-bottom:1px solid var(--hair);margin-bottom:20px}
+  .tab{border-radius:10px 10px 0 0;padding:9px 12px 11px}
+  .tab.active{background:linear-gradient(180deg,rgba(224,102,60,.1),transparent);border-bottom-color:var(--accent)}
+  .heatgrid .hcell{border-radius:12px;border:1px solid var(--glass-line);background:rgba(255,255,255,.7);box-shadow:inset 0 1px 0 #fff,0 4px 10px -8px rgba(22,26,45,.4);transition:transform 200ms var(--ease-out)}
+  .heatgrid .hcell:hover{transform:translateY(-2px)}
+  .heatgrid .hcell.l1{background:linear-gradient(160deg,#ffeadf,#f9d8c8)}
+  .heatgrid .hcell.l2{background:linear-gradient(160deg,#f9c7ad,#eda382)}
+  .heatgrid .hcell.l3{background:linear-gradient(160deg,#e8875e,#cd5a30)}
+  .heatgrid .hcell.full{background:linear-gradient(160deg,#c64a25,#9d3417);box-shadow:0 10px 18px -10px rgba(198,74,37,.8),inset 0 1px 0 rgba(255,255,255,.25)}
+  .donut{box-shadow:0 20px 40px -22px rgba(22,26,45,.5),inset 0 1px 0 #fff}
+  .donut::after{background:#fff;box-shadow:inset 0 2px 6px rgba(22,26,45,.08)}
+  .arttile{border-radius:16px;border:1px solid var(--glass-line);box-shadow:var(--shadow-1)}
+  .tagpill{border-radius:8px;box-shadow:0 1px 0 rgba(255,255,255,.6) inset}
+  .lv{border-radius:8px;padding:3px 10px;box-shadow:0 1px 2px rgba(22,26,45,.08),inset 0 1px 0 rgba(255,255,255,.6)}
+  .status{font-size:12px}
+  .rowline{padding:15px 4px;border-bottom:1px solid rgba(27,30,43,.07)}
+  .rowline.head{border-bottom-color:rgba(27,30,43,.18)}
+  .switch{box-shadow:inset 0 1px 3px rgba(0,0,0,.15);border-radius:999px}
+  .switch::after{box-shadow:0 2px 4px rgba(22,26,45,.25)}
+  .notice{border:1px solid rgba(224,102,60,.2);border-left:3px solid var(--accent);border-radius:12px;background:linear-gradient(160deg,rgba(255,244,238,.9),rgba(255,250,246,.7));box-shadow:var(--shadow-1)}
+  .entry{padding:12px 2px;border-bottom:1px solid rgba(27,30,43,.07)}
+  .detail-hero{border:1px solid var(--glass-line);border-radius:var(--r-lg);background:linear-gradient(160deg,rgba(255,255,255,.9),rgba(255,255,255,.62));box-shadow:var(--shadow-2);padding:22px 26px;margin-bottom:22px}
+  .detail-hero .seal{border-radius:14px;box-shadow:0 10px 20px -10px rgba(224,102,60,.85),inset 0 1px 0 rgba(255,255,255,.5)}
+  .detail-pane table{border-radius:var(--r-md)}
+  .modal{border-radius:24px;border:1px solid var(--glass-line);background:linear-gradient(160deg,rgba(255,255,255,.96),rgba(255,255,255,.86));backdrop-filter:blur(24px);box-shadow:0 50px 100px -40px rgba(14,18,32,.65),inset 0 1px 0 #fff}
+  .modal-mask{background:rgba(20,24,40,.38);backdrop-filter:blur(6px)}
+  .modal-head{padding:20px 24px}.modal-body{padding:22px 24px 4px}.modal-foot{padding:16px 24px 22px}
+  @media(max-width:1180px){.overview{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:1000px){.rail{display:none}.app{padding:12px}.topbar{margin:0;top:12px}main{padding:18px 0 48px}.inkband .inner{padding:24px}.inkband::before,.inkband::after{display:none}}
+
+  /* ===== live rendering feel ===== */
+  .liveclock{font-family:Georgia,serif;font-size:11px;letter-spacing:.06em;color:var(--ink);font-variant-numeric:tabular-nums;min-width:52px;text-align:center}
+  .livelatency{font-size:9px;color:var(--muted);border-left:1px solid var(--hair);padding-left:9px;font-variant-numeric:tabular-nums;min-width:62px}
+  .inkband .livefeed{
+    position:relative;z-index:2;display:flex;align-items:center;gap:12px;padding:11px 34px;
+    border-top:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.045);
+    font-size:11px;color:rgba(230,235,248,.78);
+  }
+  .livebadge{display:inline-flex;align-items:center;gap:6px;font-family:Georgia,serif;font-size:9px;letter-spacing:.2em;color:#ffb59a;border:1px solid rgba(255,181,154,.35);border-radius:999px;padding:3px 9px;flex:0 0 auto}
+  .livebadge i{width:5px;height:5px;border-radius:50%;background:#ff8b63;animation:beacon 1.8s var(--ease-out) infinite}
+  .feedtext{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity 220ms var(--ease-out),transform 220ms var(--ease-out)}
+  .feedtext.is-out{opacity:0;transform:translateY(-4px)}
+  .feedtime{font-family:Georgia,serif;font-size:10px;letter-spacing:.08em;color:rgba(214,220,240,.5);flex:0 0 auto;font-variant-numeric:tabular-nums}
+  .metric.is-live{animation:liveflash 900ms var(--ease-out)}
+  .metric.is-live .value{color:var(--accent-deep)}
+  .chart-line{stroke-dasharray:900;stroke-dashoffset:900;animation:drawline 1600ms var(--ease-out) forwards}
+  .chart-pulse{fill:none;stroke:var(--accent);stroke-width:2;transform-box:fill-box;transform-origin:center;animation:ping 2.4s var(--ease-out) infinite}
+  .chart-tag rect{fill:rgba(255,255,255,.94);stroke:rgba(224,102,60,.3);stroke-width:1;filter:drop-shadow(0 6px 10px rgba(22,26,45,.16))}
+  .chart-tag text{fill:var(--accent-deep);font-family:Georgia,serif;font-size:11px;letter-spacing:.02em}
+  @keyframes drawline{to{stroke-dashoffset:0}}
+  @keyframes ping{0%{transform:scale(.5);opacity:.8}75%,100%{transform:scale(2.6);opacity:0}}
+  @keyframes beacon{0%{box-shadow:0 0 0 0 rgba(255,139,99,.65)}70%{box-shadow:0 0 0 7px rgba(255,139,99,0)}100%{box-shadow:0 0 0 0 rgba(255,139,99,0)}}
+  @keyframes liveflash{0%{box-shadow:0 0 0 0 rgba(224,102,60,.45),var(--shadow-2)}100%{box-shadow:0 0 0 16px rgba(224,102,60,0),var(--shadow-2)}}
+  @media(max-width:700px){.livelatency,.feedtime{display:none}.inkband .livefeed{padding:10px 18px}}
 </style>
 </head>
 <body>
@@ -244,18 +437,20 @@
     <div class="rail-foot"><b>大雪 · 冬至进补季</b>温经通络，顺时而养<br>2026 冬季调理方案</div>
   </aside>
   <div class="shell">
-    <header class="topbar"><div class="crumb">艾灸养生店 / <b id="crumb">今日概览</b></div><div class="tools"><div class="statusline"><span class="pulse"></span>营业中 · 09:00 — 21:00</div><input type="search" class="search" aria-label="搜索会员、订单或券码"><div class="who"><b>店长</b></div></div></header>
+    <header class="topbar"><div class="crumb">艾灸养生店 / <b id="crumb">今日概览</b></div><div class="tools"><div class="statusline" title="数据实时同步中"><span class="pulse"></span><span>实时同步</span><span class="liveclock" id="liveClock">15:26:08</span><span class="livelatency" id="liveLatency">渲染 12ms</span></div><input type="search" class="search" aria-label="搜索会员、订单或券码"><div class="who"><b>店长</b></div></div></header>
     <main>
 
       <section class="page active" id="dashboard">
-        <div class="page-head"><div><div class="eyebrow">12 / 07 · MONDAY</div><h2 class="page-title">今日概览</h2><p>门店日常经营与待办事项</p></div><button class="btn">线下开单</button></div>
-        <div class="inkband"><div class="art"></div><div class="inner"><div class="motto">温经通络 · 扶阳固本<small>WINTER REGIMEN · SOLAR TERM</small></div><div class="stamp"><b>大雪</b><span>节氣</span></div></div></div>
+        <div class="page-head"><div><div class="eyebrow" id="dateLabel">12 / 07 · MONDAY</div><h2 class="page-title">今日概览</h2><p>门店日常经营与待办事项</p></div><button class="btn">线下开单</button></div>
+        <div class="inkband"><div class="art"></div><div class="inner"><div class="motto">温经通络 · 扶阳固本<small>WINTER REGIMEN · SOLAR TERM</small></div><div class="stamp"><b>大雪</b><span>节氣</span></div></div>
+          <div class="livefeed"><span class="livebadge"><i></i>LIVE</span><span class="feedtext" id="feedText">王女士 · 脐灸核销完成，扣次 1</span><span class="feedtime" id="feedTime">15:26:08</span></div>
+        </div>
         <div class="notice">库存提醒：三年陈艾条剩余 8 盒，低于预警值 20 盒。</div>
         <div class="overview">
-          <div class="metric"><div class="label">今日实收</div><div class="value">¥2,860</div><div class="note up">较昨日 +12.5%</div></div>
-          <div class="metric"><div class="label">订单</div><div class="value">18</div><div class="note">次卡 9 · 现金 4</div></div>
-          <div class="metric"><div class="label">到店核销</div><div class="value">12</div><div class="note">扣次 9 · 余额 3</div></div>
-          <div class="metric"><div class="label">新增会员</div><div class="value">5</div><div class="note down">较昨日 -2</div></div>
+          <div class="metric" data-live="revenue"><div class="label">今日实收</div><div class="value" id="kpiRevenue">¥2,860</div><div class="note up" id="kpiRevenueNote">较昨日 +12.5%</div></div>
+          <div class="metric" data-live="orders"><div class="label">订单</div><div class="value" id="kpiOrders">18</div><div class="note">次卡 9 · 现金 4</div></div>
+          <div class="metric" data-live="visits"><div class="label">到店核销</div><div class="value" id="kpiVisits">12</div><div class="note">扣次 9 · 余额 3</div></div>
+          <div class="metric" data-live="members"><div class="label">新增会员</div><div class="value" id="kpiMembers">5</div><div class="note down">较昨日 -2</div></div>
         </div>
         <div class="section-head"><span class="idx">01</span><h2>经营脉络</h2><span class="hint">近 7 日</span></div>
         <div class="split">
@@ -265,7 +460,8 @@
               <path class="chart-grid" d="M20 30H620M20 80H620M20 130H620"/>
               <path d="M50 131 L145 101 L240 145 L335 74 L430 111 L525 50 L610 39 L610 150 L50 150 Z" fill="url(#areaDaily)"/>
               <path class="chart-line" d="M50 131 L145 101 L240 145 L335 74 L430 111 L525 50 L610 39"/>
-              <circle class="chart-dot" cx="50" cy="131" r="3.5"/><circle class="chart-dot" cx="145" cy="101" r="3.5"/><circle class="chart-dot" cx="240" cy="145" r="3.5"/><circle class="chart-dot" cx="335" cy="74" r="3.5"/><circle class="chart-dot" cx="430" cy="111" r="3.5"/><circle class="chart-dot" cx="525" cy="50" r="3.5"/><circle class="chart-dot" cx="610" cy="39" r="4"/>
+              <circle class="chart-dot" cx="50" cy="131" r="3.5"/><circle class="chart-dot" cx="145" cy="101" r="3.5"/><circle class="chart-dot" cx="240" cy="145" r="3.5"/><circle class="chart-dot" cx="335" cy="74" r="3.5"/><circle class="chart-dot" cx="430" cy="111" r="3.5"/><circle class="chart-dot" cx="525" cy="50" r="3.5"/><circle class="chart-pulse" cx="610" cy="39" r="5"/><circle class="chart-dot" cx="610" cy="39" r="4"/>
+              <g class="chart-tag"><rect x="532" y="4" width="86" height="24" rx="8"/><text x="546" y="20">¥2,860</text></g>
               <text class="chart-label" x="34" y="166">一</text><text class="chart-label" x="129" y="166">二</text><text class="chart-label" x="224" y="166">三</text><text class="chart-label" x="319" y="166">四</text><text class="chart-label" x="414" y="166">五</text><text class="chart-label" x="509" y="166">六</text><text class="chart-label" x="596" y="166">今</text>
             </svg>
           </div>
@@ -769,6 +965,127 @@
   document.addEventListener('keydown',function(e){
     if(e.key==='Escape')document.querySelectorAll('.modal-mask').forEach(function(mk){mk.hidden=true;});
   });
+
+  /* ===== live rendering ===== */
+  (function(){
+    var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var pad=function(n){return n<10?'0'+n:''+n;};
+    var clock=document.getElementById('liveClock');
+    var feedTime=document.getElementById('feedTime');
+    var latency=document.getElementById('liveLatency');
+    var dateLabel=document.getElementById('dateLabel');
+    var weekdays=['SUNDAY','MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY'];
+
+    function setClock(){
+      var d=new Date();
+      var t=pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds());
+      if(clock)clock.textContent=t;
+      if(feedTime)feedTime.textContent=t;
+    }
+    setClock();setInterval(setClock,1000);
+
+    if(dateLabel){
+      var now=new Date();
+      dateLabel.textContent=pad(now.getMonth()+1)+' / '+pad(now.getDate())+' · '+weekdays[now.getDay()];
+    }
+
+    if(latency){
+      setInterval(function(){
+        latency.textContent='渲染 '+(8+Math.floor(Math.random()*9))+'ms';
+      },2400);
+    }
+
+    function animateValue(el){
+      if(el.dataset.counted==='1')return;
+      var m=el.textContent.trim().match(/^([^\d]*)([\d,]+(?:\.\d+)?)(.*)$/);
+      if(!m)return;
+      var prefix=m[1],target=parseFloat(m[2].replace(/,/g,'')),suffix=m[3];
+      var decimals=m[2].indexOf('.')>=0?2:0;
+      var fmt=function(v){
+        var s=decimals?v.toFixed(decimals):Math.round(v)+'';
+        var parts=s.split('.');
+        parts[0]=parts[0].replace(/\B(?=(\d{3})+(?!\d))/g,',');
+        return prefix+parts.join('.')+suffix;
+      };
+      el.dataset.counted='1';
+      if(reduce){el.textContent=fmt(target);return;}
+      var start=performance.now(),dur=760,from=target*0.55;
+      function frame(now){
+        var p=Math.max(0,Math.min((now-start)/dur,1));
+        var eased=1-Math.pow(1-p,3);
+        el.textContent=fmt(from+(target-from)*eased);
+        if(p<1){requestAnimationFrame(frame);}else{el.textContent=fmt(target);}
+      }
+      requestAnimationFrame(frame);
+    }
+
+    function animateCounters(scope){
+      if(!scope)return;
+      scope.querySelectorAll('.overview .value:not(.balance)').forEach(animateValue);
+    }
+
+    function replayCharts(scope){
+      if(!scope||reduce)return;
+      scope.querySelectorAll('.chart-line').forEach(function(line){
+        line.style.animation='none';
+        void line.getBoundingClientRect();
+        line.style.animation='';
+      });
+    }
+
+    setTimeout(function(){
+      var page=document.querySelector('.page.active');
+      animateCounters(page);replayCharts(page);
+    },260);
+
+    document.addEventListener('click',function(e){
+      if(!e.target.closest('.nav-item'))return;
+      setTimeout(function(){
+        var page=document.querySelector('.page.active');
+        animateCounters(page);replayCharts(page);
+      },220);
+    });
+
+    var revEl=document.getElementById('kpiRevenue');
+    var revNote=document.getElementById('kpiRevenueNote');
+    if(revEl){
+      var rev=2860;
+      setInterval(function(){
+        var delta=[12,18,24,16][Math.floor(Math.random()*4)];
+        rev+=delta;
+        revEl.textContent='¥'+rev.toLocaleString('en-US');
+        var card=revEl.closest('.metric');
+        card.classList.remove('is-live');
+        void card.offsetWidth;
+        card.classList.add('is-live');
+        if(revNote){
+          revNote.textContent='刚刚入账 +¥'+delta;
+          revNote.className='note up';
+          setTimeout(function(){revNote.textContent='较昨日 +12.5%';},2600);
+        }
+      },9000);
+    }
+
+    var feeds=[
+      '王女士 · 脐灸核销完成，扣次 1',
+      '李先生 · 储值 ¥1,000 已到账',
+      '陈女士 · 新预约 12/08 10:00 温和灸',
+      '赵先生 · 购买 12 次艾灸卡 ¥1,380',
+      '库存 · 三年陈艾条出库 2 盒'
+    ];
+    var feedText=document.getElementById('feedText');
+    var fi=0;
+    if(feedText&&!reduce){
+      setInterval(function(){
+        feedText.classList.add('is-out');
+        setTimeout(function(){
+          fi=(fi+1)%feeds.length;
+          feedText.textContent=feeds[fi];
+          feedText.classList.remove('is-out');
+        },240);
+      },4200);
+    }
+  })();
 </script>
 <div class="modal-mask" id="addCustomerModal" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="acTitle">
