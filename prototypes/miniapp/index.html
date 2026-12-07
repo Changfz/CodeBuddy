@@ -23,6 +23,7 @@
   *{box-sizing:border-box;margin:0;padding:0}
   html{font-size:16px}
   body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:oklch(92% 0.015 72);color:var(--ink);font-size:.875rem;line-height:1.55;display:flex;justify-content:center;padding:28px 12px;min-height:100vh}
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:60;opacity:.05;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='.6'/%3E%3C/svg%3E")}
   button,input{font:inherit;color:inherit}
   button{cursor:pointer}
   :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -111,7 +112,9 @@
   .summary div:last-child{border-right:0}
   .summary b{display:block;font-family:Georgia,serif;font-size:16px;color:var(--accent-deep)}
   .summary span{font-size:10px;color:var(--muted)}
-  .pass{margin:0 20px 16px;background:oklch(45% 0.09 45);color:#fff;padding:16px;position:relative;border-radius:4px}
+  .pass{margin:0 20px 16px;background-color:oklch(45% 0.09 45);background-image:repeating-linear-gradient(135deg,transparent 0 14px,oklch(60% 0.06 70 / .18) 14px 15px);border:1px solid oklch(65% 0.08 70);color:#fff;padding:16px;position:relative;border-radius:4px;overflow:hidden}
+  .pass::before{content:"艾";position:absolute;right:94px;bottom:-24px;font-family:"Songti SC",serif;font-size:96px;color:oklch(92% 0.05 75 / .13);line-height:1}
+  .lvmini{font-size:11px;font-weight:600;padding:2px 8px;border-radius:3px;color:oklch(38% 0.09 80);background:linear-gradient(100deg,oklch(94% 0.055 85),oklch(87% 0.085 80));border:1px solid oklch(75% 0.09 80)}
   .pass .t{font-size:11px;letter-spacing:.12em;opacity:.85}
   .pass .n{font-family:Georgia,serif;font-size:20px;margin-top:8px}
   .pass .qr{position:absolute;right:16px;top:14px;width:64px;height:64px;background:repeating-linear-gradient(45deg,#fff 0 4px,oklch(45% 0.09 45) 4px 8px);border:3px solid #fff}
@@ -196,7 +199,7 @@
       </section>
 
       <section class="page" id="profile">
-        <div class="profile-head"><div class="seal">艾</div><div class="name">王女士 · 金卡</div><div class="meta">138****2210 · 积分 1,260</div></div>
+        <div class="profile-head"><div class="seal">艾</div><div class="name">王女士 · <span class="lvmini">金卡</span></div><div class="meta">138****2210 · 积分 1,260</div></div>
         <div class="summary"><div><b>¥320</b><span>余额</span></div><div><b>7</b><span>次卡</span></div><div><b>8</b><span>优惠券</span></div></div>
         <div class="pass"><div class="t">到店核销码</div><div class="n">M-20260718</div><div class="qr"></div><div class="hint">优先扣次卡，其次扣余额</div></div>
         <div class="list">

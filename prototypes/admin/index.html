@@ -14,6 +14,9 @@
     --hair:oklch(88% 0.015 68);
     --accent:oklch(55% 0.135 38);
     --accent-deep:oklch(44% 0.13 38);
+    --gold:oklch(72% 0.08 65);
+    --rail:oklch(23% 0.022 55);
+    --on-rail:oklch(88% 0.012 72);
     --ok:oklch(52% 0.095 150);
     --warn:oklch(62% 0.11 70);
     --bad:oklch(55% 0.15 25);
@@ -28,24 +31,36 @@
     font-kerning:normal;
     background-image:repeating-linear-gradient(0deg,transparent 0 3px,oklch(93% 0.014 72 / .28) 3px 4px);
   }
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:60;opacity:.055;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='.6'/%3E%3C/svg%3E")}
   button,input,select{font:inherit;color:inherit}
   button{cursor:pointer}
   :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
   .app{display:flex;min-height:100vh}
-  .rail{width:212px;flex:0 0 212px;background:var(--surface);border-right:1px solid var(--hair);position:sticky;top:0;height:100vh;overflow:auto}
-  .brand{height:72px;display:flex;align-items:center;gap:12px;padding:0 22px;border-bottom:1px solid var(--hair)}
-  .seal{width:32px;height:32px;background:var(--accent);color:#fff;display:grid;place-items:center;font-family:"Songti SC",Georgia,serif;font-size:17px;border-radius:3px;letter-spacing:0}
-  .brand-name{font-family:"Songti SC",Georgia,serif;font-size:17px;font-weight:600;letter-spacing:.06em}
-  .brand-sub{font-size:10px;color:var(--muted);letter-spacing:.18em;margin-top:1px}
+  .rail{width:212px;flex:0 0 212px;background:var(--rail);border-right:1px solid oklch(30% 0.02 55);position:sticky;top:0;height:100vh;overflow:auto;color:var(--on-rail)}
+  .brand{height:72px;display:flex;align-items:center;gap:12px;padding:0 22px;border-bottom:1px solid oklch(32% 0.02 55)}
+  .seal{width:32px;height:32px;background:var(--accent);color:#fff;display:grid;place-items:center;font-family:"Songti SC",Georgia,serif;font-size:17px;border-radius:3px;letter-spacing:0;box-shadow:0 2px 8px oklch(15% 0.02 55 / .5)}
+  .brand-name{font-family:"Songti SC",Georgia,serif;font-size:17px;font-weight:600;letter-spacing:.06em;color:oklch(95% 0.01 75)}
+  .brand-sub{font-size:10px;color:oklch(58% 0.02 70);letter-spacing:.18em;margin-top:1px}
   nav{padding:20px 14px}
-  .nav-group{font-size:10px;letter-spacing:.2em;color:var(--muted);padding:16px 10px 8px}
-  .nav-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:var(--radius);color:var(--ink-2);text-decoration:none;position:relative;transition:background 160ms var(--ease-out),color 160ms var(--ease-out)}
-  .nav-item:hover{background:oklch(95% 0.012 72);color:var(--ink)}
-  .nav-item.active{color:var(--accent-deep);font-weight:600;background:oklch(96% 0.025 45)}
-  .nav-item.active::before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:2px;background:var(--accent)}
-  .nav-num{font-family:Georgia,serif;font-size:10px;color:var(--muted);width:16px}
-  .nav-item.active .nav-num{color:var(--accent)}
+  .nav-group{font-size:10px;letter-spacing:.2em;color:oklch(54% 0.05 75);padding:16px 10px 8px}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:var(--radius);color:oklch(76% 0.012 70);text-decoration:none;position:relative;transition:background 160ms var(--ease-out),color 160ms var(--ease-out)}
+  .nav-item:hover{background:oklch(28% 0.02 55);color:#fff}
+  .nav-item.active{color:#fff;font-weight:600;background:oklch(30% 0.025 55)}
+  .nav-item.active::before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:3px;background:var(--gold)}
+  .nav-num{font-family:Georgia,serif;font-size:10px;color:oklch(52% 0.012 70);width:16px}
+  .nav-item.active .nav-num{color:var(--gold)}
+  .rail-foot{margin:18px 14px 22px;padding-top:16px;border-top:1px solid oklch(32% 0.02 55);font-size:10px;line-height:1.8;color:oklch(56% 0.012 70)}
+  .rail-foot b{display:block;font-family:"Songti SC",serif;font-size:13px;letter-spacing:.14em;color:var(--gold);font-weight:500;margin-bottom:3px}
+  .statusline{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--ink-2)}
+  .pulse{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px oklch(52% 0.09 150 / .16)}
+  .chart{width:100%;height:170px;display:block}
+  .chart-grid{stroke:var(--hair);stroke-width:1;fill:none}
+  .chart-line{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+  .chart-line.gold{stroke:oklch(58% 0.08 65)}
+  .chart-dot{fill:var(--surface);stroke:var(--accent);stroke-width:2}
+  .chart-dot.gold{stroke:oklch(58% 0.08 65)}
+  .chart-label{font-size:10px;fill:var(--muted);font-family:Georgia,serif}
   .shell{flex:1;min-width:0}
   .topbar{height:72px;border-bottom:1px solid var(--hair);display:flex;align-items:center;justify-content:space-between;padding:0 40px;background:oklch(99% 0.008 75 / .88);position:sticky;top:0;z-index:5}
   .crumb{font-size:12px;color:var(--muted);letter-spacing:.04em}
@@ -64,7 +79,8 @@
   .page-title{font-family:"Songti SC",Georgia,serif;font-size:28px;font-weight:600;letter-spacing:.04em;line-height:1.25}
   .page-head p{font-size:12px;color:var(--muted);margin-top:6px}
   .btn{background:var(--accent);color:#fff;border:1px solid var(--accent-deep);border-radius:var(--radius);padding:9px 16px;font-size:12px;letter-spacing:.04em;transition:transform 120ms var(--ease-out),background 160ms var(--ease-out)}
-  .btn:hover{background:var(--accent-deep)}
+  .btn{box-shadow:0 1px 2px oklch(35% 0.08 45 / .2)}
+  .btn:hover{background:var(--accent-deep);transform:translateY(-1px)}
   .btn:active{transform:scale(.98)}
   .btn.quiet{background:transparent;color:var(--ink-2);border-color:var(--hair)}
   .btn.quiet:hover{color:var(--accent);border-color:var(--accent)}
@@ -76,6 +92,7 @@
   .metric{padding:22px 24px;border-right:1px solid var(--hair)}
   .metric:last-child{border-right:0}
   .metric .label{font-size:11px;color:var(--muted);letter-spacing:.06em}
+  .metric .label::before{content:"";display:block;width:18px;height:2px;background:var(--gold);margin-bottom:8px}
   .metric .value{font-family:Georgia,"Songti SC",serif;font-size:30px;font-variant-numeric:tabular-nums;margin-top:10px;letter-spacing:-.01em}
   .metric .note{font-size:11px;color:var(--muted);margin-top:4px}
   .metric .note.up{color:var(--ok)}
@@ -189,7 +206,7 @@
   .modal-body{padding:20px 22px 4px}
   .modal-foot{display:flex;justify-content:flex-end;gap:10px;padding:14px 22px 20px}
   .lv{display:inline-block;font-size:11px;font-weight:600;padding:2px 10px;border-radius:3px;letter-spacing:.04em}
-  .lv.gold{color:oklch(42% 0.1 80);background:oklch(93% 0.055 85);border:1px solid oklch(84% 0.07 85)}
+  .lv.gold{color:oklch(38% 0.09 80);background:linear-gradient(100deg,oklch(94% 0.055 85),oklch(87% 0.085 80));border:1px solid oklch(75% 0.09 80);box-shadow:inset 0 1px 0 oklch(99% 0.02 80 / .8)}
   .lv.silver{color:oklch(40% 0.014 70);background:oklch(94% 0.008 70);border:1px solid oklch(84% 0.014 70)}
   .lv.plain{color:var(--muted);background:transparent;border:1px dashed var(--hair)}
   @media(max-width:1000px){.split{grid-template-columns:1fr}.overview{grid-template-columns:repeat(2,1fr)}.metric:nth-child(2){border-right:0}.rail{display:none}.topbar,main{padding-left:20px;padding-right:20px}}
@@ -224,9 +241,10 @@
       <a class="nav-item" data-page="basedata"><span class="nav-num">16</span>基础数据</a>
       <a class="nav-item" data-page="settings"><span class="nav-num">17</span>设置</a>
     </nav>
+    <div class="rail-foot"><b>大雪 · 冬至进补季</b>温经通络，顺时而养<br>2026 冬季调理方案</div>
   </aside>
   <div class="shell">
-    <header class="topbar"><div class="crumb">艾灸养生店 / <b id="crumb">今日概览</b></div><div class="tools"><input type="search" class="search" aria-label="搜索会员、订单或券码"><div class="who"><b>店长</b></div></div></header>
+    <header class="topbar"><div class="crumb">艾灸养生店 / <b id="crumb">今日概览</b></div><div class="tools"><div class="statusline"><span class="pulse"></span>营业中 · 09:00 — 21:00</div><input type="search" class="search" aria-label="搜索会员、订单或券码"><div class="who"><b>店长</b></div></div></header>
     <main>
 
       <section class="page active" id="dashboard">
@@ -241,14 +259,15 @@
         </div>
         <div class="section-head"><span class="idx">01</span><h2>经营脉络</h2><span class="hint">近 7 日</span></div>
         <div class="split">
-          <div class="panel"><h3>营收走势</h3>
-            <div class="trend-row"><span>周一</span><div class="track"><div class="fill" style="width:52%"></div></div><span class="amt">1,480</span></div>
-            <div class="trend-row"><span>周二</span><div class="track"><div class="fill" style="width:68%"></div></div><span class="amt">1,930</span></div>
-            <div class="trend-row"><span>周三</span><div class="track"><div class="fill" style="width:45%"></div></div><span class="amt">1,280</span></div>
-            <div class="trend-row"><span>周四</span><div class="track"><div class="fill" style="width:82%"></div></div><span class="amt">2,330</span></div>
-            <div class="trend-row"><span>周五</span><div class="track"><div class="fill" style="width:63%"></div></div><span class="amt">1,790</span></div>
-            <div class="trend-row"><span>周六</span><div class="track"><div class="fill" style="width:95%"></div></div><span class="amt">2,700</span></div>
-            <div class="trend-row"><span>今日</span><div class="track"><div class="fill soft" style="width:74%"></div></div><span class="amt">2,860</span></div>
+          <div class="panel"><h3>营收走势 <span style="font-size:10px;color:var(--muted);font-weight:400;margin-left:8px">近 7 日 · 单位元</span></h3>
+            <svg class="chart" viewBox="0 0 640 170" role="img" aria-label="近七日营收走势">
+              <defs><linearGradient id="areaDaily" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="oklch(55% 0.135 38)" stop-opacity=".28"/><stop offset="1" stop-color="oklch(55% 0.135 38)" stop-opacity="0"/></linearGradient></defs>
+              <path class="chart-grid" d="M20 30H620M20 80H620M20 130H620"/>
+              <path d="M50 131 L145 101 L240 145 L335 74 L430 111 L525 50 L610 39 L610 150 L50 150 Z" fill="url(#areaDaily)"/>
+              <path class="chart-line" d="M50 131 L145 101 L240 145 L335 74 L430 111 L525 50 L610 39"/>
+              <circle class="chart-dot" cx="50" cy="131" r="3.5"/><circle class="chart-dot" cx="145" cy="101" r="3.5"/><circle class="chart-dot" cx="240" cy="145" r="3.5"/><circle class="chart-dot" cx="335" cy="74" r="3.5"/><circle class="chart-dot" cx="430" cy="111" r="3.5"/><circle class="chart-dot" cx="525" cy="50" r="3.5"/><circle class="chart-dot" cx="610" cy="39" r="4"/>
+              <text class="chart-label" x="34" y="166">一</text><text class="chart-label" x="129" y="166">二</text><text class="chart-label" x="224" y="166">三</text><text class="chart-label" x="319" y="166">四</text><text class="chart-label" x="414" y="166">五</text><text class="chart-label" x="509" y="166">六</text><text class="chart-label" x="596" y="166">今</text>
+            </svg>
           </div>
           <div class="panel"><h3>待处理预约</h3>
             <div class="entry"><div><span class="dot warn"></span>王女士 · 脐灸<div class="sub">14:00 · 待到店</div></div><span>确认</span></div>
@@ -532,12 +551,15 @@
         </div>
         <div class="section-head"><span class="idx">01</span><h2>营收概况</h2><span class="hint">近 6 个月</span></div>
         <div class="panel">
-          <div class="trend-row"><span>7月</span><div class="track"><div class="fill" style="width:48%"></div></div><span class="amt">61,200</span></div>
-          <div class="trend-row"><span>8月</span><div class="track"><div class="fill" style="width:55%"></div></div><span class="amt">66,800</span></div>
-          <div class="trend-row"><span>9月</span><div class="track"><div class="fill" style="width:62%"></div></div><span class="amt">72,400</span></div>
-          <div class="trend-row"><span>10月</span><div class="track"><div class="fill" style="width:59%"></div></div><span class="amt">70,100</span></div>
-          <div class="trend-row"><span>11月</span><div class="track"><div class="fill" style="width:69%"></div></div><span class="amt">76,900</span></div>
-          <div class="trend-row"><span>12月</span><div class="track"><div class="fill soft" style="width:86%"></div></div><span class="amt">86,420</span></div>
+          <h3>月度营收走势 <span style="font-size:10px;color:var(--muted);font-weight:400;margin-left:8px">近 6 个月 · 单位元</span></h3>
+          <svg class="chart" viewBox="0 0 640 170" role="img" aria-label="近六个月营收走势">
+            <defs><linearGradient id="areaMonthly" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="oklch(72% 0.08 65)" stop-opacity=".32"/><stop offset="1" stop-color="oklch(72% 0.08 65)" stop-opacity="0"/></linearGradient></defs>
+            <path class="chart-grid" d="M20 30H620M20 80H620M20 130H620"/>
+            <path d="M60 128 L170 107 L280 85 L390 93 L500 69 L600 37 L600 150 L60 150 Z" fill="url(#areaMonthly)"/>
+            <path class="chart-line gold" d="M60 128 L170 107 L280 85 L390 93 L500 69 L600 37"/>
+            <circle class="chart-dot gold" cx="60" cy="128" r="3.5"/><circle class="chart-dot gold" cx="170" cy="107" r="3.5"/><circle class="chart-dot gold" cx="280" cy="85" r="3.5"/><circle class="chart-dot gold" cx="390" cy="93" r="3.5"/><circle class="chart-dot gold" cx="500" cy="69" r="3.5"/><circle class="chart-dot gold" cx="600" cy="37" r="4"/>
+            <text class="chart-label" x="48" y="166">7月</text><text class="chart-label" x="158" y="166">8月</text><text class="chart-label" x="268" y="166">9月</text><text class="chart-label" x="375" y="166">10月</text><text class="chart-label" x="485" y="166">11月</text><text class="chart-label" x="588" y="166">12月</text>
+          </svg>
         </div>
         <div class="section-head"><span class="idx">02</span><h2>营收构成与经营指标</h2></div>
         <div class="split">
