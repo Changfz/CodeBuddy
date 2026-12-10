@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>排班 · 艾灸养生</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+  :root{
+    --paper:#f7f2ea; --surface:#fffdf9; --surface-2:#faf6f0; --surface-3:#f4ece1;
+    --ink:#2a2420; --ink-2:#5c534b; --muted:#6f6459;
+    --hair:#e9e1d5; --hair-2:#e6dccb; --hair-3:#dfd3c2;
+    --accent:#b4552f; --accent-deep:#8f3f22; --gold:#c9a36a; --gold-soft:#faf1e6;
+    --ok:#2f7a52; --warn:#8a5a1c; --bad:#a8412c;
+    --r:10px; --r-md:12px; --r-lg:16px;
+    --fs-meta:12px;--fs-body:13px;--fs-sub:15px;--fs-head:18px;--fs-title:24px;
+    --ease:cubic-bezier(.23,1,.32,1);--dur:170ms;
+    --shadow-1:0 1px 2px rgba(74,52,36,.05);
+    --shadow-2:0 16px 36px -28px rgba(74,52,36,.36);
+    --shadow-3:0 40px 80px -40px rgba(52,38,28,.45);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{font-size:16px}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    color:var(--ink);background:var(--paper);font-size:.875rem;line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+    background-image:repeating-linear-gradient(0deg,transparent 0 3px,oklch(93% 0.014 72 / .28) 3px 4px);
+  }
+  button,input,select{font:inherit;color:inherit}
+  button{cursor:pointer;background:none;border:0}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+  .num{font-variant-numeric:tabular-nums}
+
+  /* ---------- login gate ---------- */
+  .gate{min-height:100vh;display:grid;place-items:center;padding:24px}
+  .gate[hidden]{display:none}
+  .gate-card{width:352px;background:var(--surface);border:1px solid var(--hair-2);border-top:2px solid var(--accent);
+    border-radius:var(--r-md);padding:32px 28px;box-shadow:var(--shadow-2)}
+  .gate-brand{display:flex;align-items:center;gap:12px;margin-bottom:26px}
+  .seal{width:38px;height:38px;background:var(--accent);color:#fff;display:grid;place-items:center;
+    font-family:"Songti SC",Georgia,serif;font-size:19px;border-radius:4px;flex:0 0 38px}
+  .gate-brand b{font-family:"Songti SC",Georgia,serif;font-size:17px;letter-spacing:.08em;display:block}
+  .gate-brand .sub{font-size:var(--fs-meta);color:var(--muted);letter-spacing:.18em}
+  .gate-brand .seal{color:#fff;font-size:19px;letter-spacing:0}
+  .gate-card label{display:block;font-size:var(--fs-meta);color:var(--muted);margin-bottom:6px}
+  .gate-card input{width:100%;height:44px;border:1px solid var(--hair-2);background:var(--surface);
+    border-radius:var(--r);padding:0 12px;font-size:var(--fs-body);transition:border-color var(--dur) var(--ease),box-shadow var(--dur) var(--ease)}
+  .gate-card input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(180,85,47,.1);outline:none}
+  .gate-field{margin-bottom:16px}
+  .gate-err{font-size:var(--fs-meta);color:var(--bad);min-height:18px;margin-bottom:10px}
+
+  /* ---------- shell ---------- */
+  .app{display:grid;grid-template-rows:64px auto minmax(0,1fr);height:100vh}
+  .app[hidden]{display:none}
+  .topbar{display:flex;align-items:center;gap:14px;padding:0 24px;background:oklch(99% 0.008 75 / .9);
+    border-bottom:1px solid var(--hair);position:relative;z-index:5}
+  .topbar .seal{width:30px;height:30px;font-size:15px;flex:0 0 30px;border-radius:3px}
+  .topbar h1{font-family:"Songti SC",Georgia,serif;font-size:16px;font-weight:600;letter-spacing:.08em}
+  .topbar .sep{width:1px;height:18px;background:var(--hair-3)}
+  .topbar .sub{font-size:var(--fs-meta);color:var(--muted);letter-spacing:.16em}
+  .topbar .right{margin-left:auto;display:flex;align-items:center;gap:14px}
+  .who{font-size:var(--fs-meta);color:var(--muted)}
+  .who b{color:var(--ink);font-weight:600}
+  .topnav{display:flex;align-items:center;gap:2px}
+  .topnav a{font-size:var(--fs-meta);color:var(--muted);text-decoration:none;padding:7px 11px;border-radius:7px;
+    transition:color var(--dur) var(--ease),background var(--dur) var(--ease)}
+  .topnav a:hover{color:var(--accent-deep);background:var(--gold-soft)}
+  .topnav a[aria-current="page"]{color:var(--accent-deep);font-weight:600;background:var(--gold-soft)}
+
+  /* ---------- toolbar ---------- */
+  .toolbar{display:flex;align-items:center;gap:12px;padding:14px 24px;border-bottom:1px solid var(--hair);
+    background:var(--surface);flex-wrap:wrap}
+  .wk-nav{display:flex;align-items:center;gap:6px}
+  .icon-btn{width:34px;height:34px;border:1px solid var(--hair-2);border-radius:8px;background:var(--surface);
+    display:grid;place-items:center;color:var(--ink-2);font-size:15px;line-height:1;
+    transition:border-color var(--dur) var(--ease),color var(--dur) var(--ease),background var(--dur) var(--ease)}
+  .icon-btn:hover{border-color:var(--gold);color:var(--accent-deep);background:var(--gold-soft)}
+  .wk-label{font-family:"Songti SC",Georgia,serif;font-size:var(--fs-sub);font-weight:600;letter-spacing:.04em;
+    min-width:186px;text-align:center}
+  .wk-label small{font-family:-apple-system,sans-serif;font-size:var(--fs-meta);color:var(--muted);font-weight:400;
+    letter-spacing:0;display:block;line-height:1.4}
+  .spacer{margin-left:auto}
+  .btn{height:38px;padding:0 16px;border-radius:var(--r);background:var(--accent);color:#fff;
+    border:1px solid var(--accent-deep);font-size:var(--fs-meta);letter-spacing:.06em;
+    box-shadow:0 1px 2px oklch(35% 0.08 45 / .2);
+    transition:background var(--dur) var(--ease),transform 120ms var(--ease)}
+  .btn:hover{background:var(--accent-deep)}
+  .btn:active{transform:scale(.99)}
+  .btn[disabled]{background:var(--hair-2);border-color:var(--hair-2);color:var(--muted);box-shadow:none;cursor:not-allowed}
+  .btn.quiet{background:transparent;color:var(--ink-2);border-color:var(--hair-2);box-shadow:none}
+  .btn.quiet:hover{color:var(--accent-deep);border-color:var(--gold);background:var(--gold-soft)}
+  .btn.danger{background:transparent;color:var(--bad);border-color:#e3c4bd;box-shadow:none}
+  .btn.danger:hover{background:rgba(168,65,44,.07);border-color:var(--bad)}
+
+  /* ---------- week grid ---------- */
+  .board{overflow:auto;padding:0 24px 40px;min-height:0}
+  .week{min-width:880px;display:grid;grid-template-columns:136px repeat(7,minmax(0,1fr));
+    border:1px solid var(--hair-3);border-radius:var(--r-md);overflow:hidden;background:var(--surface);
+    box-shadow:var(--shadow-1)}
+  .corner{background:var(--surface-2);border-bottom:1px solid var(--hair-2);border-right:1px solid var(--hair-2);
+    padding:10px 12px;font-size:var(--fs-meta);color:var(--muted);letter-spacing:.1em;display:flex;
+    align-items:flex-end;position:sticky;left:0;z-index:3}
+  .day-head{background:var(--surface-2);border-bottom:1px solid var(--hair-2);border-right:1px solid var(--hair);
+    padding:9px 10px;text-align:center;line-height:1.45}
+  .day-head:last-child{border-right:0}
+  .day-head .dow{font-size:var(--fs-meta);color:var(--muted);letter-spacing:.1em}
+  .day-head .dt{font-family:Georgia,"Songti SC",serif;font-size:var(--fs-sub);font-variant-numeric:tabular-nums}
+  .day-head.weekend{background:var(--surface-3)}
+  .day-head.today{background:var(--gold-soft)}
+  .day-head.today .dow{color:var(--accent-deep);font-weight:600}
+  .day-head.today .dt{color:var(--accent-deep)}
+
+  .row{display:contents}
+  .t-label{position:sticky;left:0;z-index:2;background:var(--surface-2);border-right:1px solid var(--hair-2);
+    border-bottom:1px solid var(--hair);padding:12px;display:flex;flex-direction:column;gap:2px;justify-content:center}
+  .t-label .nm{font-size:var(--fs-body);font-weight:600;line-height:1.35}
+  .t-label .hr{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .cell{border-right:1px solid var(--hair);border-bottom:1px solid var(--hair);padding:6px;min-height:76px;
+    display:flex;flex-direction:column;gap:5px;position:relative;transition:background var(--dur) var(--ease)}
+  .cell:nth-child(8n){border-right:0}
+  .cell.weekend{background:oklch(98% 0.008 75 / .55)}
+  .cell.today{background:oklch(97.5% 0.014 78 / .5)}
+  .cell:hover{background:var(--surface-2)}
+  .cell .add{position:absolute;inset:0;display:grid;place-items:center;color:var(--hair-3);font-size:18px;
+    opacity:0;transition:opacity var(--dur) var(--ease);pointer-events:none}
+  .cell.empty:hover .add{opacity:1}
+  .cell.empty{cursor:pointer}
+
+  .shift{display:block;width:100%;text-align:left;border:1px solid #cde6d3;background:#f1f8f2;border-radius:7px;
+    padding:6px 8px;transition:border-color var(--dur) var(--ease),box-shadow var(--dur) var(--ease);
+    position:relative;z-index:1}
+  .shift:hover{border-color:var(--ok);box-shadow:var(--shadow-1)}
+  .shift .t{font-size:var(--fs-meta);font-variant-numeric:tabular-nums;color:#255f41;font-weight:600;
+    display:block;line-height:1.4}
+  .shift .rm{font-size:11px;color:#3f7a5c;display:block;line-height:1.5;overflow:hidden;text-overflow:ellipsis;
+    white-space:nowrap}
+  .shift .apt{display:inline-block;margin-top:3px;font-size:10px;line-height:1.5;padding:0 5px;border-radius:3px;
+    background:#fff;border:1px solid #cde6d3;color:#255f41}
+  .shift.has-apt{border-color:var(--gold);background:var(--gold-soft)}
+  .shift.has-apt .t{color:#7a4d16}
+  .shift.has-apt .rm{color:var(--warn)}
+  .shift.has-apt .apt{border-color:var(--gold);color:#7a4d16}
+
+  .board-empty{display:grid;place-items:center;padding:64px 24px;text-align:center;color:var(--muted);
+    font-size:var(--fs-meta);line-height:2}
+  .board-empty .mark{font-family:"Songti SC",serif;font-size:26px;color:var(--hair-3);display:block;margin-bottom:6px}
+
+  .legend{display:flex;align-items:center;gap:16px;padding:12px 24px 0;font-size:var(--fs-meta);color:var(--muted);
+    flex-wrap:wrap}
+  .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  .legend .k1{background:#f1f8f2;border:1px solid #cde6d3}
+  .legend .k2{background:var(--gold-soft);border:1px solid var(--gold)}
+  .legend .k3{background:var(--surface-3);border:1px solid var(--hair-3)}
+
+  /* ---------- modal ---------- */
+  .mask{position:fixed;inset:0;z-index:70;background:rgba(52,38,28,.34);backdrop-filter:blur(3px);
+    display:grid;place-items:center;padding:24px}
+  .mask[hidden]{display:none}
+  .modal{width:436px;max-width:100%;max-height:min(88vh,640px);display:flex;flex-direction:column;overflow:hidden;
+    background:var(--surface);border:1px solid var(--hair-2);border-top:2px solid var(--accent);
+    border-radius:var(--r-md);box-shadow:var(--shadow-3);animation:pop 180ms var(--ease)}
+  @keyframes pop{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+  .modal-head{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;
+    border-bottom:1px solid var(--hair);flex:0 0 auto}
+  .modal-head h3{font-family:"Songti SC",Georgia,serif;font-size:var(--fs-head);font-weight:600;letter-spacing:.05em}
+  .mclose{font-size:20px;color:var(--muted);padding:4px 8px;line-height:1;border-radius:6px;
+    transition:color var(--dur) var(--ease)}
+  .mclose:hover{color:var(--accent)}
+  .modal-body{padding:18px 20px 6px;overflow-y:auto;flex:1 1 auto;min-height:0}
+  .modal-foot{display:flex;gap:10px;padding:14px 20px 18px;flex:0 0 auto;border-top:1px solid var(--hair)}
+  .modal-foot .btn{flex:1;height:42px}
+
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:var(--fs-meta);color:var(--muted);margin-bottom:6px}
+  .field input{width:100%;height:42px;border:1px solid var(--hair-2);background:var(--surface);
+    border-radius:var(--r);padding:0 11px;font-size:var(--fs-body);
+    transition:border-color var(--dur) var(--ease),box-shadow var(--dur) var(--ease)}
+  .field input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(180,85,47,.1);outline:none}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .weekdays{display:flex;gap:6px;flex-wrap:wrap}
+  .wd{width:38px;height:34px;border:1px solid var(--hair-2);border-radius:7px;background:var(--surface);
+    font-size:var(--fs-meta);color:var(--ink-2);
+    transition:border-color var(--dur) var(--ease),background var(--dur) var(--ease),color var(--dur) var(--ease)}
+  .wd:hover{border-color:var(--gold)}
+  .wd[aria-pressed="true"]{border-color:var(--accent);background:var(--gold-soft);color:var(--accent-deep);font-weight:600}
+  .hint{font-size:11px;color:var(--muted);line-height:1.7;margin-top:-6px;margin-bottom:12px}
+  .m-err{font-size:var(--fs-meta);color:var(--bad);min-height:18px;line-height:1.6;margin-top:2px}
+
+  /* ---------- toast ---------- */
+  .toast{position:fixed;left:50%;bottom:36px;transform:translate(-50%,14px);z-index:120;
+    background:var(--ink);color:#fdf9f3;font-size:var(--fs-meta);letter-spacing:.02em;
+    padding:11px 18px;border-radius:9px;box-shadow:0 12px 30px -14px rgba(42,36,32,.6);
+    opacity:0;pointer-events:none;transition:opacity var(--dur) var(--ease),transform var(--dur) var(--ease);
+    max-width:min(88vw,520px);text-align:center;line-height:1.6}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .toast.err{background:var(--bad)}
+
+  @media(max-width:860px){
+    .app{height:auto;min-height:100vh}
+    .board{overflow-x:auto;padding:0 16px 32px}
+    .toolbar{padding:12px 16px}
+    .topbar{padding:0 16px}
+    .topbar .sub{display:none}
+  }
+  @media(prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+
+<!-- ============ 登录 ============ -->
+<div class="gate" id="gate">
+  <form class="gate-card" id="loginForm">
+    <div class="gate-brand">
+      <span class="seal" aria-hidden="true">艾</span>
+      <div><b>艾灸养生</b><span class="sub">排 班</span></div>
+    </div>
+    <div class="gate-field">
+      <label for="username">账号</label>
+      <input id="username" name="username" type="text" autocomplete="username" required>
+    </div>
+    <div class="gate-field">
+      <label for="password">密码</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+    </div>
+    <p class="gate-err" id="loginErr" role="alert"></p>
+    <button class="btn" type="submit" id="loginBtn" style="width:100%;height:46px">登录</button>
+  </form>
+</div>
+
+<!-- ============ 排班 ============ -->
+<div class="app" id="app" hidden>
+  <header class="topbar">
+    <span class="seal" aria-hidden="true">艾</span>
+    <h1>排班</h1>
+    <span class="sep" aria-hidden="true"></span>
+    <span class="sub">艾灸养生店</span>
+    <nav class="topnav" aria-label="主导航">
+      <a href="/cashier.html">收银台</a>
+      <a href="/schedule.html" aria-current="page">排班</a>
+      <a href="/appointments.html">预约</a>
+      <a href="/report.html">报表</a>
+      <a href="/commission.html">提成</a>
+    </nav>
+    <div class="right">
+      <span class="who">当前 <b id="whoName">—</b></span>
+      <button class="btn quiet" id="logoutBtn">退出</button>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div class="wk-nav">
+      <button class="icon-btn" id="prevWk" aria-label="上一周">‹</button>
+      <div class="wk-label" id="wkLabel">—</div>
+      <button class="icon-btn" id="nextWk" aria-label="下一周">›</button>
+    </div>
+    <button class="btn quiet" id="todayBtn">回到本周</button>
+    <div class="spacer"></div>
+    <button class="btn quiet" id="batchBtn">批量排班</button>
+    <button class="btn" id="newBtn">新增班次</button>
+  </div>
+
+  <div class="board">
+    <div class="week" id="week"></div>
+    <div class="legend">
+      <span><i class="k1"></i>有班次</span>
+      <span><i class="k2"></i>当天有预约</span>
+      <span><i class="k3"></i>休息（点格子可排班）</span>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 班次弹窗 ============ -->
+<div class="mask" id="shiftMask" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="shiftTitle">
+    <div class="modal-head">
+      <h3 id="shiftTitle">新增班次</h3>
+      <button class="mclose" data-close="shiftMask" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label for="sTherapist">技师</label>
+        <input id="sTherapist" type="text" readonly>
+      </div>
+      <div class="field">
+        <label for="sDate">日期</label>
+        <input id="sDate" type="date">
+      </div>
+      <div class="two">
+        <div class="field">
+          <label for="sStart">上班</label>
+          <input id="sStart" type="time" value="09:00">
+        </div>
+        <div class="field">
+          <label for="sEnd">下班</label>
+          <input id="sEnd" type="time" value="18:00">
+        </div>
+      </div>
+      <div class="field">
+        <label for="sRemark">备注</label>
+        <input id="sRemark" type="text" placeholder="如：常规班 / 早晚班，可不填">
+      </div>
+      <p class="m-err" id="shiftErr" role="alert"></p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn danger" id="shiftDel" hidden>删除</button>
+      <button class="btn quiet" data-close="shiftMask">取消</button>
+      <button class="btn" id="shiftSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 批量排班弹窗 ============ -->
+<div class="mask" id="batchMask" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="batchTitle">
+    <div class="modal-head">
+      <h3 id="batchTitle">批量排班</h3>
+      <button class="mclose" data-close="batchMask" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label for="bTherapist">技师</label>
+        <input id="bTherapist" type="text" readonly>
+      </div>
+      <div class="two">
+        <div class="field">
+          <label for="bStartDate">开始日期</label>
+          <input id="bStartDate" type="date">
+        </div>
+        <div class="field">
+          <label for="bEndDate">结束日期</label>
+          <input id="bEndDate" type="date">
+        </div>
+      </div>
+      <div class="field">
+        <label id="bWdLabel">重复星期</label>
+        <div class="weekdays" id="bWeekdays" role="group" aria-labelledby="bWdLabel"></div>
+      </div>
+      <div class="two">
+        <div class="field">
+          <label for="bStart">上班</label>
+          <input id="bStart" type="time" value="09:00">
+        </div>
+        <div class="field">
+          <label for="bEnd">下班</label>
+          <input id="bEnd" type="time" value="18:00">
+        </div>
+      </div>
+      <div class="field">
+        <label for="bRemark">备注</label>
+        <input id="bRemark" type="text" placeholder="如：常规班，可不填">
+      </div>
+      <p class="hint">已存在同时段班次的日期会自动跳过，可重复执行。单次最多 62 天。</p>
+      <p class="m-err" id="batchErr" role="alert"></p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn quiet" data-close="batchMask">取消</button>
+      <button class="btn" id="batchSave">生成班次</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 选技师弹窗（新增/批量共用入口） ============ -->
+<div class="mask" id="pickMask" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pickTitle">
+    <div class="modal-head">
+      <h3 id="pickTitle">选择技师</h3>
+      <button class="mclose" data-close="pickMask" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-body">
+      <div id="pickList" style="display:grid;gap:8px"></div>
+      <p class="m-err" id="pickErr" role="alert"></p>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+  'use strict';
+
+  /* ===================== 基础工具 ===================== */
+  const $ = (id) => document.getElementById(id);
+  /* 与收银台共用同一个 key：同源同标签页登录一次即可两页通用 */
+  const TOKEN_KEY = 'moxi.cashier.token';
+  const NAME_KEY = 'moxi.cashier.name';
+  const STORE_ID = 1;
+
+  function humanize(msg) {
+    const plain = String(msg || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+    return plain.length > 96 ? plain.slice(0, 96) + '…' : plain;
+  }
+
+  let toastTimer = null;
+  function toast(msg, isErr) {
+    const t = $('toast');
+    t.textContent = humanize(msg);
+    t.className = 'toast show' + (isErr ? ' err' : '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.className = 'toast'; }, isErr ? 5200 : 2600);
+  }
+
+  function token() { return sessionStorage.getItem(TOKEN_KEY) || ''; }
+
+  /* 雪花 ID 是 19 位，超出 Number.MAX_SAFE_INTEGER，parse 前必须转成字符串 */
+  const BIG_INT = /([:\[,]\s*)(-?\d{16,})(?=\s*[,}\]])/g;
+
+  async function api(path, opts) {
+    const o = Object.assign({ headers: {} }, opts || {});
+    o.headers = Object.assign({ 'Content-Type': 'application/json' }, o.headers || {});
+    const t = token();
+    if (t) o.headers['Authorization'] = 'Bearer ' + t;
+
+    let res;
+    try {
+      res = await fetch(path, o);
+    } catch (e) {
+      throw new Error('网络不通，请检查服务是否在运行');
+    }
+    if (res.status === 401 || res.status === 403) {
+      logout(true);
+      throw new Error('登录已过期，请重新登录');
+    }
+    const text = await res.text();
+    let body = null;
+    try {
+      body = text ? JSON.parse(text.replace(BIG_INT, '$1"$2"')) : null;
+    } catch (e) { /* 非 JSON */ }
+    if (!body) {
+      if (!res.ok) throw new Error('服务返回 ' + res.status);
+      return null;
+    }
+    if (typeof body.code === 'number' && body.code !== 0) {
+      throw new Error(body.message || ('请求失败 code=' + body.code));
+    }
+    return body.data;
+  }
+
+  /* ===================== 日期 ===================== */
+  const DOW = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+  const pad = (n) => String(n).padStart(2, '0');
+  const iso = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+
+  function parseIso(s) {
+    const [y, m, d] = String(s).split('-').map(Number);
+    return new Date(y, m - 1, d);
+  }
+
+  function mondayOf(d) {
+    const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    const dow = (x.getDay() + 6) % 7; // 周一=0 … 周日=6
+    x.setDate(x.getDate() - dow);
+    return x;
+  }
+
+  function addDays(d, n) {
+    const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    x.setDate(x.getDate() + n);
+    return x;
+  }
+
+  /** "09:00:00" → "09:00" */
+  const hm = (t) => String(t || '').slice(0, 5);
+
+  /* ===================== 登录 ===================== */
+  function logout(silent) {
+    sessionStorage.removeItem(TOKEN_KEY);
+    sessionStorage.removeItem(NAME_KEY);
+    $('app').hidden = true;
+    $('gate').hidden = false;
+    if (!silent) toast('已退出');
+    $('password').value = '';
+  }
+
+  $('loginForm').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const btn = $('loginBtn');
+    $('loginErr').textContent = '';
+    btn.disabled = true;
+    btn.textContent = '登录中…';
+    try {
+      const data = await api('/admin/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ username: $('username').value.trim(), password: $('password').value })
+      });
+      sessionStorage.setItem(TOKEN_KEY, data.token);
+      sessionStorage.setItem(NAME_KEY, $('username').value.trim());
+      enterApp();
+    } catch (e) {
+      $('loginErr').textContent = e.message;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '登录';
+    }
+  });
+
+  $('logoutBtn').addEventListener('click', () => logout(false));
+
+  /* ===================== 状态 ===================== */
+  const state = {
+    weekStart: mondayOf(new Date()),
+    therapists: [],
+    /** date → [schedule] */
+    shifts: {},
+    /** date → [appointment] */
+    appts: {},
+    loading: false
+  };
+
+  function enterApp() {
+    $('gate').hidden = true;
+    $('app').hidden = false;
+    $('whoName').textContent = sessionStorage.getItem(NAME_KEY) || '—';
+    boot();
+  }
+
+  async function boot() {
+    try {
+      state.therapists = await api('/admin/schedules/therapists?storeId=' + STORE_ID) || [];
+    } catch (e) {
+      toast(e.message, true);
+      return;
+    }
+    if (!state.therapists.length) {
+      render();
+      return;
+    }
+    loadWeek();
+  }
+
+  /* ===================== 取数 ===================== */
+  function weekDates() {
+    return Array.from({ length: 7 }, (_, i) => iso(addDays(state.weekStart, i)));
+  }
+
+  async function loadWeek() {
+    const dates = weekDates();
+    state.loading = true;
+    render();
+
+    // 接口按天返回，7 天并发拉一次；预约同样按天
+    const results = await Promise.all(dates.map(async (d) => {
+      try {
+        const [shifts, appts] = await Promise.all([
+          api('/admin/schedules?storeId=' + STORE_ID + '&date=' + d),
+          api('/admin/appointments?storeId=' + STORE_ID + '&date=' + d)
+        ]);
+        return { d, shifts: shifts || [], appts: appts || [] };
+      } catch (e) {
+        return { d, shifts: [], appts: [], err: e };
+      }
+    }));
+
+    state.shifts = {};
+    state.appts = {};
+    let firstErr = null;
+    for (const r of results) {
+      state.shifts[r.d] = r.shifts;
+      state.appts[r.d] = r.appts;
+      if (r.err && !firstErr) firstErr = r.err;
+    }
+    state.loading = false;
+    render();
+    if (firstErr) toast(firstErr.message, true);
+  }
+
+  /* ===================== 渲染 ===================== */
+  const todayIso = iso(new Date());
+
+  function apptCount(date, therapistId) {
+    return (state.appts[date] || []).filter(
+      (a) => String(a.therapistId) === String(therapistId) && a.status <= 2
+    ).length;
+  }
+
+  function render() {
+    const wk = $('week');
+    wk.textContent = '';
+
+    const dates = weekDates();
+    const end = dates[6];
+    const sameMonth = dates[0].slice(0, 7) === end.slice(0, 7);
+    // 括号别省：'...' + dt.getMonth() + 1 会变成字符串拼接，渲染出 "111" 这种日期
+    const m1 = parseIso(dates[0]).getMonth() + 1;
+    const m2 = parseIso(end).getMonth() + 1;
+    $('wkLabel').innerHTML =
+      (sameMonth ? m1 + ' 月' : m1 + '–' + m2 + ' 月') +
+      '<small>' + dates[0] + ' 至 ' + end + '</small>';
+
+    // 表头
+    const corner = document.createElement('div');
+    corner.className = 'corner';
+    corner.textContent = '技师';
+    wk.append(corner);
+
+    dates.forEach((d, i) => {
+      const head = document.createElement('div');
+      head.className = 'day-head';
+      if (i >= 5) head.classList.add('weekend');
+      if (d === todayIso) head.classList.add('today');
+      const dt = parseIso(d);
+      head.innerHTML = '<div class="dow">' + DOW[i] + '</div>' +
+        '<div class="dt">' + (dt.getMonth() + 1) + '/' + dt.getDate() + '</div>';
+      wk.append(head);
+    });
+
+    if (!state.therapists.length) {
+      const empty = document.createElement('div');
+      empty.className = 'board-empty';
+      empty.style.gridColumn = '1 / -1';
+      empty.innerHTML = '<div><span class="mark" aria-hidden="true">空</span>' +
+        (state.loading ? '正在加载…' : '还没有可排班的技师，请先在基础数据里添加技师账号') + '</div>';
+      wk.append(empty);
+      return;
+    }
+
+    // 每位技师一行
+    for (const t of state.therapists) {
+      const row = document.createElement('div');
+      row.className = 'row';
+
+      const label = document.createElement('div');
+      label.className = 't-label';
+      const weekHours = dates.reduce((sum, d) => {
+        return sum + (state.shifts[d] || [])
+          .filter((s) => String(s.therapistId) === String(t.id))
+          .reduce((h, s) => h + hours(s.startTime, s.endTime), 0);
+      }, 0);
+      label.innerHTML = '<span class="nm">' + esc(t.name) + '</span>' +
+        '<span class="hr">本周 ' + fmtHours(weekHours) + '</span>';
+      row.append(label);
+
+      dates.forEach((d, i) => {
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        if (i >= 5) cell.classList.add('weekend');
+        if (d === todayIso) cell.classList.add('today');
+
+        const mine = (state.shifts[d] || []).filter((s) => String(s.therapistId) === String(t.id));
+        if (!mine.length) cell.classList.add('empty');
+
+        for (const s of mine) {
+          const btn = document.createElement('button');
+          btn.className = 'shift';
+          const n = apptCount(d, t.id);
+          if (n > 0) btn.classList.add('has-apt');
+          btn.innerHTML = '<span class="t">' + hm(s.startTime) + '–' + hm(s.endTime) + '</span>' +
+            (s.remark ? '<span class="rm">' + esc(s.remark) + '</span>' : '') +
+            (n > 0 ? '<span class="apt">' + n + ' 个预约</span>' : '');
+          btn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            openShift(s, t, d);
+          });
+          cell.append(btn);
+        }
+
+        const add = document.createElement('span');
+        add.className = 'add';
+        add.textContent = '+';
+        add.setAttribute('aria-hidden', 'true');
+        cell.append(add);
+
+        cell.addEventListener('click', () => {
+          if (cell.classList.contains('empty')) openShift(null, t, d);
+        });
+        row.append(cell);
+      });
+
+      wk.append(row);
+    }
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function hours(start, end) {
+    const [sh, sm] = hm(start).split(':').map(Number);
+    const [eh, em] = hm(end).split(':').map(Number);
+    return Math.max(0, (eh * 60 + em - sh * 60 - sm) / 60);
+  }
+
+  function fmtHours(h) {
+    if (!h) return '0 小时';
+    return (Math.round(h * 10) / 10) + ' 小时';
+  }
+
+  /* ===================== 弹窗通用 ===================== */
+  function openMask(id) { $(id).hidden = false; }
+  function closeMask(id) { $(id).hidden = true; }
+
+  document.querySelectorAll('[data-close]').forEach((b) => {
+    b.addEventListener('click', () => closeMask(b.dataset.close));
+  });
+  document.querySelectorAll('.mask').forEach((m) => {
+    m.addEventListener('click', (ev) => { if (ev.target === m) m.hidden = true; });
+  });
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'Escape') return;
+    document.querySelectorAll('.mask:not([hidden])').forEach((m) => { m.hidden = true; });
+  });
+
+  /* ===================== 单条班次 ===================== */
+  let editing = null; // { schedule | null, therapist, date }
+
+  function openShift(schedule, therapist, date) {
+    editing = { schedule, therapist, date };
+    $('shiftTitle').textContent = schedule ? '修改班次' : '新增班次';
+    $('sTherapist').value = therapist.name;
+    $('sDate').value = schedule ? schedule.scheduleDate : date;
+    $('sStart').value = schedule ? hm(schedule.startTime) : '09:00';
+    $('sEnd').value = schedule ? hm(schedule.endTime) : '18:00';
+    $('sRemark').value = schedule ? (schedule.remark || '') : '';
+    $('shiftErr').textContent = '';
+    $('shiftDel').hidden = !schedule;
+    $('shiftSave').disabled = false;
+    openMask('shiftMask');
+    $('sStart').focus();
+  }
+
+  $('shiftSave').addEventListener('click', async () => {
+    if (!editing) return;
+    const btn = $('shiftSave');
+    $('shiftErr').textContent = '';
+    const payload = {
+      storeId: STORE_ID,
+      therapistId: editing.therapist.id,
+      scheduleDate: $('sDate').value,
+      startTime: $('sStart').value,
+      endTime: $('sEnd').value,
+      remark: $('sRemark').value.trim() || null
+    };
+    if (!payload.scheduleDate) { $('shiftErr').textContent = '请选择日期'; return; }
+    if (!payload.startTime || !payload.endTime) { $('shiftErr').textContent = '请选择起止时间'; return; }
+    if (payload.endTime <= payload.startTime) { $('shiftErr').textContent = '下班时间必须晚于上班时间'; return; }
+
+    btn.disabled = true;
+    btn.textContent = '保存中…';
+    try {
+      if (editing.schedule) {
+        await api('/admin/schedules/' + editing.schedule.id, {
+          method: 'PUT', body: JSON.stringify(payload)
+        });
+        toast('班次已更新');
+      } else {
+        await api('/admin/schedules', { method: 'POST', body: JSON.stringify(payload) });
+        toast('班次已添加');
+      }
+      closeMask('shiftMask');
+      await loadWeek();
+    } catch (e) {
+      $('shiftErr').textContent = e.message;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '保存';
+    }
+  });
+
+  $('shiftDel').addEventListener('click', async () => {
+    if (!editing || !editing.schedule) return;
+    const s = editing.schedule;
+    if (!confirm('确定删除 ' + s.scheduleDate + ' ' + hm(s.startTime) + '–' + hm(s.endTime) + ' 这个班次？')) return;
+    const btn = $('shiftDel');
+    btn.disabled = true;
+    try {
+      await api('/admin/schedules/' + s.id, { method: 'DELETE' });
+      toast('班次已删除');
+      closeMask('shiftMask');
+      await loadWeek();
+    } catch (e) {
+      // 班次上还有未完成预约时后端会拦住，这条提示要原样给到人看
+      $('shiftErr').textContent = e.message;
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  /* ===================== 批量排班 ===================== */
+  let batchTherapist = null;
+  const WD_PICK = [1, 2, 3, 4, 5];
+
+  function renderWeekdays() {
+    const box = $('bWeekdays');
+    box.textContent = '';
+    [1, 2, 3, 4, 5, 6, 7].forEach((d) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'wd';
+      b.textContent = DOW[d - 1].slice(1);
+      b.setAttribute('aria-pressed', String(WD_PICK.includes(d)));
+      b.addEventListener('click', () => {
+        const on = b.getAttribute('aria-pressed') === 'true';
+        b.setAttribute('aria-pressed', String(!on));
+      });
+      box.append(b);
+    });
+  }
+
+  function openBatch(therapist) {
+    batchTherapist = therapist;
+    $('bTherapist').value = therapist.name;
+    $('bStartDate').value = iso(state.weekStart);
+    $('bEndDate').value = iso(addDays(state.weekStart, 6));
+    $('bStart').value = '09:00';
+    $('bEnd').value = '18:00';
+    $('bRemark').value = '';
+    $('batchErr').textContent = '';
+    $('batchSave').disabled = false;
+    renderWeekdays();
+    openMask('batchMask');
+  }
+
+  $('batchSave').addEventListener('click', async () => {
+    if (!batchTherapist) return;
+    const btn = $('batchSave');
+    $('batchErr').textContent = '';
+    const weekdays = Array.from($('bWeekdays').querySelectorAll('.wd'))
+      .map((b, i) => (b.getAttribute('aria-pressed') === 'true' ? i + 1 : 0))
+      .filter(Boolean);
+
+    const payload = {
+      storeId: STORE_ID,
+      therapistId: batchTherapist.id,
+      startDate: $('bStartDate').value,
+      endDate: $('bEndDate').value,
+      weekdays: weekdays.length ? weekdays : null,
+      startTime: $('bStart').value,
+      endTime: $('bEnd').value,
+      remark: $('bRemark').value.trim() || null
+    };
+    if (!payload.startDate || !payload.endDate) { $('batchErr').textContent = '请选择日期区间'; return; }
+    if (payload.endDate < payload.startDate) { $('batchErr').textContent = '结束日期不能早于开始日期'; return; }
+    if (!payload.startTime || !payload.endTime) { $('batchErr').textContent = '请选择起止时间'; return; }
+    if (payload.endTime <= payload.startTime) { $('batchErr').textContent = '下班时间必须晚于上班时间'; return; }
+
+    btn.disabled = true;
+    btn.textContent = '生成中…';
+    try {
+      const res = await api('/admin/schedules/batch', { method: 'POST', body: JSON.stringify(payload) });
+      const n = (res && res.created) || 0;
+      toast(n > 0 ? '已生成 ' + n + ' 个班次' : '这些日期都已有班次，未新增');
+      closeMask('batchMask');
+      await loadWeek();
+    } catch (e) {
+      $('batchErr').textContent = e.message;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '生成班次';
+    }
+  });
+
+  /* ===================== 选技师 ===================== */
+  let pickMode = null; // 'new' | 'batch'
+
+  function openPick(mode) {
+    pickMode = mode;
+    $('pickTitle').textContent = mode === 'batch' ? '批量排班 · 选择技师' : '新增班次 · 选择技师';
+    $('pickErr').textContent = '';
+    const list = $('pickList');
+    list.textContent = '';
+    if (!state.therapists.length) {
+      $('pickErr').textContent = '还没有可排班的技师，请先在基础数据里添加技师账号';
+    }
+    for (const t of state.therapists) {
+      const b = document.createElement('button');
+      b.className = 'btn quiet';
+      b.style.cssText = 'height:46px;text-align:left;padding:0 14px;width:100%';
+      b.textContent = t.name;
+      b.addEventListener('click', () => {
+        closeMask('pickMask');
+        if (pickMode === 'batch') {
+          openBatch(t);
+        } else {
+          const d = todayIso >= iso(state.weekStart) && todayIso <= iso(addDays(state.weekStart, 6))
+            ? todayIso : iso(state.weekStart);
+          openShift(null, t, d);
+        }
+      });
+      list.append(b);
+    }
+    openMask('pickMask');
+  }
+
+  $('newBtn').addEventListener('click', () => openPick('new'));
+  $('batchBtn').addEventListener('click', () => openPick('batch'));
+
+  /* ===================== 周切换 ===================== */
+  $('prevWk').addEventListener('click', () => {
+    state.weekStart = addDays(state.weekStart, -7);
+    loadWeek();
+  });
+  $('nextWk').addEventListener('click', () => {
+    state.weekStart = addDays(state.weekStart, 7);
+    loadWeek();
+  });
+  $('todayBtn').addEventListener('click', () => {
+    state.weekStart = mondayOf(new Date());
+    loadWeek();
+  });
+
+  /* ===================== 启动 ===================== */
+  if (token()) {
+    enterApp();
+  } else {
+    $('gate').hidden = false;
+  }
+</script>
+</body>
+</html>

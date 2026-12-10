@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>收银台 · 艾灸养生</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+  :root{
+    --paper:#f7f2ea; --surface:#fffdf9; --surface-2:#faf6f0; --surface-3:#f4ece1;
+    --ink:#2a2420; --ink-2:#5c534b; --muted:#6f6459;
+    --hair:#e9e1d5; --hair-2:#e6dccb; --hair-3:#dfd3c2;
+    --accent:#b4552f; --accent-deep:#8f3f22; --gold:#c9a36a; --gold-soft:#faf1e6;
+    --ok:#2f7a52; --warn:#8a5a1c; --bad:#a8412c;
+    --r:10px; --r-md:12px; --r-lg:16px;
+    --sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:20px;--sp-6:24px;--sp-8:32px;
+    --fs-meta:12px;--fs-body:13px;--fs-sub:15px;--fs-head:18px;--fs-title:24px;--fs-metric:30px;
+    --ease:cubic-bezier(.23,1,.32,1);--dur:170ms;
+    --shadow-1:0 1px 2px rgba(74,52,36,.05);
+    --shadow-2:0 16px 36px -28px rgba(74,52,36,.36);
+    --shadow-3:0 40px 80px -40px rgba(52,38,28,.45);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{font-size:16px}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    color:var(--ink);background:var(--paper);font-size:.875rem;line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+    background-image:repeating-linear-gradient(0deg,transparent 0 3px,oklch(93% 0.014 72 / .28) 3px 4px);
+  }
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:60;opacity:.05;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='.6'/%3E%3C/svg%3E")}
+  button,input,select{font:inherit;color:inherit}
+  button{cursor:pointer;background:none;border:0}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+  .num{font-variant-numeric:tabular-nums}
+  .serif{font-family:"Songti SC",Georgia,serif}
+
+  /* ---------- login gate ---------- */
+  .gate{min-height:100vh;display:grid;place-items:center;padding:24px}
+  .gate[hidden]{display:none}
+  .gate-card{width:352px;background:var(--surface);border:1px solid var(--hair-2);border-top:2px solid var(--accent);
+    border-radius:var(--r-md);padding:32px 28px;box-shadow:var(--shadow-2)}
+  .gate-brand{display:flex;align-items:center;gap:12px;margin-bottom:26px}
+  .seal{width:38px;height:38px;background:var(--accent);color:#fff;display:grid;place-items:center;
+    font-family:"Songti SC",Georgia,serif;font-size:19px;border-radius:4px;flex:0 0 38px}
+  .gate-brand b{font-family:"Songti SC",Georgia,serif;font-size:17px;letter-spacing:.08em;display:block}
+  .gate-brand .sub{font-size:var(--fs-meta);color:var(--muted);letter-spacing:.18em}
+  /* 印章是强调色块，不能被上面的文字规则染色 */
+  .gate-brand .seal{color:#fff;font-size:19px;letter-spacing:0}
+  .gate-card label{display:block;font-size:var(--fs-meta);color:var(--muted);margin-bottom:6px}
+  .gate-card input{width:100%;height:44px;border:1px solid var(--hair-2);background:var(--surface);
+    border-radius:var(--r);padding:0 12px;font-size:var(--fs-body);transition:border-color var(--dur) var(--ease),box-shadow var(--dur) var(--ease)}
+  .gate-card input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(180,85,47,.1);outline:none}
+  .gate-field{margin-bottom:16px}
+  .gate-err{font-size:var(--fs-meta);color:var(--bad);min-height:18px;margin-bottom:10px}
+
+  /* ---------- shell ---------- */
+  .app{display:grid;grid-template-rows:64px minmax(0,1fr);height:100vh}
+  .app[hidden]{display:none}
+  .topbar{display:flex;align-items:center;gap:14px;padding:0 24px;background:oklch(99% 0.008 75 / .9);
+    border-bottom:1px solid var(--hair);position:relative;z-index:5}
+  .topbar .seal{width:30px;height:30px;font-size:15px;flex:0 0 30px;border-radius:3px}
+  .topbar h1{font-family:"Songti SC",Georgia,serif;font-size:16px;font-weight:600;letter-spacing:.08em}
+  .topbar .sep{width:1px;height:18px;background:var(--hair-3)}
+  .topbar .sub{font-size:var(--fs-meta);color:var(--muted);letter-spacing:.16em}
+  .topbar .right{margin-left:auto;display:flex;align-items:center;gap:16px}
+  .topnav{display:flex;align-items:center;gap:2px;margin-left:4px}
+  .topnav a{font-size:var(--fs-meta);color:var(--muted);text-decoration:none;padding:7px 11px;border-radius:7px;
+    transition:color var(--dur) var(--ease),background var(--dur) var(--ease)}
+  .topnav a:hover{color:var(--accent-deep);background:var(--gold-soft)}
+  .topnav a[aria-current="page"]{color:var(--accent-deep);font-weight:600;background:var(--gold-soft)}
+  .who{font-size:var(--fs-meta);color:var(--muted)}
+  .who b{color:var(--ink);font-weight:600}
+
+  .workspace{display:grid;grid-template-columns:minmax(0,1fr) 412px;min-height:0}
+
+  /* ---------- catalog ---------- */
+  .catalog{display:grid;grid-template-rows:auto auto minmax(0,1fr);min-height:0;border-right:1px solid var(--hair-3)}
+  .memberbar{padding:16px 24px;border-bottom:1px solid var(--hair);background:var(--surface);display:flex;
+    align-items:center;gap:12px;flex-wrap:wrap}
+  .searchbox{position:relative;flex:1 1 260px;max-width:340px}
+  .searchbox input{width:100%;height:44px;border:1px solid var(--hair-2);background:var(--surface);
+    border-radius:var(--r);padding:0 12px 0 38px;font-size:var(--fs-body);
+    transition:border-color var(--dur) var(--ease),box-shadow var(--dur) var(--ease)}
+  .searchbox input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(180,85,47,.1);outline:none}
+  .searchbox svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:15px;height:15px;
+    stroke:var(--muted);fill:none;stroke-width:2;pointer-events:none}
+  .member-hit{display:flex;align-items:center;gap:10px;background:var(--gold-soft);border:1px solid var(--hair-2);
+    border-radius:var(--r);padding:8px 10px 8px 14px;min-height:44px}
+  .member-hit .nm{font-weight:600;font-size:var(--fs-body)}
+  .member-hit .meta{font-size:var(--fs-meta);color:var(--muted)}
+  .member-hit .drop{margin-left:auto;font-size:var(--fs-meta);color:var(--muted);padding:6px 8px;border-radius:6px;
+    transition:color var(--dur) var(--ease),background var(--dur) var(--ease)}
+  .member-hit .drop:hover{color:var(--bad);background:rgba(168,65,44,.08)}
+  .hint-empty{font-size:var(--fs-meta);color:var(--muted)}
+  .hint-empty b{color:var(--ink-2);font-weight:600}
+
+  .catalog-tabs{display:flex;align-items:center;gap:22px;padding:0 24px;border-bottom:1px solid var(--hair);
+    background:var(--surface-2)}
+  .ctab{padding:12px 0;border-bottom:2px solid transparent;font-size:var(--fs-meta);letter-spacing:.1em;
+    color:var(--muted);transition:color var(--dur) var(--ease),border-color var(--dur) var(--ease);min-height:44px}
+  .ctab:hover{color:var(--ink-2)}
+  .ctab[aria-selected="true"]{color:var(--accent-deep);border-bottom-color:var(--accent);font-weight:600}
+  .catalog-count{margin-left:auto;font-size:var(--fs-meta);color:var(--muted)}
+
+  .catalog-body{overflow-y:auto;padding:20px 24px 40px;min-height:0}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(182px,1fr));gap:12px}
+  .item{display:flex;flex-direction:column;gap:6px;text-align:left;background:var(--surface);
+    border:1px solid var(--hair-2);border-radius:var(--r-md);padding:14px;min-height:108px;
+    transition:border-color var(--dur) var(--ease),box-shadow var(--dur) var(--ease),transform 120ms var(--ease)}
+  .item:hover{border-color:var(--gold);box-shadow:var(--shadow-2)}
+  .item:active{transform:scale(.985)}
+  .item .nm{font-size:var(--fs-body);font-weight:600;line-height:1.4}
+  .item .meta{font-size:var(--fs-meta);color:var(--muted)}
+  .item .pr{margin-top:auto;display:flex;align-items:baseline;gap:6px}
+  .item .pr b{font-family:Georgia,"Songti SC",serif;font-size:17px;font-variant-numeric:tabular-nums}
+  .item .pr span{font-size:var(--fs-meta);color:var(--muted)}
+  .item[disabled]{opacity:.45;cursor:not-allowed}
+  .item[disabled]:hover{border-color:var(--hair-2);box-shadow:none}
+  .pill{display:inline-block;font-size:11px;line-height:1.5;padding:1px 7px;border-radius:3px;
+    border:1px solid var(--hair-2);background:var(--surface-3);color:var(--ink-2);letter-spacing:.04em}
+  .pill.times{border-color:#cde6d3;background:#f1f8f2;color:#2f7a52}
+  .pill.stored{border-color:var(--hair-2);background:var(--gold-soft);color:#8a5a1c}
+  .pill.goods{border-color:#dfd3c2;background:#faf6f0;color:var(--ink-2)}
+
+  /* ---------- cart ---------- */
+  .cart{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:0;background:var(--surface-2)}
+  .cart-head{padding:16px 22px;border-bottom:1px solid var(--hair);display:flex;align-items:baseline;gap:10px}
+  .cart-head h2{font-family:"Songti SC",Georgia,serif;font-size:var(--fs-head);font-weight:600;letter-spacing:.05em}
+  .cart-head .cnt{font-size:var(--fs-meta);color:var(--muted);margin-left:auto}
+  .cart-lines{overflow-y:auto;padding:8px 22px;min-height:0}
+  .empty{display:grid;place-items:center;height:100%;text-align:center;color:var(--muted);font-size:var(--fs-meta);
+    line-height:2;padding:32px 0}
+  .empty .mark{font-family:"Songti SC",serif;font-size:26px;color:var(--hair-3);display:block;margin-bottom:6px}
+  .line{padding:13px 0;border-bottom:1px solid var(--hair)}
+  .line:last-child{border-bottom:0}
+  .line .top{display:flex;align-items:baseline;gap:8px}
+  .line .nm{font-size:var(--fs-body);font-weight:600;line-height:1.4}
+  .line .del{margin-left:auto;font-size:var(--fs-meta);color:var(--muted);padding:2px 4px;border-radius:4px;
+    transition:color var(--dur) var(--ease)}
+  .line .del:hover{color:var(--bad)}
+  .line .bottom{display:flex;align-items:center;gap:10px;margin-top:8px}
+  .stepper{display:flex;align-items:center;border:1px solid var(--hair-2);border-radius:7px;background:var(--surface);overflow:hidden}
+  .stepper button{width:30px;height:30px;font-size:15px;color:var(--ink-2);line-height:1;
+    transition:background var(--dur) var(--ease),color var(--dur) var(--ease)}
+  .stepper button:hover{background:var(--gold-soft);color:var(--accent-deep)}
+  .stepper button[disabled]{opacity:.35;cursor:not-allowed}
+  .stepper .q{min-width:32px;text-align:center;font-size:var(--fs-meta);font-variant-numeric:tabular-nums;
+    border-left:1px solid var(--hair);border-right:1px solid var(--hair);height:30px;line-height:30px}
+  .line .unit{font-size:var(--fs-meta);color:var(--muted);font-variant-numeric:tabular-nums}
+  .line .amt{margin-left:auto;font-family:Georgia,"Songti SC",serif;font-size:var(--fs-sub);
+    font-variant-numeric:tabular-nums}
+
+  .cart-foot{border-top:1px solid var(--ink);padding:16px 22px 20px;background:var(--surface)}
+  .srow{display:flex;align-items:center;gap:10px;font-size:var(--fs-meta);color:var(--muted);margin-bottom:9px}
+  .srow .v{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--ink-2)}
+  .srow.disc input{width:86px;height:32px;margin-left:auto;text-align:right;border:1px solid var(--hair-2);
+    border-radius:7px;background:var(--surface);padding:0 9px;font-size:var(--fs-meta);
+    font-variant-numeric:tabular-nums;transition:border-color var(--dur) var(--ease)}
+  .srow.disc input:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px rgba(180,85,47,.1)}
+  .total{display:flex;align-items:flex-end;gap:10px;padding:12px 0 16px;border-top:1px solid var(--hair);margin-top:12px}
+  .total .lbl{font-size:var(--fs-meta);color:var(--muted);letter-spacing:.1em;padding-bottom:4px}
+  .total .amt{margin-left:auto;font-family:Georgia,"Songti SC",serif;font-size:var(--fs-metric);
+    font-variant-numeric:tabular-nums;line-height:1;letter-spacing:-.01em}
+  .total .amt small{font-size:14px;color:var(--muted);margin-right:2px}
+
+  .pays{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+  .pay{height:44px;border:1px solid var(--hair-2);border-radius:9px;background:var(--surface);
+    font-size:var(--fs-meta);color:var(--ink-2);transition:border-color var(--dur) var(--ease),
+    background var(--dur) var(--ease),color var(--dur) var(--ease)}
+  .pay:hover{border-color:var(--gold)}
+  .pay[aria-pressed="true"]{border-color:var(--accent);background:var(--gold-soft);color:var(--accent-deep);font-weight:600}
+  .btn{width:100%;height:50px;border-radius:var(--r);background:var(--accent);color:#fff;border:1px solid var(--accent-deep);
+    font-size:var(--fs-sub);letter-spacing:.08em;box-shadow:0 1px 2px oklch(35% 0.08 45 / .2);
+    transition:background var(--dur) var(--ease),transform 120ms var(--ease)}
+  .btn:hover{background:var(--accent-deep)}
+  .btn:active{transform:scale(.99)}
+  .btn[disabled]{background:var(--hair-2);border-color:var(--hair-2);color:var(--muted);box-shadow:none;cursor:not-allowed}
+  .btn.quiet{background:transparent;color:var(--ink-2);border-color:var(--hair-2);box-shadow:none;height:40px;font-size:var(--fs-meta)}
+  .btn.quiet:hover{color:var(--accent-deep);border-color:var(--gold);background:var(--gold-soft)}
+  .foot-note{font-size:11px;color:var(--muted);margin-top:9px;line-height:1.6;text-align:center}
+
+  /* ---------- modal ---------- */
+  .mask{position:fixed;inset:0;z-index:70;background:rgba(52,38,28,.34);backdrop-filter:blur(3px);
+    display:grid;place-items:center;padding:24px}
+  .mask[hidden]{display:none}
+  .modal{width:404px;max-width:100%;max-height:min(88vh,620px);display:flex;flex-direction:column;
+    overflow:hidden;background:var(--surface);
+    border:1px solid var(--hair-2);border-top:2px solid var(--accent);border-radius:var(--r-md);
+    box-shadow:var(--shadow-3);animation:pop 180ms var(--ease)}
+  @keyframes pop{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+  .modal-head{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;
+    border-bottom:1px solid var(--hair);flex:0 0 auto}
+  .modal-head h3{font-family:"Songti SC",Georgia,serif;font-size:var(--fs-head);font-weight:600;letter-spacing:.05em}
+  .mclose{font-size:20px;color:var(--muted);padding:4px 8px;line-height:1;border-radius:6px;
+    transition:color var(--dur) var(--ease)}
+  .mclose:hover{color:var(--accent)}
+  /* 内容可滚、按钮常驻底部：矮屏上「我查一下」不会被挤出可视区 */
+  .modal-body{padding:18px 20px 4px;text-align:center;overflow-y:auto;flex:1 1 auto;min-height:0}
+  .qr-amount{font-family:Georgia,"Songti SC",serif;font-size:26px;font-variant-numeric:tabular-nums;
+    letter-spacing:-.01em;line-height:1.2}
+  .qr-amount small{font-size:13px;color:var(--muted);margin-right:2px}
+  .qr-frame{margin:14px auto 12px;width:200px;height:200px;border:1px solid var(--hair-2);border-radius:var(--r-md);
+    background:#fff;display:grid;place-items:center;overflow:hidden;flex:0 0 auto}
+  .qr-frame img{width:100%;height:100%;display:block;object-fit:contain}
+  .qr-skel{font-size:var(--fs-meta);color:var(--muted);padding:0 12px;line-height:1.7}
+  .qr-tip{font-size:var(--fs-meta);color:var(--muted);line-height:1.7}
+  .qr-tip b{color:var(--accent-deep);font-weight:600}
+  .qr-link{display:inline-block;margin-top:8px;font-size:var(--fs-meta);color:var(--accent-deep);
+    text-decoration:underline;text-underline-offset:3px;word-break:break-all;line-height:1.6}
+  .qr-state{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:12px;
+    font-size:var(--fs-meta);color:var(--ink-2);min-height:20px;line-height:1.5}
+  .qr-state .dot{width:6px;height:6px;border-radius:50%;background:var(--warn);flex:0 0 6px;
+    animation:breathe 1.6s var(--ease) infinite}
+  .qr-state.ok .dot{background:var(--ok);animation:none}
+  .qr-state.bad .dot{background:var(--bad);animation:none}
+  @keyframes breathe{0%,100%{opacity:1}50%{opacity:.28}}
+  .modal-foot{display:flex;gap:10px;padding:14px 20px 18px;flex:0 0 auto;
+    border-top:1px solid var(--hair);background:var(--surface)}
+  .modal-foot .btn{height:44px;font-size:var(--fs-body)}
+  .receipt{text-align:center;padding:8px 0 4px}
+  .receipt .tick{width:52px;height:52px;margin:0 auto 14px;border-radius:50%;background:#f1f8f2;
+    border:1px solid #cde6d3;display:grid;place-items:center;color:var(--ok);font-size:24px}
+  .receipt h4{font-family:"Songti SC",Georgia,serif;font-size:var(--fs-head);font-weight:600;margin-bottom:6px}
+  .receipt .meta{font-size:var(--fs-meta);color:var(--muted);line-height:2;font-variant-numeric:tabular-nums}
+  .receipt .meta b{color:var(--ink-2);font-weight:600}
+
+  /* ---------- toast ---------- */
+  .toast{position:fixed;left:50%;bottom:36px;transform:translate(-50%,14px);z-index:120;
+    background:var(--ink);color:#fdf9f3;font-size:var(--fs-meta);letter-spacing:.02em;
+    padding:11px 18px;border-radius:9px;box-shadow:0 12px 30px -14px rgba(42,36,32,.6);
+    opacity:0;pointer-events:none;transition:opacity var(--dur) var(--ease),transform var(--dur) var(--ease);
+    max-width:min(88vw,520px);text-align:center;line-height:1.6}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .toast.err{background:var(--bad)}
+
+  @media(max-width:1080px){
+    .workspace{grid-template-columns:minmax(0,1fr) 360px}
+    .grid{grid-template-columns:repeat(auto-fill,minmax(158px,1fr))}
+  }
+  @media(max-width:860px){
+    .app{height:auto;min-height:100vh}
+    .workspace{grid-template-columns:1fr}
+    .catalog{grid-template-rows:auto auto auto;border-right:0;border-bottom:1px solid var(--hair-3)}
+    .catalog-body{overflow:visible}
+    .cart-lines{overflow:visible;max-height:none}
+  }
+  @media(prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+
+<!-- ============ 登录 ============ -->
+<div class="gate" id="gate">
+  <form class="gate-card" id="loginForm" autocomplete="on">
+    <div class="gate-brand">
+      <span class="seal" aria-hidden="true">艾</span>
+      <div><b>艾灸养生</b><span class="sub">收 银 台</span></div>
+    </div>
+    <div class="gate-field">
+      <label for="username">账号</label>
+      <input id="username" name="username" type="text" autocomplete="username" required>
+    </div>
+    <div class="gate-field">
+      <label for="password">密码</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+    </div>
+    <p class="gate-err" id="loginErr" role="alert"></p>
+    <button class="btn" type="submit" id="loginBtn">登录</button>
+  </form>
+</div>
+
+<!-- ============ 收银台 ============ -->
+<div class="app" id="app" hidden>
+  <header class="topbar">
+    <span class="seal" aria-hidden="true">艾</span>
+    <h1>收银台</h1>
+    <span class="sep" aria-hidden="true"></span>
+    <span class="sub">艾灸养生店</span>
+    <nav class="topnav" aria-label="主导航">
+      <a href="/cashier.html" aria-current="page">收银台</a>
+      <a href="/schedule.html">排班</a>
+      <a href="/appointments.html">预约</a>
+      <a href="/report.html">报表</a>
+      <a href="/commission.html">提成</a>
+    </nav>
+    <div class="right">
+      <span class="who">收银员 <b id="whoName">—</b></span>
+      <button class="btn quiet" style="width:auto;padding:0 14px" id="logoutBtn">退出</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <!-- 左：选货 -->
+    <section class="catalog" aria-label="选择项目与商品">
+      <div class="memberbar">
+        <div class="searchbox">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <label class="sr-only" for="memberKw">手机号或会员 ID</label>
+          <input id="memberKw" type="search" placeholder="手机号 / 会员 ID，回车查找" autocomplete="off">
+        </div>
+        <div id="memberSlot" class="hint-empty">未选择会员 · <b>散客开单</b></div>
+      </div>
+
+      <div class="catalog-tabs" role="tablist" aria-label="商品目录">
+        <button class="ctab" role="tab" data-tab="PROJECT" aria-selected="true">项目</button>
+        <button class="ctab" role="tab" data-tab="CARD" aria-selected="false">卡项</button>
+        <button class="ctab" role="tab" data-tab="GOODS" aria-selected="false">商品</button>
+        <span class="catalog-count" id="catalogCount"></span>
+      </div>
+
+      <div class="catalog-body">
+        <div class="grid" id="itemGrid" role="list"></div>
+      </div>
+    </section>
+
+    <!-- 右：结算 -->
+    <aside class="cart" aria-label="结算单">
+      <div class="cart-head">
+        <h2>结算</h2>
+        <span class="cnt" id="cartCount">0 项</span>
+      </div>
+
+      <div class="cart-lines" id="cartLines">
+        <div class="empty">
+          <div><span class="mark" aria-hidden="true">單</span>还没有选择项目<br>左侧点选即可加入</div>
+        </div>
+      </div>
+
+      <div class="cart-foot">
+        <div class="srow"><span>合计</span><span class="v" id="sumTotal">¥0.00</span></div>
+        <div class="srow disc">
+          <label for="discount" style="margin:0">整单优惠</label>
+          <input id="discount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" aria-label="整单优惠金额">
+        </div>
+        <div class="total">
+          <span class="lbl">应 收</span>
+          <span class="amt" id="sumPay"><small>¥</small>0.00</span>
+        </div>
+
+        <div class="pays" role="group" aria-label="支付方式">
+          <button class="pay" data-pay="ALIPAY" aria-pressed="true">支付宝</button>
+          <button class="pay" data-pay="CASH" aria-pressed="false">现金</button>
+          <button class="pay" data-pay="CARD" aria-pressed="false">刷卡</button>
+          <button class="pay" data-pay="BALANCE" aria-pressed="false">余额</button>
+        </div>
+
+        <button class="btn" id="checkoutBtn" disabled>收款</button>
+        <p class="foot-note" id="footNote">支付宝扫码由顾客手机付款，到账后自动确认</p>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<!-- ============ 二维码弹窗 ============ -->
+<div class="mask" id="payMask" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="payTitle">
+    <div class="modal-head">
+      <h3 id="payTitle">扫码收款</h3>
+      <button class="mclose" id="payClose" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-body" id="payBody"></div>
+    <div class="modal-foot" id="payFoot"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ===================== 基础工具 ===================== */
+  const $ = (id) => document.getElementById(id);
+  const TOKEN_KEY = 'moxi.cashier.token';
+  const NAME_KEY = 'moxi.cashier.name';
+
+  const fmt = (n) => {
+    const v = Number(n || 0);
+    return v.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  };
+  const money = (n) => '¥' + fmt(n);
+
+  let toastTimer = null;
+  /**
+   * 后端异常里可能夹着支付宝网关返回的整页 HTML（504 之类），
+   * 直接塞进提示条会糊住整个屏幕，所以先剥标签再截断。
+   */
+  function humanize(msg) {
+    const plain = String(msg || '')
+      .replace(/<[^>]*>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    return plain.length > 96 ? plain.slice(0, 96) + '…' : plain;
+  }
+
+  function toast(msg, isErr) {
+    const text = humanize(msg);
+    // 弹窗打开时提示条会盖住二维码，改成写在弹窗里的状态行上
+    const st = $('qrState');
+    if (isErr && !$('payMask').hidden && st) {
+      st.className = 'qr-state bad';
+      st.lastChild.textContent = text;
+      return;
+    }
+    const t = $('toast');
+    t.textContent = text;
+    t.className = 'toast show' + (isErr ? ' err' : '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.className = 'toast'; }, isErr ? 5200 : 2600);
+  }
+
+  function token() { return sessionStorage.getItem(TOKEN_KEY) || ''; }
+
+  /**
+   * 统一请求：带 JWT，业务错误（code != 0）抛成 Error。
+   * 后端把参数类错误包成 200 + code，只有鉴权失败才是真的 401。
+   *
+   * 注意 JSON.parse 之前要把 16 位以上的整数转成字符串：
+   * 订单/会员 ID 是 19 位雪花号，超出 Number.MAX_SAFE_INTEGER，
+   * 直接 parse 会静默丢精度，回头拿这个 id 请求就是「订单不存在」。
+   */
+  const BIG_INT = /([:\[,]\s*)(-?\d{16,})(?=\s*[,}\]])/g;
+
+  async function api(path, opts) {
+    const o = Object.assign({ headers: {} }, opts || {});
+    o.headers = Object.assign({ 'Content-Type': 'application/json' }, o.headers || {});
+    const t = token();
+    if (t) o.headers['Authorization'] = 'Bearer ' + t;
+
+    let res;
+    try {
+      res = await fetch(path, o);
+    } catch (e) {
+      throw new Error('网络不通，请检查服务是否在运行');
+    }
+    if (res.status === 401 || res.status === 403) {
+      logout(true);
+      throw new Error('登录已过期，请重新登录');
+    }
+    const text = await res.text();
+    let body = null;
+    try {
+      body = text ? JSON.parse(text.replace(BIG_INT, '$1"$2"')) : null;
+    } catch (e) { /* 非 JSON 响应 */ }
+    if (!body) {
+      if (!res.ok) throw new Error('服务返回 ' + res.status);
+      return null;
+    }
+    if (typeof body.code === 'number' && body.code !== 0) {
+      throw new Error(body.message || ('请求失败 code=' + body.code));
+    }
+    return body.data;
+  }
+
+  /* ===================== 登录 ===================== */
+  function logout(silent) {
+    sessionStorage.removeItem(TOKEN_KEY);
+    sessionStorage.removeItem(NAME_KEY);
+    $('app').hidden = true;
+    $('gate').hidden = false;
+    if (!silent) toast('已退出');
+    $('password').value = '';
+  }
+
+  $('loginForm').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const btn = $('loginBtn');
+    $('loginErr').textContent = '';
+    btn.disabled = true;
+    btn.textContent = '登录中…';
+    try {
+      const data = await api('/admin/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ username: $('username').value.trim(), password: $('password').value })
+      });
+      sessionStorage.setItem(TOKEN_KEY, data.token);
+      sessionStorage.setItem(NAME_KEY, $('username').value.trim());
+      enterApp();
+    } catch (e) {
+      $('loginErr').textContent = e.message;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '登录';
+    }
+  });
+
+  $('logoutBtn').addEventListener('click', () => logout(false));
+
+  function enterApp() {
+    $('gate').hidden = true;
+    $('app').hidden = false;
+    $('whoName').textContent = sessionStorage.getItem(NAME_KEY) || '—';
+    loadCatalog();
+  }
+
+  /* ===================== 会员 ===================== */
+  const state = {
+    tab: 'PROJECT',
+    catalog: { PROJECT: [], CARD: [], GOODS: [] },
+    member: null,          // { id, phone, points, balance }
+    storedCards: [],       // 会员名下可用的储值卡
+    storedCardId: null,
+    cart: [],              // { itemType, itemId, name, price, quantity, note }
+    payType: 'ALIPAY'
+  };
+
+  function renderMember() {
+    const slot = $('memberSlot');
+    if (!state.member) {
+      slot.className = 'hint-empty';
+      slot.textContent = '';
+      slot.append('未选择会员 · ');
+      const b = document.createElement('b');
+      b.textContent = '散客开单';
+      slot.append(b);
+      return;
+    }
+    const m = state.member;
+    slot.className = 'member-hit';
+    slot.textContent = '';
+
+    const wrap = document.createElement('div');
+    const nm = document.createElement('div');
+    nm.className = 'nm';
+    nm.textContent = '会员 #' + m.id;
+    const meta = document.createElement('div');
+    meta.className = 'meta num';
+    const bits = [];
+    if (m.phone) bits.push(m.phone);
+    bits.push('积分 ' + (m.points == null ? 0 : m.points));
+    if (state.storedCards.length) {
+      const bal = state.storedCards.reduce((s, c) => s + Number(c.balance || 0), 0);
+      bits.push('储值余额 ' + money(bal));
+    }
+    meta.textContent = bits.join(' · ');
+    wrap.append(nm, meta);
+    slot.append(wrap);
+
+    const drop = document.createElement('button');
+    drop.className = 'drop';
+    drop.type = 'button';
+    drop.textContent = '取消选择';
+    drop.addEventListener('click', () => {
+      state.member = null;
+      state.storedCards = [];
+      state.storedCardId = null;
+      renderMember();
+      refreshCheckout();
+    });
+    slot.append(drop);
+  }
+
+  $('memberKw').addEventListener('keydown', async (ev) => {
+    if (ev.key !== 'Enter') return;
+    ev.preventDefault();
+    const kw = $('memberKw').value.trim();
+    try {
+      const list = await api('/admin/members?keyword=' + encodeURIComponent(kw) + '&limit=10');
+      if (!list || !list.length) {
+        toast('没找到匹配的会员，可留空按散客开单', true);
+        return;
+      }
+      if (list.length === 1) {
+        await selectMember(list[0]);
+        $('memberKw').value = '';
+        return;
+      }
+      // 多个命中时给出候选，避免选错人
+      const pick = window.prompt(
+        '匹配到 ' + list.length + ' 位会员，输入序号选择：\n' +
+        list.map((m, i) => (i + 1) + '. #' + m.id + ' ' + (m.phone || '无手机号')).join('\n'),
+        '1'
+      );
+      const idx = parseInt(pick, 10);
+      if (idx >= 1 && idx <= list.length) {
+        await selectMember(list[idx - 1]);
+        $('memberKw').value = '';
+      }
+    } catch (e) {
+      toast(e.message, true);
+    }
+  });
+
+  async function selectMember(m) {
+    state.member = m;
+    state.storedCardId = null;
+    try {
+      const cards = await api('/admin/member-cards/members/' + m.id);
+      state.storedCards = (cards || []).filter(
+        (c) => c.cardType === 'STORED' && c.status === 1 && Number(c.balance || 0) > 0
+      );
+      if (state.storedCards.length) state.storedCardId = state.storedCards[0].id;
+    } catch (e) {
+      state.storedCards = [];
+    }
+    renderMember();
+    refreshCheckout();
+  }
+
+  /* ===================== 目录 ===================== */
+  async function loadCatalog() {
+    try {
+      const [projects, cards, skus] = await Promise.all([
+        api('/admin/catalog/projects'),
+        api('/admin/catalog/cards'),
+        api('/admin/catalog/skus?storeId=1')
+      ]);
+      state.catalog.PROJECT = (projects || []).map((p) => ({
+        itemType: 'PROJECT', id: p.id, name: p.name, price: Number(p.price || 0),
+        meta: (p.durationMin || 0) + ' 分钟', pill: null
+      }));
+      state.catalog.CARD = (cards || []).map((c) => {
+        let meta, pill;
+        if (c.cardType === 'TIMES') {
+          meta = (c.times || 0) + ' 次';
+          if (c.validDays) meta += ' · ' + c.validDays + ' 天有效';
+          pill = { text: '次卡', cls: 'times' };
+        } else if (c.cardType === 'STORED') {
+          meta = '到账 ' + money(c.faceValue || 0);
+          pill = { text: '储值卡', cls: 'stored' };
+        } else {
+          meta = '套餐';
+          pill = { text: '套餐', cls: '' };
+        }
+        return {
+          itemType: 'CARD', id: c.id, name: c.name, price: Number(c.price || 0),
+          meta: meta, pill: pill
+        };
+      });
+      state.catalog.GOODS = (skus || []).map((s) => ({
+        itemType: 'GOODS', id: s.id, name: s.skuName, price: Number(s.price || 0),
+        meta: '库存 ' + (s.available == null ? '—' : s.available),
+        pill: { text: '零售', cls: 'goods' },
+        soldOut: Number(s.available || 0) <= 0
+      }));
+      renderCatalog();
+    } catch (e) {
+      toast('目录加载失败：' + e.message, true);
+    }
+  }
+
+  document.querySelectorAll('.ctab').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      state.tab = tab.dataset.tab;
+      document.querySelectorAll('.ctab').forEach((t) => {
+        t.setAttribute('aria-selected', String(t === tab));
+      });
+      renderCatalog();
+    });
+  });
+
+  function renderCatalog() {
+    const grid = $('itemGrid');
+    const items = state.catalog[state.tab] || [];
+    grid.textContent = '';
+    $('catalogCount').textContent = items.length ? items.length + ' 项' : '';
+
+    if (!items.length) {
+      const p = document.createElement('p');
+      p.className = 'hint-empty';
+      p.style.gridColumn = '1/-1';
+      p.textContent = '这个分类下还没有可售内容，请先在后台维护';
+      grid.append(p);
+      return;
+    }
+
+    items.forEach((it) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'item';
+      btn.setAttribute('role', 'listitem');
+      btn.disabled = !!it.soldOut;
+      btn.setAttribute('aria-label',
+        it.name + '，' + money(it.price) + (it.soldOut ? '，已无库存' : '，加入结算'));
+
+      const nm = document.createElement('div');
+      nm.className = 'nm';
+      nm.textContent = it.name;
+
+      const meta = document.createElement('div');
+      meta.className = 'meta';
+      if (it.pill) {
+        const pill = document.createElement('span');
+        pill.className = 'pill ' + it.pill.cls;
+        pill.textContent = it.pill.text;
+        meta.append(pill, document.createTextNode(' '));
+      }
+      meta.append(document.createTextNode(it.meta));
+
+      const pr = document.createElement('div');
+      pr.className = 'pr';
+      const b = document.createElement('b');
+      b.textContent = money(it.price);
+      pr.append(b);
+      if (it.soldOut) {
+        const s = document.createElement('span');
+        s.textContent = '无货';
+        pr.append(s);
+      }
+
+      btn.append(nm, meta, pr);
+      btn.addEventListener('click', () => addToCart(it));
+      grid.append(btn);
+    });
+  }
+
+  /* ===================== 购物车 ===================== */
+  function addToCart(it) {
+    const hit = state.cart.find((c) => c.itemType === it.itemType && c.itemId === it.id);
+    if (hit) {
+      hit.quantity += 1;
+    } else {
+      state.cart.push({
+        itemType: it.itemType, itemId: it.id, name: it.name,
+        price: it.price, quantity: 1
+      });
+    }
+    renderCart();
+  }
+
+  function renderCart() {
+    const box = $('cartLines');
+    box.textContent = '';
+
+    if (!state.cart.length) {
+      const empty = document.createElement('div');
+      empty.className = 'empty';
+      empty.innerHTML = '<div><span class="mark" aria-hidden="true">單</span>还没有选择项目<br>左侧点选即可加入</div>';
+      box.append(empty);
+    } else {
+      state.cart.forEach((line, i) => {
+        const wrap = document.createElement('div');
+        wrap.className = 'line';
+
+        const top = document.createElement('div');
+        top.className = 'top';
+        const nm = document.createElement('div');
+        nm.className = 'nm';
+        nm.textContent = line.name;
+        const del = document.createElement('button');
+        del.className = 'del';
+        del.type = 'button';
+        del.textContent = '移除';
+        del.setAttribute('aria-label', '移除 ' + line.name);
+        del.addEventListener('click', () => {
+          state.cart.splice(i, 1);
+          renderCart();
+        });
+        top.append(nm, del);
+
+        const bottom = document.createElement('div');
+        bottom.className = 'bottom';
+
+        const stepper = document.createElement('div');
+        stepper.className = 'stepper';
+        const minus = document.createElement('button');
+        minus.type = 'button';
+        minus.textContent = '−';
+        minus.setAttribute('aria-label', '减少 ' + line.name + ' 数量');
+        minus.addEventListener('click', () => {
+          if (line.quantity <= 1) return;
+          line.quantity -= 1;
+          renderCart();
+        });
+        const q = document.createElement('span');
+        q.className = 'q';
+        q.textContent = line.quantity;
+        const plus = document.createElement('button');
+        plus.type = 'button';
+        plus.textContent = '+';
+        plus.setAttribute('aria-label', '增加 ' + line.name + ' 数量');
+        plus.addEventListener('click', () => {
+          line.quantity += 1;
+          renderCart();
+        });
+        stepper.append(minus, q, plus);
+
+        const unit = document.createElement('span');
+        unit.className = 'unit';
+        unit.textContent = money(line.price) + ' × ' + line.quantity;
+
+        const amt = document.createElement('span');
+        amt.className = 'amt';
+        amt.textContent = money(line.price * line.quantity);
+
+        bottom.append(stepper, unit, amt);
+        wrap.append(top, bottom);
+        box.append(wrap);
+      });
+    }
+
+    const count = state.cart.reduce((s, c) => s + c.quantity, 0);
+    $('cartCount').textContent = count + ' 项';
+    refreshCheckout();
+  }
+
+  function totals() {
+    const total = state.cart.reduce((s, c) => s + c.price * c.quantity, 0);
+    let disc = parseFloat($('discount').value);
+    if (!isFinite(disc) || disc < 0) disc = 0;
+    if (disc > total) disc = total;
+    return { total: total, discount: disc, payable: Math.max(0, total - disc) };
+  }
+
+  $('discount').addEventListener('input', refreshCheckout);
+
+  document.querySelectorAll('.pay').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.payType = btn.dataset.pay;
+      document.querySelectorAll('.pay').forEach((b) => {
+        b.setAttribute('aria-pressed', String(b === btn));
+      });
+      refreshCheckout();
+    });
+  });
+
+  const PAY_NOTE = {
+    ALIPAY: '支付宝扫码由顾客手机付款，到账后自动确认',
+    CASH: '收妥现金后点收款，订单直接标记为已支付',
+    CARD: 'POS 刷卡成功后点收款，订单直接标记为已支付',
+    BALANCE: '从会员储值卡扣款，扣完再标记订单已支付'
+  };
+
+  function refreshCheckout() {
+    const t = totals();
+    $('sumTotal').textContent = money(t.total);
+    $('sumPay').innerHTML = '<small>¥</small>' + fmt(t.payable);
+    $('footNote').textContent = PAY_NOTE[state.payType] || '';
+
+    let block = '';
+    if (!state.cart.length) block = '先选项目';
+    else if (state.payType === 'BALANCE') {
+      if (!state.member) block = '余额支付需要先选会员';
+      else if (!state.storedCards.length) block = '该会员没有可用的储值卡';
+      else if (t.payable <= 0) block = '应收为 0';
+    }
+    const btn = $('checkoutBtn');
+    btn.disabled = !!block;
+    btn.textContent = block || ('收款 ' + money(t.payable));
+  }
+
+  /* ===================== 结算流程 ===================== */
+  function orderType() {
+    if (state.cart.some((c) => c.itemType === 'CARD')) return 'CARD';
+    if (state.cart.every((c) => c.itemType === 'GOODS')) return 'GOODS';
+    return 'PROJECT';
+  }
+
+  $('checkoutBtn').addEventListener('click', async () => {
+    const btn = $('checkoutBtn');
+    const t = totals();
+    btn.disabled = true;
+    btn.textContent = '处理中…';
+    try {
+      const order = await api('/admin/cashier/orders', {
+        method: 'POST',
+        body: JSON.stringify({
+          storeId: 1,
+          memberId: state.member ? state.member.id : null,
+          orderType: orderType(),
+          cashier: sessionStorage.getItem(NAME_KEY),
+          discountAmount: t.discount,
+          items: state.cart.map((c) => ({
+            itemType: c.itemType,
+            itemId: c.itemId,
+            quantity: c.quantity,
+            price: c.price
+          }))
+        })
+      });
+
+      if (state.payType === 'ALIPAY') {
+        await startQrPayment(order, t.payable);
+      } else if (state.payType === 'BALANCE') {
+        await payWithBalance(order, t.payable);
+      } else {
+        await confirmOffline(order, state.payType, t.payable);
+      }
+    } catch (e) {
+      toast(e.message, true);
+    } finally {
+      refreshCheckout();
+    }
+  });
+
+  async function confirmOffline(order, payType, amount) {
+    const res = await api('/admin/cashier/orders/' + order.id + '/confirm-offline?payType=' +
+      encodeURIComponent(payType) + '&amount=' + amount, { method: 'POST' });
+    if (!res || !res.advanced) {
+      // 幂等：已经付过就不当失败处理
+      toast('该订单已是支付状态，无需重复确认');
+    }
+    showReceipt(res && res.order ? res.order : order, amount, payType);
+  }
+
+  async function payWithBalance(order, amount) {
+    const card = state.storedCards.find((c) => c.id === state.storedCardId) || state.storedCards[0];
+    if (!card) throw new Error('该会员没有可用的储值卡');
+    if (Number(card.balance || 0) < amount) {
+      throw new Error('储值余额不足，当前 ' + money(card.balance) + '，需要 ' + money(amount));
+    }
+    // 先扣余额再推进订单：bizNo 用订单号，万一后一步失败可凭单号人工对账
+    await api('/admin/member-cards/' + card.id + '/consume?amount=' + amount +
+      '&bizNo=' + encodeURIComponent(order.orderNo), { method: 'POST' });
+    try {
+      await confirmOffline(order, 'BALANCE', amount);
+    } catch (e) {
+      toast('余额已扣 ' + money(amount) + '，但订单状态未推进（单号 ' + order.orderNo +
+        '），请到订单页人工处理', true);
+      throw e;
+    }
+  }
+
+  /* ===================== 支付宝扫码 ===================== */
+  let pollTimer = null;
+  let countdownTimer = null;
+
+  function closePayModal() {
+    clearInterval(pollTimer);
+    clearInterval(countdownTimer);
+    pollTimer = null;
+    countdownTimer = null;
+    $('payMask').hidden = true;
+    $('payBody').textContent = '';
+    $('payFoot').textContent = '';
+  }
+
+  $('payClose').addEventListener('click', closePayModal);
+  $('payMask').addEventListener('click', (ev) => {
+    if (ev.target === $('payMask')) closePayModal();
+  });
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape' && !$('payMask').hidden) closePayModal();
+  });
+
+  async function startQrPayment(order, amount) {
+    const view = await api('/admin/cashier/orders/' + order.id + '/pay-qr?payType=ALIPAY&amount=' + amount,
+      { method: 'POST' });
+
+    if (!view) throw new Error('没有拿到支付单，请重试');
+
+    // 已成功的支付单不会再出码，直接按成功处理
+    if (!view.qrCode && !view.payUrl) {
+      showReceipt(order, amount, 'ALIPAY');
+      return;
+    }
+
+    openQrModal(view, order, amount);
+  }
+
+  function openQrModal(view, order, amount) {
+    const body = $('payBody');
+    const foot = $('payFoot');
+    body.textContent = '';
+    foot.textContent = '';
+    // 上一单成功时标题被改成「收款完成」，开新单必须改回来
+    $('payTitle').textContent = '扫码收款';
+
+    const amt = document.createElement('div');
+    amt.className = 'qr-amount';
+    amt.innerHTML = '<small>¥</small>' + fmt(amount);
+
+    const frame = document.createElement('div');
+    frame.className = 'qr-frame';
+    const img = document.createElement('img');
+    img.alt = '支付宝收款二维码';
+    img.src = '/pay/checkout/' + encodeURIComponent(view.payNo) + '/qr.png';
+    img.addEventListener('error', () => {
+      frame.textContent = '';
+      const s = document.createElement('span');
+      s.className = 'qr-skel';
+      s.textContent = '二维码加载失败，可改用下方链接';
+      frame.append(s);
+    });
+    frame.append(img);
+
+    const tip = document.createElement('p');
+    tip.className = 'qr-tip';
+    tip.innerHTML = '请顾客用<b>支付宝</b>扫码付款';
+
+    body.append(amt, frame, tip);
+
+    if (view.payUrl) {
+      const a = document.createElement('a');
+      a.className = 'qr-link';
+      a.href = view.payUrl;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.textContent = '扫不了码？点此在手机上打开收银台';
+      body.append(a);
+    }
+
+    const st = document.createElement('div');
+    st.className = 'qr-state';
+    st.id = 'qrState';
+    const dot = document.createElement('span');
+    dot.className = 'dot';
+    const txt = document.createElement('span');
+    st.append(dot, txt);
+    body.append(st);
+
+    const remain = document.createElement('div');
+    remain.className = 'qr-tip num';
+    remain.style.marginTop = '6px';
+    body.append(remain);
+
+    const retry = document.createElement('button');
+    retry.className = 'btn quiet';
+    retry.style.flex = '1';
+    retry.textContent = '我查一下';
+    retry.addEventListener('click', () => checkOnce(view, order, amount, st, txt, retry));
+
+    const cancel = document.createElement('button');
+    cancel.className = 'btn quiet';
+    cancel.style.flex = '1';
+    cancel.textContent = '关闭';
+    cancel.addEventListener('click', closePayModal);
+    foot.append(retry, cancel);
+
+    $('payMask').hidden = false;
+
+    // 倒计时：超时后停止轮询，提示重新出码
+    let left = view.expireSeconds || 300;
+    const paint = () => {
+      remain.textContent = left > 0 ? '二维码 ' + left + ' 秒后失效' : '二维码已过期，请关闭后重新收款';
+    };
+    paint();
+    countdownTimer = setInterval(() => {
+      left -= 1;
+      paint();
+      if (left <= 0) {
+        clearInterval(countdownTimer);
+        clearInterval(pollTimer);
+        st.className = 'qr-state bad';
+        txt.textContent = '已过期 · 关闭后重新点收款可换新码';
+      }
+    }, 1000);
+
+    // 没有公网回调时靠主动查单，3 秒一次
+    pollTimer = setInterval(() => {
+      if (left > 0) checkOnce(view, order, amount, st, txt, retry, true);
+    }, 3000);
+  }
+
+  let checking = false;
+  async function checkOnce(view, order, amount, st, txt, retryBtn, silent) {
+    if (checking) return;
+    checking = true;
+    if (retryBtn) retryBtn.disabled = true;
+    try {
+      const res = await api('/admin/cashier/payments/' + encodeURIComponent(view.payNo) + '/sync',
+        { method: 'POST' });
+      // 以订单状态为准：支付单成功但订单没推进时，收银员看到的必须还是「未到账」
+      const paid = res && (res.advanced || (res.order && res.order.status === 1));
+      if (paid) {
+        clearInterval(pollTimer);
+        clearInterval(countdownTimer);
+        pollTimer = null;
+        countdownTimer = null;
+        showReceipt(res.order || res.payment || order, amount, 'ALIPAY');
+        return;
+      }
+      if (res && res.payment && res.payment.status === 1) {
+        // 钱到了但订单没落账，属于要人工介入的异常，不能静默
+        st.className = 'qr-state bad';
+        txt.textContent = '已到账但订单未推进，请到后台核对';
+        return;
+      }
+      if (!silent) {
+        st.className = 'qr-state';
+        txt.textContent = '还没查到到账，请确认顾客已完成付款';
+      }
+    } catch (e) {
+      if (!silent) {
+        st.className = 'qr-state bad';
+        txt.textContent = '查单失败：' + e.message;
+      }
+    } finally {
+      checking = false;
+      if (retryBtn) retryBtn.disabled = false;
+    }
+  }
+
+  /* ===================== 收款成功 ===================== */
+  const PAY_LABEL = { ALIPAY: '支付宝', CASH: '现金', CARD: '刷卡', BALANCE: '储值余额' };
+
+  function showReceipt(order, amount, payType) {
+    clearInterval(pollTimer);
+    clearInterval(countdownTimer);
+    pollTimer = null;
+    countdownTimer = null;
+
+    const body = $('payBody');
+    const foot = $('payFoot');
+    body.textContent = '';
+    foot.textContent = '';
+    $('payTitle').textContent = '收款完成';
+
+    const box = document.createElement('div');
+    box.className = 'receipt';
+
+    const tick = document.createElement('div');
+    tick.className = 'tick';
+    tick.textContent = '✓';
+
+    const h = document.createElement('h4');
+    h.textContent = '已收款 ' + money(amount);
+
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    meta.innerHTML =
+      '单号 <b>' + (order.orderNo || '—') + '</b><br>' +
+      '方式 <b>' + (PAY_LABEL[payType] || payType) + '</b>';
+
+    box.append(tick, h, meta);
+    body.append(box);
+
+    const again = document.createElement('button');
+    again.className = 'btn';
+    again.style.flex = '1';
+    again.textContent = '开下一单';
+    again.addEventListener('click', () => {
+      closePayModal();
+      resetSale();
+    });
+    foot.append(again);
+
+    $('payMask').hidden = false;
+    $('payTitle').textContent = '收款完成';
+  }
+
+  function resetSale() {
+    state.cart = [];
+    state.member = null;
+    state.storedCards = [];
+    state.storedCardId = null;
+    $('discount').value = '';
+    $('memberKw').value = '';
+    renderMember();
+    renderCart();
+  }
+
+  /* ===================== 启动 ===================== */
+  if (token()) {
+    enterApp();
+  } else {
+    $('gate').hidden = false;
+    $('username').focus();
+  }
+})();
+</script>
+</body>
+</html>
