@@ -31,6 +31,7 @@
         <java.version>17</java.version>
         <mybatis-plus.version>3.5.7</mybatis-plus.version>
         <jjwt.version>0.12.5</jjwt.version>
+        <alipay.sdk.version>4.40.1107.ALL</alipay.sdk.version>
     </properties>
     <dependencies>
         <dependency>
