@@ -21,6 +21,7 @@
         <module>moxi-order</module>
         <module>moxi-pay</module>
         <module>moxi-marketing</module>
+        <module>moxi-message</module>
         <module>moxi-appointment</module>
         <module>moxi-goods</module>
         <module>moxi-admin-api</module>

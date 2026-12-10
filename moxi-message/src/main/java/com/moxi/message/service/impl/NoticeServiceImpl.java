@@ -1,0 +1,112 @@
+package com.moxi.message.service.impl;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.moxi.common.BusinessException;
+import com.moxi.common.ErrorCode;
+import com.moxi.message.dto.NoticeRequest;
+import com.moxi.message.entity.Notice;
+import com.moxi.message.mapper.NoticeMapper;
+import com.moxi.message.sender.NoticeSender;
+import com.moxi.message.service.NoticeService;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+@Service
+public class NoticeServiceImpl extends ServiceImpl<NoticeMapper, Notice> implements NoticeService {
+
+    private final Map<String, NoticeSender> senders = new HashMap<>();
+
+    public NoticeServiceImpl(List<NoticeSender> senderList) {
+        for (NoticeSender sender : senderList) {
+            senders.put(sender.channel(), sender);
+        }
+    }
+
+    @Override
+    public Notice createIfAbsent(NoticeRequest request) {
+        if (request.getMemberId() == null) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR, "会员不能为空");
+        }
+        if (request.getNoticeType() == null || request.getTitle() == null) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR, "消息类型和标题不能为空");
+        }
+        Notice notice = new Notice();
+        notice.setStoreId(request.getStoreId() == null ? 1L : request.getStoreId());
+        notice.setMemberId(request.getMemberId());
+        notice.setNoticeType(request.getNoticeType());
+        notice.setTitle(request.getTitle());
+        notice.setContent(request.getContent() == null ? "" : request.getContent());
+        notice.setBizNo(request.getBizNo());
+        notice.setChannel(request.getChannel() == null ? "INAPP" : request.getChannel());
+        notice.setSendStatus(0);
+        notice.setPlanTime(request.getPlanTime());
+        try {
+            this.save(notice);
+            return notice;
+        } catch (DuplicateKeyException e) {
+            // 提醒类消息天然幂等：同一预约只提醒一次
+            return null;
+        }
+    }
+
+    @Override
+    public List<Notice> listByMember(Long memberId, int limit) {
+        int size = Math.min(Math.max(limit, 1), 100);
+        return this.list(new LambdaQueryWrapper<Notice>()
+                .eq(Notice::getMemberId, memberId)
+                .in(Notice::getSendStatus, 1, 3)
+                .orderByDesc(Notice::getId)
+                .last("LIMIT " + size));
+    }
+
+    @Override
+    public int countUnread(Long memberId) {
+        return this.getBaseMapper().countUnread(memberId);
+    }
+
+    @Override
+    public boolean markRead(Long id, Long memberId) {
+        return this.getBaseMapper().markRead(id, memberId) > 0;
+    }
+
+    /**
+     * 到期消息逐条推送。每条先抢占状态再发，抢不到说明别的实例已在处理，
+     * 直接跳过，保证多实例下不重复推送。
+     */
+    @Override
+    public int dispatchDue(int batchSize) {
+        int size = Math.min(Math.max(batchSize, 1), 200);
+        List<Notice> due = this.getBaseMapper().selectDue(LocalDateTime.now(), size);
+        int sent = 0;
+        for (Notice notice : due) {
+            NoticeSender sender = senders.get(notice.getChannel());
+            if (sender == null) {
+                // 通道还没接入（微信/短信），保持待发送，等实现上线后自动补发
+                continue;
+            }
+            try {
+                sender.send(notice);
+            } catch (RuntimeException e) {
+                this.getBaseMapper().markFailed(notice.getId(), truncate(e.getMessage()));
+                continue;
+            }
+            if (this.getBaseMapper().markSent(notice.getId(), LocalDateTime.now()) > 0) {
+                sent++;
+            }
+        }
+        return sent;
+    }
+
+    private String truncate(String message) {
+        if (message == null) {
+            return "发送失败";
+        }
+        return message.length() > 255 ? message.substring(0, 255) : message;
+    }
+}
