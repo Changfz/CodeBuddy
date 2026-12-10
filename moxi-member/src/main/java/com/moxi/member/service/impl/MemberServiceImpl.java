@@ -34,6 +34,14 @@ public class MemberServiceImpl extends ServiceImpl<MemberMapper, Member> impleme
     }
 
     @Override
+    public Member findById(Long memberId) {
+        if (memberId == null) {
+            return null;
+        }
+        return this.getById(memberId);
+    }
+
+    @Override
     public boolean bindPhone(Long memberId, String phone) {
         Member exists = this.getOne(new LambdaQueryWrapper<Member>().eq(Member::getPhone, phone));
         if (exists != null && !exists.getId().equals(memberId)) {

@@ -9,6 +9,8 @@ public interface MemberService {
 
     Member create(String openid);
 
+    Member findById(Long memberId);
+
     boolean bindPhone(Long memberId, String phone);
 
     boolean deductBalance(Long memberId, BigDecimal amount);

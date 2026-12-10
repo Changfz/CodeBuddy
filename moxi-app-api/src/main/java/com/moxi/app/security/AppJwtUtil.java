@@ -1,5 +1,7 @@
 package com.moxi.app.security;
 
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
@@ -28,5 +30,25 @@ public class AppJwtUtil {
                 .expiration(new Date(now + expirationMs))
                 .signWith(key)
                 .compact();
+    }
+
+    /**
+     * 解析 token 取出会员 id。
+     * 签名不对、过期、格式错都返回 null，由调用方决定放行还是拒绝。
+     */
+    public Long parseMemberId(String token) {
+        if (token == null || token.isBlank()) {
+            return null;
+        }
+        try {
+            Claims claims = Jwts.parser()
+                    .verifyWith(key)
+                    .build()
+                    .parseSignedClaims(token)
+                    .getPayload();
+            return Long.valueOf(claims.getSubject());
+        } catch (JwtException | NumberFormatException e) {
+            return null;
+        }
     }
 }
