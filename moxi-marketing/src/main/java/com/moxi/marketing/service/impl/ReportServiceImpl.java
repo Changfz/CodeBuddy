@@ -115,7 +115,9 @@ public class ReportServiceImpl implements ReportService {
         if (end.isBefore(start)) {
             throw new BusinessException(ErrorCode.PARAM_ERROR, "结束日期不能早于开始日期");
         }
-        if (ChronoUnit.DAYS.between(start, end) > 366) {
+        // 用天数差判断会把边界放宽一天：between 比「含首尾的天数」少 1，
+        // 于是 2025-12-09 ~ 2026-12-10（含 367 天）能过校验，与提示文案不符。
+        if (ChronoUnit.DAYS.between(start, end) >= 366) {
             throw new BusinessException(ErrorCode.PARAM_ERROR, "统计区间不能超过 366 天");
         }
     }

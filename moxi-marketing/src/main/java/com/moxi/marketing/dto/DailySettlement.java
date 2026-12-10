@@ -17,6 +17,8 @@ public class DailySettlement {
     private BigDecimal wechatAmount;
     private BigDecimal alipayAmount;
     private BigDecimal balanceAmount;
+    /** 顾客扫门店静态收款码、收银员人工确认的金额。 */
+    private BigDecimal qrCodeAmount;
     private BigDecimal cardAmount;
     private Integer memberCardOpenCount;
     private BigDecimal memberCardOpenAmount;

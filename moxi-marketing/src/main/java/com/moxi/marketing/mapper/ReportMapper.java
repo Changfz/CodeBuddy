@@ -30,6 +30,7 @@ public interface ReportMapper {
             + "COALESCE(SUM(CASE WHEN pay_type = 'WECHAT' THEN paid_amount ELSE 0 END), 0) AS wechatAmount, "
             + "COALESCE(SUM(CASE WHEN pay_type = 'ALIPAY' THEN paid_amount ELSE 0 END), 0) AS alipayAmount, "
             + "COALESCE(SUM(CASE WHEN pay_type = 'BALANCE' THEN paid_amount ELSE 0 END), 0) AS balanceAmount, "
+            + "COALESCE(SUM(CASE WHEN pay_type = 'QRCODE' THEN paid_amount ELSE 0 END), 0) AS qrCodeAmount, "
             + "COALESCE(SUM(CASE WHEN pay_type = 'CARD' THEN paid_amount ELSE 0 END), 0) AS cardAmount "
             + "FROM ord_order "
             + "WHERE store_id = #{storeId} AND deleted = 0 AND status IN (1, 2, 3) "
