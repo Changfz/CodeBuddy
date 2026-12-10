@@ -12,6 +12,7 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
 import java.util.Collections;
+import java.util.List;
 
 @Service
 public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser>
@@ -31,5 +32,25 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser>
                 .authorities(Collections.singletonList(
                         new SimpleGrantedAuthority("ROLE_" + user.getRoleCode())))
                 .build();
+    }
+
+    @Override
+    public List<SysUser> listTherapists(Long storeId) {
+        return this.list(new LambdaQueryWrapper<SysUser>()
+                .eq(SysUser::getRoleCode, "THERAPIST")
+                .eq(SysUser::getStatus, 1)
+                .eq(SysUser::getDeleted, 0)
+                .eq(storeId != null, SysUser::getStoreId, storeId)
+                .orderByAsc(SysUser::getId));
+    }
+
+    @Override
+    public SysUser findById(Long id) {
+        if (id == null) {
+            return null;
+        }
+        return this.getOne(new LambdaQueryWrapper<SysUser>()
+                .eq(SysUser::getId, id)
+                .eq(SysUser::getDeleted, 0));
     }
 }

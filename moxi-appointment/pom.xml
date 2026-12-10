@@ -39,5 +39,11 @@
             <artifactId>moxi-marketing</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <!-- 排班要按技师（sys_user.role_code=THERAPIST）出可预约时段 -->
+        <dependency>
+            <groupId>com.moxi</groupId>
+            <artifactId>moxi-system</artifactId>
+            <version>${project.version}</version>
+        </dependency>
     </dependencies>
 </project>

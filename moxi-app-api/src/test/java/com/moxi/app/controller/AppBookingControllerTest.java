@@ -4,8 +4,10 @@ import com.moxi.appointment.dto.CreateAppointmentRequest;
 import com.moxi.appointment.entity.Appointment;
 import com.moxi.appointment.service.AppointmentService;
 import com.moxi.appointment.service.CheckoutService;
+import com.moxi.appointment.service.ScheduleService;
 import com.moxi.common.BusinessException;
 import com.moxi.goods.service.ProjectService;
+import com.moxi.system.service.SysUserService;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
@@ -21,8 +23,10 @@ class AppBookingControllerTest {
     private final AppointmentService appointmentService = mock(AppointmentService.class);
     private final CheckoutService checkoutService = mock(CheckoutService.class);
     private final ProjectService projectService = mock(ProjectService.class);
-    private final AppBookingController controller =
-            new AppBookingController(appointmentService, checkoutService, projectService);
+    private final ScheduleService scheduleService = mock(ScheduleService.class);
+    private final SysUserService sysUserService = mock(SysUserService.class);
+    private final AppBookingController controller = new AppBookingController(
+            appointmentService, checkoutService, projectService, scheduleService, sysUserService);
 
     private CreateAppointmentRequest validRequest() {
         CreateAppointmentRequest r = new CreateAppointmentRequest();

@@ -193,7 +193,7 @@ UPDATE acc_member_card SET remaining_times = remaining_times - #{times},
   （基数本就按实收计提）。
 - 已结算的提成不可作废；结算单可撤销，撤销后记录回到未结算。
 
-## 数据表（二期新增 4 张，共 29 张）
+## 数据表（二期新增 4 张，三期前共 29 张）
 
 | 表 | 说明 |
 |----|------|
@@ -297,14 +297,108 @@ UPDATE acc_member_card SET remaining_times = remaining_times - #{times},
 
 ## 测试
 
-`mvn test` — **244 个用例全绿**。二期新增：提成 17（比例/固定/无规则/幂等/
-结算/区间校验/并发回滚）、小程序 20（越权、参数校验、伪造字段、limit 夹取）、
-消息 12（幂等、抢占、失败记录、未接入通道）、报表 7（缺省区间、倒置、门店透传）、
-核销 12（含扣次无卡、负次数、卡不存在）、订单 15（含开卡张数、重复回调不开卡）。
+`mvn test` — **138 个用例全绿**（`@Test` 注解数与 surefire 报告一致）。
 
-## 下一步（三期）
+按模块：appointment 37、app-api 20、marketing 17、order 15、account 13、
+message 12、pay 9、admin-api 8、goods 5、member 2。
+
+二期新增：提成 17（比例/固定/无规则/幂等/结算/区间校验/并发回滚）、
+小程序 20（越权、参数校验、伪造字段、limit 夹取）、消息 12（幂等、抢占、
+失败记录、未接入通道）、报表 7（缺省区间、倒置、门店透传）、核销 12
+（含扣次无卡、负次数、卡不存在）、订单 15（含开卡张数、重复回调不开卡）。
+
+三期排班新增 16 个（见下）。
+
+## 三期：技师排班
+
+### 数据表（共 30 张）
+
+`app_schedule` —— 一行一个班次，**某天没有记录即视为休息**。
+
+| 字段 | 说明 |
+|---|---|
+| `therapist_id` | 技师 `sys_user.id`（`role_code = 'THERAPIST'`） |
+| `therapist_name` | 冗余存名字，**只从 `sys_user.real_name` 取**，不接受前端传 |
+| `schedule_date` / `start_time` / `end_time` | 班次日期与起止 |
+| `uk_schedule_shift` | `(therapist_id, schedule_date, start_time)` 唯一 |
+| `idx_schedule_date` | `(store_id, schedule_date)` |
+
+迁移脚本 `db/migration_v3_schedule.sql`（幂等，`CREATE TABLE IF NOT EXISTS`）。
+
+### 接口清单
+
+后台 `/admin/schedules`（均需 JWT）：
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/therapists` | 可排班技师列表（在岗 THERAPIST） |
+| GET | `?storeId&date` | 某天全部班次 |
+| GET | `/therapists/{id}?start&end` | 某技师区间班次（周视图） |
+| POST | `/` | 建班次 |
+| POST | `/batch` | 批量排班，返回 `{created, schedules}` |
+| PUT | `/{id}` | 改班次 |
+| DELETE | `/{id}` | 删班次 |
+| GET | `/slots?storeId&date&therapistId&projectId` | 可预约时段 |
+
+小程序 `/app/catalog`（公开，免登录）：
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/slots?storeId&date&projectId` | 可预约时段 |
+| GET | `/therapists?storeId&date` | 当天有班的技师 |
+
+### 可预约时段算法
+
+1. 按班次切 15 分钟粒度（`SLOT_MINUTES`）的候选开始时间；
+2. 只保留 `start + 项目时长 <= 班次结束` 的格子——跨下班的格子直接丢；
+3. 与 `status IN (0,1,2)` 的预约做区间重叠判断，冲突的置 `available=false`、`reason="已被预约"`；
+4. 不传 `therapistId` 时合并当天全部技师，按开始时间、技师 id 排序。
+
+项目时长取 `prd_project.duration_min`，为空按 60 分钟（`DEFAULT_DURATION`）。
+
+### 排班与预约的联动
+
+`AppointmentServiceImpl.create` 在技师冲突校验**之前**先校验在班：
+`inShift()` 查当天是否存在 `start_time <= 预约开始` 且 `end_time >= 预约结束` 的班次，
+不在班直接抛「该技师此时段不在班」。所以休息日、下班后的预约都会被拦住。
+
+`ScheduleServiceImpl.delete` 先查该班次上的未完成预约（`countConflict`），
+有则拒绝：「该班次还有 N 个未完成预约，请先改约或取消」。
+
+### 本轮修掉的缺陷
+
+| 缺陷 | 现象 | 修法 |
+|---|---|---|
+| 改班次自冲突 | `PUT /admin/schedules/{id}` 永远报「该技师此时段已有班次」，班次根本改不了 | `ScheduleMapper.countOverlap` 增加 `excludeId` 参数（SQL 加 `AND id <> #{excludeId}`），`create` 传 `-1`、`update` 传自身 id |
+| 小程序端缺 mapper 扫描 | app-api 启动失败：`No qualifying bean of type 'SysUserMapper'` | `AppApplication` 的 `@MapperScan` 补 `com.moxi.system.mapper`，pom 显式声明 `moxi-system` 依赖 |
+
+### 三期实测记录（2026-12-10，本机 3306 + 8081/8082）
+
+```
+建班次：王技师 12-11 09:00-18:00 → 200，名字自动取「王技师」
+重叠班次 10:00-12:00 → 400 该技师此时段已有班次
+非技师排班（admin id=1）→ 400 该员工不是技师，不能排班
+下班早于上班 → 400 下班时间必须晚于上班时间
+可预约时段（艾灸 60 分钟，09:00-18:00）→ 33 格，09:00 ~ 17:00-18:00
+预约 10:00 → 200 AP2026...，时段里 10:00 变 available=false / 已被预约
+班次有未完成预约时删除 → 400 该班次还有 1 个未完成预约，请先改约或取消
+休息日预约（12-20 无班次）→ 400 该技师此时段不在班
+下班后预约（19:00）→ 400 该技师此时段不在班
+批量排班 12-14~12-20 周一至周五 → 写入 5 条；重复执行 → 写入 0 条
+改班次 10:00-20:00（修复后）→ 200，时段首格 10:00 末格 19:00 共 37 格
+改班次仍拦真冲突（同技师 12:00-13:00）→ 400 该技师此时段已有班次
+多技师同日合并 → 李技师 37 格 + 王技师 13 格 = 50 格
+短项目（拔罐 30 分钟）→ 39 格，末格 19:30
+小程序公开时段接口（免登录）→ 200
+小程序当天有班技师 → [{name: 李技师, id: 2}]；无班日 → []
+小程序会员登录 → 下单 11:00 → 200 AP2026...；11:00 变已被预约
+小程序休息日下单 → 400 该技师此时段不在班
+小程序重复时段下单 → 400 该技师此时段已有预约
+```
+
+## 下一步（三期剩余）
 
 - 微信支付/支付宝真实对接（当前 `moxi-pay` 为桩实现）
 - 微信订阅消息：实现 `NoticeSender` 的 WECHAT 通道即可接入
 - 小程序前端（当前仅有后端接口）
-- 技师排班与预约时段可视化管理
+- 排班的可视化日历（后端接口已就绪）

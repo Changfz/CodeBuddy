@@ -41,6 +41,12 @@
             <artifactId>moxi-marketing</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <!-- 排班/可预约时段要查技师（sys_user），显式声明避免靠传递依赖 -->
+        <dependency>
+            <groupId>com.moxi</groupId>
+            <artifactId>moxi-system</artifactId>
+            <version>${project.version}</version>
+        </dependency>
         <dependency>
             <groupId>com.moxi</groupId>
             <artifactId>moxi-message</artifactId>

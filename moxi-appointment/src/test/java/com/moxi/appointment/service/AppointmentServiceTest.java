@@ -2,8 +2,10 @@ package com.moxi.appointment.service;
 
 import com.moxi.appointment.dto.CreateAppointmentRequest;
 import com.moxi.appointment.entity.Appointment;
+import com.moxi.appointment.entity.Schedule;
 import com.moxi.appointment.enums.AppointmentStatus;
 import com.moxi.appointment.mapper.AppointmentMapper;
+import com.moxi.appointment.mapper.ScheduleMapper;
 import com.moxi.appointment.service.impl.AppointmentServiceImpl;
 import com.moxi.common.BusinessException;
 import com.moxi.goods.entity.Project;
@@ -28,13 +30,17 @@ class AppointmentServiceTest {
     private ProjectService projectService;
     @Mock
     private AppointmentMapper appointmentMapper;
+    @Mock
+    private ScheduleMapper scheduleMapper;
 
     private AppointmentServiceImpl service;
 
     @BeforeEach
     void setUp() {
-        service = spy(new AppointmentServiceImpl(projectService));
+        service = spy(new AppointmentServiceImpl(projectService, scheduleMapper));
         lenient().doReturn(appointmentMapper).when(service).getBaseMapper();
+        // 技师当天在班：inShift 走 selectCount
+        lenient().doReturn(1L).when(scheduleMapper).selectCount(any());
         lenient().doReturn(true).when(service).save(any(Appointment.class));
     }
 
@@ -44,6 +50,16 @@ class AppointmentServiceTest {
         p.setName("艾灸调理");
         p.setDurationMin(duration);
         return p;
+    }
+
+    /** 默认技师当天 09:00-18:00 在班，覆盖测试里的 10:00 预约。 */
+    private Schedule shift() {
+        Schedule s = new Schedule();
+        s.setTherapistId(3L);
+        s.setScheduleDate(LocalDate.of(2026, 12, 11));
+        s.setStartTime(LocalTime.of(9, 0));
+        s.setEndTime(LocalTime.of(18, 0));
+        return s;
     }
 
     private CreateAppointmentRequest request() {

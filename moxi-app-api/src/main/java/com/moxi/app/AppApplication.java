@@ -7,7 +7,8 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 
 @EnableScheduling
 @SpringBootApplication(scanBasePackages = "com.moxi")
-@MapperScan({"com.moxi.member.mapper", "com.moxi.account.mapper", "com.moxi.goods.mapper",
+@MapperScan({"com.moxi.system.mapper", "com.moxi.member.mapper",
+        "com.moxi.account.mapper", "com.moxi.goods.mapper",
         "com.moxi.order.mapper", "com.moxi.appointment.mapper",
         "com.moxi.marketing.mapper",
         "com.moxi.message.mapper"})

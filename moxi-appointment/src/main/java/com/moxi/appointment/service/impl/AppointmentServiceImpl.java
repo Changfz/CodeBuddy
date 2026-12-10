@@ -4,8 +4,10 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.moxi.appointment.dto.CreateAppointmentRequest;
 import com.moxi.appointment.entity.Appointment;
+import com.moxi.appointment.entity.Schedule;
 import com.moxi.appointment.enums.AppointmentStatus;
 import com.moxi.appointment.mapper.AppointmentMapper;
+import com.moxi.appointment.mapper.ScheduleMapper;
 import com.moxi.appointment.service.AppointmentService;
 import com.moxi.common.BusinessException;
 import com.moxi.common.ErrorCode;
@@ -27,9 +29,11 @@ public class AppointmentServiceImpl extends ServiceImpl<AppointmentMapper, Appoi
     private static final DateTimeFormatter NO_FMT = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
 
     private final ProjectService projectService;
+    private final ScheduleMapper scheduleMapper;
 
-    public AppointmentServiceImpl(ProjectService projectService) {
+    public AppointmentServiceImpl(ProjectService projectService, ScheduleMapper scheduleMapper) {
         this.projectService = projectService;
+        this.scheduleMapper = scheduleMapper;
     }
 
     @Override
@@ -56,11 +60,18 @@ public class AppointmentServiceImpl extends ServiceImpl<AppointmentMapper, Appoi
             throw new BusinessException(ErrorCode.PARAM_ERROR, "结束时间必须晚于开始时间");
         }
 
-        // 技师冲突校验：同一时段只能接一单
-        if (request.getTherapistId() != null
-                && getBaseMapper().countConflict(request.getTherapistId(),
-                request.getAppointDate(), request.getStartTime(), end) > 0) {
-            throw new BusinessException(ErrorCode.PARAM_ERROR, "该技师此时段已有预约");
+        if (request.getTherapistId() != null) {
+            // 先看有没有班：技师那天休息或不在班，就不该接单，
+            // 否则排班表上会出现「休息日还有客人」
+            if (!inShift(request.getTherapistId(), request.getAppointDate(),
+                    request.getStartTime(), end)) {
+                throw new BusinessException(ErrorCode.PARAM_ERROR, "该技师此时段不在班");
+            }
+            // 再看班次内是否已被占：同一时段只能接一单
+            if (getBaseMapper().countConflict(request.getTherapistId(),
+                    request.getAppointDate(), request.getStartTime(), end) > 0) {
+                throw new BusinessException(ErrorCode.PARAM_ERROR, "该技师此时段已有预约");
+            }
         }
 
         Appointment app = new Appointment();
@@ -145,6 +156,15 @@ public class AppointmentServiceImpl extends ServiceImpl<AppointmentMapper, Appoi
                     "预约状态已变更，当前状态 " + app.getStatus());
         }
         return findById(id);
+    }
+
+    /** 请求时段是否完整落在某个班次内。没排班即视为休息。 */
+    private boolean inShift(Long therapistId, LocalDate date, LocalTime start, LocalTime end) {
+        return scheduleMapper.selectCount(new LambdaQueryWrapper<Schedule>()
+                .eq(Schedule::getTherapistId, therapistId)
+                .eq(Schedule::getScheduleDate, date)
+                .le(Schedule::getStartTime, start)
+                .ge(Schedule::getEndTime, end)) > 0;
     }
 
     private String generateNo() {
