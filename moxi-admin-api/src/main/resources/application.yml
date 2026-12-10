@@ -1,0 +1,14 @@
+server:
+  port: 8081
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:mysql://127.0.0.1:3306/moxi_billing?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai}
+    username: ${DB_USER:root}
+    password: ${DB_PASSWORD:Root@2026Dev!}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+jwt:
+  secret: ${JWT_SECRET:moxi-billing-local-development-secret-key-please-change-in-production}
+  expiration-ms: 7200000
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
