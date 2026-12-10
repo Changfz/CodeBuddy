@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>会员 · 艾灸养生</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+
+<div class="gate" id="gate">
+  <form class="gate-card" id="loginForm">
+    <div class="gate-brand">
+      <span class="seal" aria-hidden="true">艾</span>
+      <div><b>艾灸养生</b><span class="sub">会 员 档 案</span></div>
+    </div>
+    <div class="gate-field">
+      <label for="username">账号</label>
+      <input id="username" name="username" type="text" autocomplete="username" required>
+    </div>
+    <div class="gate-field">
+      <label for="password">密码</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+    </div>
+    <p class="gate-err" id="loginErr" role="alert"></p>
+    <button class="btn" type="submit" id="loginBtn" style="width:100%;height:46px">登录</button>
+  </form>
+</div>
+
+<div class="app" id="app" hidden>
+  <header class="topbar">
+    <span class="seal" aria-hidden="true">艾</span>
+    <h1>会员</h1>
+    <span class="sep" aria-hidden="true"></span>
+    <span class="sub">艾灸养生店</span>
+    <nav class="topnav" aria-label="主导航">
+      <a href="/cashier.html">收银台</a>
+      <a href="/appointments.html">预约</a>
+      <a href="/schedule.html">排班</a>
+      <a href="/members.html" aria-current="page">会员</a>
+      <a href="/catalog.html">项目</a>
+      <a href="/inventory.html">库存</a>
+      <a href="/report.html">报表</a>
+      <a href="/commission.html">提成</a>
+    </nav>
+    <div class="right">
+      <span class="who">当前 <b id="whoName">—</b></span>
+      <button class="btn quiet" id="logoutBtn">退出</button>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div class="search">
+      <span class="ico" aria-hidden="true">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <circle cx="11" cy="11" r="7"></circle><path d="m20 20-4.2-4.2"></path>
+        </svg>
+      </span>
+      <input id="kw" type="search" placeholder="手机号后几位或会员 ID" autocomplete="off">
+    </div>
+    <span class="range-label" id="countLabel">—</span>
+    <div class="spacer"></div>
+    <button class="btn quiet" id="reloadBtn">刷新</button>
+  </div>
+
+  <div class="board">
+    <div class="wrap">
+      <section class="kpis" id="kpis" aria-label="会员概览"></section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>会员名单</h2>
+          <span class="note" id="listNote"></span>
+        </div>
+        <div class="panel-body">
+          <div class="tbl-wrap" id="memberList">
+            <div class="skeleton">正在读取…</div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div class="drawer-mask" id="drawerMask"></div>
+<aside class="drawer" id="drawer" aria-label="会员详情">
+  <div class="drawer-head">
+    <h3 id="drawerTitle">会员详情</h3>
+    <button class="close" id="drawerClose" aria-label="关闭">×</button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+</aside>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="/app.js"></script>
+<script>
+'use strict';
+
+/* ===================== 状态 ===================== */
+const state = {
+  members: [],
+  keyword: '',
+  selectedId: null,
+  loading: false
+};
+
+/* 会员号后 6 位就够认人；本身不足 6 位的不加省略号，否则会显示成 #…1 */
+function shortId(id) {
+  const s = String(id == null ? '' : id);
+  return s.length > 6 ? '…' + s.slice(-6) : s;
+}
+
+const CARD_STATUS = { 1: ['生效', 'ok'], 2: ['已用完', ''], 3: ['已过期', 'warn'], 4: ['已退款', 'bad'] };
+const BIZ_TYPE = {
+  CARD_CONSUME: '扣次',
+  DEPOSIT: '充值',
+  CONSUME_BALANCE: '余额消费',
+  REFUND: '退款',
+  ADJUST: '人工调整'
+};
+
+/* ===================== 取数 ===================== */
+async function loadMembers() {
+  if (state.loading) return;
+  state.loading = true;
+  $('reloadBtn').disabled = true;
+
+  try {
+    const qs = state.keyword ? '?keyword=' + encodeURIComponent(state.keyword) : '';
+    const rows = await api('/admin/members' + qs) || [];
+    state.members = rows;
+    renderKpis();
+    renderList();
+    $('countLabel').innerHTML = '共 <b>' + rows.length + '</b> 位';
+    $('listNote').textContent = rows.length ? '点任一行查看持卡与流水' : '';
+  } catch (e) {
+    toast(e.message, true);
+    $('memberList').innerHTML = '<div class="empty"><span class="mark">·</span>' + esc(e.message) + '</div>';
+  } finally {
+    state.loading = false;
+    $('reloadBtn').disabled = false;
+  }
+}
+
+/* 详情：档案 + 持卡 + 流水三路并行，少一次往返就少一次等待 */
+async function loadDetail(memberId) {
+  state.selectedId = memberId;
+  openDrawer('会员详情', '<div class="skeleton">正在读取…</div>');
+  try {
+    const [archive, cards, txs] = await Promise.all([
+      api('/admin/member-archive/' + memberId),
+      api('/admin/member-archive/' + memberId + '/cards'),
+      api('/admin/member-archive/' + memberId + '/transactions?limit=50')
+    ]);
+    renderDetail(archive, cards || [], txs || []);
+  } catch (e) {
+    $('drawerBody').innerHTML = '<div class="empty"><span class="mark">·</span>' + esc(e.message) + '</div>';
+  }
+}
+
+/* ===================== 渲染 ===================== */
+function renderKpis() {
+  const rows = state.members;
+  let balance = 0;
+  let points = 0;
+  for (const m of rows) {
+    balance += num(m.balance);
+    points += num(m.points);
+  }
+  const cards = [
+    { lbl: '会员总数', val: String(rows.length), sub: state.keyword ? '匹配「' + state.keyword + '」' : '最近建档', lead: true },
+    { lbl: '账户余额合计', val: '¥' + plainMoney(balance), sub: '会员卡外余额' },
+    { lbl: '积分合计', val: String(points), sub: '可用于兑换' }
+  ];
+  $('kpis').innerHTML = cards.map(c => `
+    <div class="kpi${c.lead ? ' lead' : ''}">
+      <div class="lbl">${esc(c.lbl)}</div>
+      <div class="val">${esc(c.val)}</div>
+      <div class="sub">${esc(c.sub)}</div>
+    </div>`).join('');
+}
+
+function renderList() {
+  const rows = state.members;
+  if (!rows.length) {
+    $('memberList').innerHTML = state.keyword
+      ? '<div class="empty"><span class="mark">·</span>没有匹配「' + esc(state.keyword) + '」的会员<br>试试手机号后四位</div>'
+      : '<div class="empty"><span class="mark">·</span>还没有会员建档<br>顾客首次扫码进小程序时会自动建</div>';
+    return;
+  }
+
+  $('memberList').innerHTML = `
+    <table class="tbl">
+      <thead><tr>
+        <th>手机号</th><th>会员号</th><th class="r">积分</th><th class="r">余额</th><th></th>
+      </tr></thead>
+      <tbody>
+        ${rows.map(m => `
+          <tr class="clickable" data-id="${esc(m.id)}">
+            <td class="${m.phone ? 'nm' : ''}">${m.phone ? esc(m.phone) : '<span class="muted-text">未绑手机</span>'}</td>
+            <td class="muted-text" title="${esc(m.id)}">#${esc(shortId(m.id))}</td>
+            <td class="r">${esc(num(m.points))}</td>
+            <td class="r">${esc(money(m.balance))}</td>
+            <td class="r"><button class="btn quiet sm" data-open="${esc(m.id)}">详情</button></td>
+          </tr>`).join('')}
+      </tbody>
+    </table>`;
+
+  $('memberList').querySelectorAll('tr[data-id]').forEach(tr => {
+    tr.addEventListener('click', () => loadDetail(tr.dataset.id));
+  });
+}
+
+function renderDetail(a, cards, txs) {
+  $('drawerTitle').textContent = a.phone ? '会员 ' + a.phone : '会员 #' + a.id;
+
+  const cardRows = cards.length ? cards.map(c => {
+    const [label, cls] = CARD_STATUS[c.status] || ['未知', ''];
+    const isTimes = c.cardType === 'TIMES' || c.cardType === 'PACKAGE';
+    return `
+      <tr>
+        <td class="nm">${esc(c.cardName)}
+          <span class="dim">${esc(c.cardType === 'STORED' ? '储值卡' : c.cardType === 'PACKAGE' ? '套餐' : '次卡')}</span></td>
+        <td class="r">${isTimes
+          ? esc(num(c.remainingTimes) + ' / ' + num(c.totalTimes)) + ' 次'
+          : esc(money(c.balance))}</td>
+        <td class="r"><span class="tag ${cls}">${esc(label)}</span></td>
+        <td class="r muted-text">${c.expireTime ? esc(dateOnly(c.expireTime)) : '永久'}</td>
+      </tr>`;
+  }).join('') : '<tr><td colspan="4" class="muted-text">暂无持卡</td></tr>';
+
+  const txRows = txs.length ? txs.map(t => {
+    const times = num(t.changeTimes);
+    const amount = num(t.changeAmount);
+    let delta = '—';
+    if (times !== 0) delta = (times > 0 ? '+' : '') + times + ' 次';
+    else if (amount !== 0) delta = (amount > 0 ? '+' : '') + plainMoney(amount);
+    const cls = (times > 0 || amount > 0) ? 'ok-text' : (times < 0 || amount < 0) ? 'bad-text' : 'muted-text';
+    return `
+      <tr>
+        <td><span class="tag">${esc(BIZ_TYPE[t.bizType] || t.bizType)}</span>
+          ${t.cardName ? '<span class="dim">' + esc(t.cardName) + '</span>' : ''}</td>
+        <td class="r ${cls}">${esc(delta)}</td>
+        <td class="r muted-text">${esc(t.operator || '—')}</td>
+      </tr>`;
+  }).join('') : '<tr><td colspan="3" class="muted-text">暂无流水</td></tr>';
+
+  $('drawerBody').innerHTML = `
+    <dl class="kv">
+      <dt>会员 ID</dt><dd>${esc(a.id)}</dd>
+      <dt>手机号</dt><dd>${a.phone ? esc(a.phone) : '—'}</dd>
+      <dt>等级</dt><dd>${esc(a.levelName)}</dd>
+      <dt>积分</dt><dd>${esc(num(a.points))}</dd>
+      <dt>账户余额</dt><dd>${esc(money(a.balance))}</dd>
+      <dt>持卡</dt><dd>${esc(num(a.activeCards) + ' 张生效 / 共 ' + num(a.cardCount) + ' 张')}</dd>
+      <dt>剩余次数</dt><dd>${esc(num(a.remainTimes))} 次</dd>
+      <dt>卡内余额</dt><dd>${esc(money(a.cardBalance))}</dd>
+    </dl>
+
+    <div>
+      <div class="panel-head" style="padding:0 0 8px">
+        <h2>持卡</h2><span class="note">${cards.length} 张</span>
+      </div>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>卡项</th><th class="r">余额 / 次数</th><th class="r">状态</th><th class="r">到期</th></tr></thead>
+          <tbody>${cardRows}</tbody>
+        </table>
+      </div>
+    </div>
+
+    <div>
+      <div class="panel-head" style="padding:0 0 8px">
+        <h2>最近流水</h2><span class="note">${txs.length} 条</span>
+      </div>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>类型</th><th class="r">变动</th><th class="r">操作人</th></tr></thead>
+          <tbody>${txRows}</tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+/* ===================== 事件 ===================== */
+$('kw').addEventListener('input', debounce((e) => {
+  state.keyword = e.target.value.trim();
+  loadMembers();
+}, 260));
+
+$('reloadBtn').addEventListener('click', loadMembers);
+
+bootPage(loadMembers);
+</script>
+</body>
+</html>

@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 /** 库存流水：每一次库存变动都要留痕，保证可追溯。 */
 @Data
@@ -20,4 +21,6 @@ public class InvTransaction {
     private String bizNo;
     private String remark;
     private String operator;
+    /** 由数据库 DEFAULT CURRENT_TIMESTAMP 填充，实体侧只读。 */
+    private LocalDateTime createTime;
 }

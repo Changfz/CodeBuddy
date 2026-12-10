@@ -46,6 +46,9 @@ public class SecurityConfig {
                         // 所以放行 HTML 不构成越权；页面内的登录框自己换 token。
                         // 用通配而不是逐个列举，新增页面才不会莫名其妙 403。
                         .requestMatchers(HttpMethod.GET, "/*.html").permitAll()
+                        // 公共样式与脚本：同样不含数据，但页面靠它们渲染，
+                        // 漏放行的话页面会整片裸奔而不是报错
+                        .requestMatchers(HttpMethod.GET, "/app.css", "/app.js").permitAll()
                         // 图标、清单这类静态小文件同样不含数据；放行免得每个页面
                         // 都往日志里刷一条 403
                         .requestMatchers(HttpMethod.GET,

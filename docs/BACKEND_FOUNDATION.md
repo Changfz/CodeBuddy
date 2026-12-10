@@ -303,9 +303,9 @@ UPDATE acc_member_card SET remaining_times = remaining_times - #{times},
 
 ## 测试
 
-`mvn test` — **212 个用例全绿**（`@Test` 注解数与 surefire 报告一致）。
+`mvn test` — **263 个用例全绿**（`@Test` 注解数与 surefire 报告一致）。
 
-按模块：appointment 40、admin-api 39、pay 39、marketing 23、app-api 20、
+按模块：admin-api 90、appointment 40、pay 39、marketing 23、app-api 20、
 order 15、account 13、message 12、goods 5、common 4、member 2。
 
 二期新增：提成 17（比例/固定/无规则/幂等/结算/区间校验/并发回滚）、
@@ -699,10 +699,113 @@ export MOXI_CHECKOUT_BASE_URL=http://10.83.64.20:8081   # 换成自己 Mac 的�
 **明细里 FIXED 类型只显示「固定」**：记录里只存了 `rate`，没有单价字段，
 拿 `fixedAmount` 硬凑会显示成 `¥0.00/件`，不如老实写「固定」。
 
+### 会员档案页面（已接通）
+
+`moxi-admin-api/src/main/resources/static/members.html`。三个指标卡（会员总数 / 账户余额合计 /
+积分合计）、搜索框（手机号或会员 ID，260ms 防抖）、会员名单表，点行从右侧抽屉展开
+档案 + 持卡 + 最近流水，三路 `Promise.all` 并行。
+
+列表主列是**手机号**，会员号只显示后 6 位（`#…28214657`），完整值挂在 `title` 上。
+19 位雪花 ID 铺满一列会把表格撑散，而收银员认人靠的是手机号。
+
+**「未绑手机」是常态而不是异常**：`openid` 直接注册的会员没有手机号，页面照常列出，
+不隐藏——恰恰是这些档案需要被补全。
+
+### 项目与卡项页面（已接通）
+
+`moxi-admin-api/src/main/resources/static/catalog.html`。双 tab：
+
+| tab | 内容 |
+|---|---|
+| 服务项目 | 项目 / 分类 / 单价 / 时长 / 耗材数 / 是否计提成积分 / 状态 |
+| 卡项 | 卡项 / 类型 / 售价 / 面值或次数 / 有效期 / 可用项目数 / 状态 |
+
+项目行点开抽屉可改单价与时长、维护耗材清单、上下架。耗材清单**整单提交**：
+
+```
+POST /admin/catalog-admin/projects/{id}/materials
+[{"skuId":3,"quantity":2}]
+```
+
+而不是 `POST .../materials` 加一条、`DELETE .../materials/{skuId}` 删一条。理由是耗材清单是
+「一次服务消耗什么」的完整描述，逐条增删会让调用方和数据库各持一半状态，对不上账时
+无从判断谁对。前端也照此实现：本地 `draft` 数组就是全量，改一次提交一次。
+
+### 库存页面（已接通）
+
+`moxi-admin-api/src/main/resources/static/inventory.html`。双 tab：
+
+- **库存总览**：三个指标卡（库存金额按成本价 / 商品种类 / 低于预警线数）+ 商品表
+  （现有 / 锁定 / 可用 / 预警线 / 成本金额 / 状态）。低于预警线的行左侧一条朱红色条，
+  并排到最前面。
+- **出入库流水**：采购入库 / 销售出库 / 核销消耗 / 盘点 / 退货入库五类分段筛选，
+  正数绿、负数红。
+
+盘点在抽屉里做：填「盘点后数量」+ 备注，提交后按差额生成一条 `STOCKTAKE` 流水。
+
+**盘点为什么填目标值而不是增减量**：仓管数完货只知道「现在有多少」，
+让他自己算差额是多余的出错机会。后端 `adjust` 拿目标值减账面值，正数走 `increase`、
+负数走 `deduct`，库存不够扣时抛「库存不足」——这种情况说明账面数据已经错了，
+需要人工核对而不是硬改。
+
+**总览以 sku 表为基准 left join 库存表**，不是反过来：反过来的话从没入过库的商品会
+整个消失，恰恰是这种商品最需要被看见。
+
+### 公共样式与脚本
+
+`static/app.css` 与 `static/app.js`。会员、项目、库存三页要复用同一批组件
+（登录门、顶栏、toolbar、表格、tag、抽屉、toast、格式化函数），再复制三遍就会各改各的。
+
+`SecurityConfig` 放行这两个文件：
+
+```java
+.requestMatchers(HttpMethod.GET, "/app.css", "/app.js").permitAll()
+```
+
+`app.js` 里有一处不得不做的处理——19 位雪花 ID 超出 JS 安全整数范围，
+`JSON.parse` 会静默改值：
+
+```js
+const BIG_INT = /([:\[,]\s*)(-?\d{16,})(?=\s*[,}\]])/g;
+body = JSON.parse(text.replace(BIG_INT, '$1"$2"'));
+```
+
+### 三个新 controller 与它们的测试
+
+| 类 | 路径 | 与既有类的分工 |
+|---|---|---|
+| `MemberArchiveController` | `/admin/member-archive` | `MemberController` 只管「找人」，要轻要快（收银台开单前）；这个给管理页面一次取齐 |
+| `CatalogAdminController` | `/admin/catalog-admin` | `CatalogController` 只返回在售项；这个含下架、能改状态、能维护耗材 |
+| `InventoryController` | `/admin/inventory` | 库存变动由订单与核销驱动，这里只负责「看得见」与「手工纠正」 |
+
+测试共 51 个用例（`CatalogAdminControllerTest` 20、`InventoryControllerTest` 18、
+`MemberArchiveControllerTest` 13），覆盖的都是会静默出错的地方：
+
+- 从没入过库的商品仍出现在总览里、可用量减掉锁定量、成本金额用成本价不是售价、
+  预警线是 `<=` 且 `0` 表示不设预警、缺货排前面
+- 盘点数量没变不写流水、盘盈走 `increase`、盘亏传差额绝对值、校验先于删除
+  （否则清单被清空却插不回去）
+- 会员详情只把状态 1 算作生效卡、无卡时不除零、等级表为空时回落「普通会员」
+
+**纯单测里的一个坑**：`LambdaQueryWrapper` 解析字段名依赖 MyBatis-Plus 的表信息缓存，
+不启动容器时 `getSqlSegment()` 会抛 `can not find lambda cache for this entity`。
+两个测试类各加了一个 `@BeforeAll` 手工灌缓存：
+
+```java
+TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), Sku.class);
+```
+
+`verify(mapper).updateById(any())` 也不行——`BaseMapper` 同时有 `updateById(T)` 和
+`updateById(Collection<T>)` 两个重载，`any()` 匹配不出是哪个，要写 `any(Project.class)`。
+
 ### 页面导航
 
-五个页面顶栏统一为：收银台 · 排班 · 预约 · 报表 · 提成，当前页带 `aria-current="page"`。
-新增页面只需在 `SecurityConfig` 里已被 `/*.html` 通配覆盖，不必再改安全配置。
+八个页面顶栏统一为：收银台 · 预约 · 排班 · 会员 · 项目 · 库存 · 报表 · 提成，
+当前页带 `aria-current="page"`。新增页面只需在 `SecurityConfig` 里已被 `/*.html`
+通配覆盖，不必再改安全配置。
+
+顺序按「一天的动线」排：开门先看预约，再看排班，客人来了查会员、开单选项目、
+消耗扣库存，日终看报表与提成。
 
 ### 本轮修掉的三个缺陷
 
@@ -739,5 +842,6 @@ export MOXI_CHECKOUT_BASE_URL=http://10.83.64.20:8081   # 换成自己 Mac 的�
   优先级低于下面两项
 - 微信订阅消息：实现 `NoticeSender` 的 WECHAT 通道即可接入
 - 小程序前端（当前仅有后端接口）
-- 管理端五个页面已覆盖收银、排班、预约、报表、提成，下一步是把
-  `moxi-admin-api` 的其余接口（会员、卡项、商品库存）也补上页面
+- 管理端八个页面已覆盖收银、预约、排班、会员、项目、库存、报表、提成；
+  下一步是收银台前端接上 `/pay/checkout/{payNo}/qr.png` 与 `/done` 两个接口，
+  收款时直接弹二维码图片，让扫码付款整条链路闭环

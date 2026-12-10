@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>项目与卡项 · 艾灸养生</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/app.css">
+<style>
+  .tabs{display:flex;gap:2px;border-bottom:1px solid var(--hair);background:var(--surface);
+    padding:0 24px;position:relative;z-index:2}
+  .tabs button{padding:11px 16px;font-size:var(--fs-body);color:var(--muted);letter-spacing:.04em;
+    border-bottom:2px solid transparent;transition:color var(--dur) var(--ease),border-color var(--dur) var(--ease)}
+  .tabs button:hover{color:var(--accent-deep)}
+  .tabs button[aria-selected="true"]{color:var(--accent-deep);font-weight:600;border-bottom-color:var(--accent)}
+  .tabs .cnt{font-size:11px;color:var(--muted);margin-left:5px;font-variant-numeric:tabular-nums}
+  .app{grid-template-rows:64px auto auto minmax(0,1fr)}
+
+  .mat{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px dashed var(--hair);
+    font-size:var(--fs-body)}
+  .mat:last-child{border-bottom:0}
+  .mat .nm{flex:1;font-weight:600}
+  .mat .qty{font-variant-numeric:tabular-nums;color:var(--ink-2)}
+  .mat .del{color:var(--muted);font-size:16px;line-height:1;padding:2px 6px;border-radius:5px}
+  .mat .del:hover{background:#fdf2ef;color:var(--bad)}
+
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:5px;
+    background:var(--surface-2);border:1px solid var(--hair-2);font-size:11px;color:var(--ink-2)}
+  .chip b{font-weight:600;color:var(--ink)}
+
+  .toggle{position:relative;width:36px;height:20px;border-radius:10px;background:var(--hair-3);
+    border:1px solid var(--hair-2);transition:background var(--dur) var(--ease);flex:0 0 36px}
+  .toggle::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;
+    background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform var(--dur) var(--ease)}
+  .toggle[aria-checked="true"]{background:var(--ok);border-color:var(--ok)}
+  .toggle[aria-checked="true"]::after{transform:translateX(16px)}
+</style>
+</head>
+<body>
+
+<div class="gate" id="gate">
+  <form class="gate-card" id="loginForm">
+    <div class="gate-brand">
+      <span class="seal" aria-hidden="true">艾</span>
+      <div><b>艾灸养生</b><span class="sub">项 目 与 卡 项</span></div>
+    </div>
+    <div class="gate-field">
+      <label for="username">账号</label>
+      <input id="username" name="username" type="text" autocomplete="username" required>
+    </div>
+    <div class="gate-field">
+      <label for="password">密码</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+    </div>
+    <p class="gate-err" id="loginErr" role="alert"></p>
+    <button class="btn" type="submit" id="loginBtn" style="width:100%;height:46px">登录</button>
+  </form>
+</div>
+
+<div class="app" id="app" hidden>
+  <header class="topbar">
+    <span class="seal" aria-hidden="true">艾</span>
+    <h1>项目</h1>
+    <span class="sep" aria-hidden="true"></span>
+    <span class="sub">艾灸养生店</span>
+    <nav class="topnav" aria-label="主导航">
+      <a href="/cashier.html">收银台</a>
+      <a href="/appointments.html">预约</a>
+      <a href="/schedule.html">排班</a>
+      <a href="/members.html">会员</a>
+      <a href="/catalog.html" aria-current="page">项目</a>
+      <a href="/inventory.html">库存</a>
+      <a href="/report.html">报表</a>
+      <a href="/commission.html">提成</a>
+    </nav>
+    <div class="right">
+      <span class="who">当前 <b id="whoName">—</b></span>
+      <button class="btn quiet" id="logoutBtn">退出</button>
+    </div>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="projects">服务项目<span class="cnt" id="cntProjects"></span></button>
+    <button role="tab" aria-selected="false" data-tab="cards">卡项<span class="cnt" id="cntCards"></span></button>
+  </div>
+
+  <div class="toolbar">
+    <div class="search">
+      <span class="ico" aria-hidden="true">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <circle cx="11" cy="11" r="7"></circle><path d="m20 20-4.2-4.2"></path>
+        </svg>
+      </span>
+      <input id="kw" type="search" placeholder="搜索名称" autocomplete="off">
+    </div>
+    <div class="seg" id="statusSeg" role="group" aria-label="状态筛选">
+      <button type="button" data-status="" aria-pressed="true">全部</button>
+      <button type="button" data-status="1">在售</button>
+      <button type="button" data-status="0">已下架</button>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn quiet" id="reloadBtn">刷新</button>
+  </div>
+
+  <div class="board">
+    <div class="wrap">
+      <section class="panel">
+        <div class="panel-head">
+          <h2 id="panelTitle">服务项目</h2>
+          <span class="note" id="panelNote"></span>
+        </div>
+        <div class="panel-body">
+          <div class="tbl-wrap" id="tableWrap">
+            <div class="skeleton">正在读取…</div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div class="drawer-mask" id="drawerMask"></div>
+<aside class="drawer" id="drawer" aria-label="详情">
+  <div class="drawer-head">
+    <h3 id="drawerTitle">详情</h3>
+    <button class="close" id="drawerClose" aria-label="关闭">×</button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+</aside>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="/app.js"></script>
+<script>
+'use strict';
+
+const state = {
+  tab: 'projects',
+  keyword: '',
+  status: '',
+  projects: [],
+  cards: [],
+  skus: [],
+  loading: false
+};
+
+const CARD_TYPE = { TIMES: '次卡', STORED: '储值卡', PACKAGE: '套餐' };
+
+/* ===================== 取数 ===================== */
+async function loadAll() {
+  if (state.loading) return;
+  state.loading = true;
+  $('reloadBtn').disabled = true;
+
+  const qs = [];
+  if (state.keyword) qs.push('keyword=' + encodeURIComponent(state.keyword));
+  if (state.status !== '') qs.push('status=' + state.status);
+  const tail = qs.length ? '?' + qs.join('&') : '';
+
+  try {
+    const [projects, cards] = await Promise.all([
+      api('/admin/catalog-admin/projects' + tail),
+      api('/admin/catalog-admin/cards' + tail)
+    ]);
+    state.projects = projects || [];
+    state.cards = cards || [];
+    $('cntProjects').textContent = state.projects.length;
+    $('cntCards').textContent = state.cards.length;
+    render();
+  } catch (e) {
+    toast(e.message, true);
+    $('tableWrap').innerHTML = '<div class="empty"><span class="mark">·</span>' + esc(e.message) + '</div>';
+  } finally {
+    state.loading = false;
+    $('reloadBtn').disabled = false;
+  }
+}
+
+/* 耗材选择要商品清单，懒加载一次就够 */
+async function ensureSkus() {
+  if (state.skus.length) return state.skus;
+  state.skus = await api('/admin/catalog-admin/skus') || [];
+  return state.skus;
+}
+
+/* ===================== 渲染 ===================== */
+function render() {
+  if (state.tab === 'projects') renderProjects();
+  else renderCards();
+}
+
+function statusTag(status) {
+  return status === 1
+    ? '<span class="tag ok">在售</span>'
+    : '<span class="tag">已下架</span>';
+}
+
+function renderProjects() {
+  $('panelTitle').textContent = '服务项目';
+  const rows = state.projects;
+  $('panelNote').textContent = rows.length ? '点行查看耗材清单' : '';
+
+  if (!rows.length) {
+    $('tableWrap').innerHTML = '<div class="empty"><span class="mark">·</span>没有符合条件的项目</div>';
+    return;
+  }
+
+  $('tableWrap').innerHTML = `
+    <table class="tbl">
+      <thead><tr>
+        <th>项目</th><th>分类</th><th class="r">单价</th><th class="r">时长</th>
+        <th>耗材</th><th class="r">提成/积分</th><th class="r">状态</th>
+      </tr></thead>
+      <tbody>
+        ${rows.map(p => `
+          <tr class="clickable" data-pid="${esc(p.id)}">
+            <td class="nm">${esc(p.name)}</td>
+            <td class="muted-text">${esc(p.category || '—')}</td>
+            <td class="r">${esc(money(p.price))}</td>
+            <td class="r">${esc(num(p.durationMin))} 分</td>
+            <td>${p.materials && p.materials.length
+              ? '<span class="tag gold">' + p.materials.length + ' 项</span>'
+              : '<span class="muted-text">—</span>'}</td>
+            <td class="r muted-text">${p.commissionEligible === 1 ? '计' : '不计'} / ${p.pointsEligible === 1 ? '计' : '不计'}</td>
+            <td class="r">${statusTag(p.status)}</td>
+          </tr>`).join('')}
+      </tbody>
+    </table>`;
+
+  $('tableWrap').querySelectorAll('tr[data-pid]').forEach(tr => {
+    tr.addEventListener('click', () => openProject(tr.dataset.pid));
+  });
+}
+
+function renderCards() {
+  $('panelTitle').textContent = '卡项';
+  const rows = state.cards;
+  $('panelNote').textContent = rows.length ? '点行查看可用项目范围' : '';
+
+  if (!rows.length) {
+    $('tableWrap').innerHTML = '<div class="empty"><span class="mark">·</span>没有符合条件的卡项</div>';
+    return;
+  }
+
+  $('tableWrap').innerHTML = `
+    <table class="tbl">
+      <thead><tr>
+        <th>卡项</th><th>类型</th><th class="r">售价</th><th class="r">面值/次数</th>
+        <th class="r">有效期</th><th>可用项目</th><th class="r">状态</th>
+      </tr></thead>
+      <tbody>
+        ${rows.map(c => {
+          const isStored = c.cardType === 'STORED';
+          const face = isStored ? money(c.faceValue) : (num(c.times) + ' 次');
+          const valid = num(c.validDays) > 0 ? num(c.validDays) + ' 天' : '永久';
+          return `
+          <tr class="clickable" data-cid="${esc(c.id)}">
+            <td class="nm">${esc(c.name)}</td>
+            <td><span class="tag ${isStored ? 'info' : 'gold'}">${esc(CARD_TYPE[c.cardType] || c.cardType)}</span></td>
+            <td class="r">${esc(money(c.price))}</td>
+            <td class="r">${esc(face)}</td>
+            <td class="r muted-text">${esc(valid)}</td>
+            <td>${c.projects && c.projects.length
+              ? '<span class="tag gold">' + c.projects.length + ' 个</span>'
+              : '<span class="muted-text">通用</span>'}</td>
+            <td class="r">${statusTag(c.status)}</td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>`;
+}
+
+/* ---------- 项目详情抽屉 ---------- */
+function openProject(pid) {
+  const p = state.projects.find(x => String(x.id) === String(pid));
+  if (!p) return;
+  openDrawer(p.name, projectBody(p));
+  bindProjectEvents(p);
+}
+
+function projectBody(p) {
+  const mats = p.materials || [];
+  const matHtml = mats.length
+    ? mats.map(m => `
+        <div class="mat" data-sku="${esc(m.skuId)}">
+          <span class="nm">${esc(m.skuName)}</span>
+          <span class="qty">× ${esc(qty(m.quantity))}</span>
+          <button class="del" data-delmat="${esc(m.skuId)}" aria-label="移除">×</button>
+        </div>`).join('')
+    : '<div class="muted-text" style="font-size:12px;padding:6px 0">未配置耗材，核销时不扣库存</div>';
+
+  return `
+    <dl class="kv">
+      <dt>分类</dt><dd>${esc(p.category || '—')}</dd>
+      <dt>时长</dt><dd>${esc(num(p.durationMin))} 分钟</dd>
+      <dt>提成</dt><dd>${p.commissionEligible === 1 ? '参与技师提成' : '不参与提成'}</dd>
+      <dt>积分</dt><dd>${p.pointsEligible === 1 ? '消费可积分' : '不积分'}</dd>
+    </dl>
+
+    <div class="form-row">
+      <div class="field" style="flex:1">
+        <label for="pPrice">单价（元）</label>
+        <input id="pPrice" type="number" min="0" step="0.01" value="${esc(num(p.price))}">
+      </div>
+      <div class="field" style="flex:1">
+        <label for="pDur">时长（分钟）</label>
+        <input id="pDur" type="number" min="1" step="5" value="${esc(num(p.durationMin))}">
+      </div>
+    </div>
+    <button class="btn" id="saveProject">保存价格与时长</button>
+
+    <div>
+      <div class="panel-head" style="padding:0 0 8px">
+        <h2>耗材清单</h2><span class="note">每核销一次消耗</span>
+      </div>
+      <div id="matList">${matHtml}</div>
+      <div class="form-row" style="margin-top:10px">
+        <div class="field" style="flex:2">
+          <label for="matSku">添加耗材</label>
+          <select id="matSku"><option value="">选择商品…</option></select>
+        </div>
+        <div class="field" style="flex:1;min-width:76px">
+          <label for="matQty">数量</label>
+          <input id="matQty" type="number" min="0.001" step="0.5" value="1">
+        </div>
+        <button class="btn quiet" id="addMat">加入</button>
+      </div>
+    </div>
+
+    <div class="form-row" style="margin-top:4px">
+      <button class="btn quiet" id="toggleStatus">
+        ${p.status === 1 ? '下架此项目' : '重新上架'}
+      </button>
+    </div>`;
+}
+
+function bindProjectEvents(p) {
+  const body = $('drawerBody');
+
+  $('saveProject').addEventListener('click', async () => {
+    const price = $('pPrice').value;
+    const durationMin = $('pDur').value;
+    try {
+      await api('/admin/catalog-admin/projects/' + p.id
+        + '?price=' + encodeURIComponent(price)
+        + '&durationMin=' + encodeURIComponent(durationMin), { method: 'POST' });
+      toast('已保存');
+      await loadAll();
+      const fresh = state.projects.find(x => String(x.id) === String(p.id));
+      if (fresh) openProject(fresh.id);
+    } catch (e) { toast(e.message, true); }
+  });
+
+  $('toggleStatus').addEventListener('click', async () => {
+    const next = p.status === 1 ? 0 : 1;
+    try {
+      await api('/admin/catalog-admin/projects/' + p.id + '/status?status=' + next, { method: 'POST' });
+      toast(next === 1 ? '已上架' : '已下架');
+      await loadAll();
+      closeDrawer();
+    } catch (e) { toast(e.message, true); }
+  });
+
+  // 待提交的耗材清单：以当前列表为准，改一次提交一次
+  let draft = (p.materials || []).map(m => ({ skuId: m.skuId, quantity: m.quantity, skuName: m.skuName }));
+
+  async function fillSkuSelect() {
+    const skus = await ensureSkus();
+    const sel = $('matSku');
+    if (!sel) return;
+    sel.innerHTML = '<option value="">选择商品…</option>' + skus.map(s =>
+      `<option value="${esc(s.id)}">${esc(s.skuName)}</option>`).join('');
+  }
+  fillSkuSelect();
+
+  async function commitMaterials() {
+    try {
+      await api('/admin/catalog-admin/projects/' + p.id + '/materials', {
+        method: 'POST',
+        body: JSON.stringify(draft.map(d => ({ skuId: d.skuId, quantity: d.quantity })))
+      });
+      await loadAll();
+      const fresh = state.projects.find(x => String(x.id) === String(p.id));
+      if (fresh) openProject(fresh.id);
+    } catch (e) { toast(e.message, true); }
+  }
+
+  $('addMat').addEventListener('click', async () => {
+    const skuId = $('matSku').value;
+    const quantity = $('matQty').value;
+    if (!skuId) { toast('先选一个商品', true); return; }
+    const skus = await ensureSkus();
+    const sku = skus.find(s => String(s.id) === String(skuId));
+    const exist = draft.find(d => String(d.skuId) === String(skuId));
+    if (exist) {
+      toast('该耗材已在清单里，改数量即可', true);
+      return;
+    }
+    draft.push({ skuId, quantity, skuName: sku ? sku.skuName : ('商品 ' + skuId) });
+    await commitMaterials();
+    toast('已加入耗材清单');
+  });
+
+  body.querySelectorAll('[data-delmat]').forEach(btn => {
+    btn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      const skuId = btn.dataset.delmat;
+      draft = draft.filter(d => String(d.skuId) !== String(skuId));
+      await commitMaterials();
+      toast('已移除');
+    });
+  });
+}
+
+/* ===================== 事件 ===================== */
+document.querySelectorAll('.tabs button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    state.tab = btn.dataset.tab;
+    document.querySelectorAll('.tabs button').forEach(b => {
+      b.setAttribute('aria-selected', b === btn ? 'true' : 'false');
+    });
+    render();
+  });
+});
+
+$('statusSeg').querySelectorAll('button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    state.status = btn.dataset.status;
+    $('statusSeg').querySelectorAll('button').forEach(b => {
+      b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+    });
+    loadAll();
+  });
+});
+
+$('kw').addEventListener('input', debounce((e) => {
+  state.keyword = e.target.value.trim();
+  loadAll();
+}, 260));
+
+$('reloadBtn').addEventListener('click', loadAll);
+
+bootPage(loadAll);
+</script>
+</body>
+</html>
