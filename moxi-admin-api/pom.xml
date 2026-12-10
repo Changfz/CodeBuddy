@@ -16,6 +16,36 @@
             <version>${project.version}</version>
         </dependency>
         <dependency>
+            <groupId>com.moxi</groupId>
+            <artifactId>moxi-member</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.moxi</groupId>
+            <artifactId>moxi-goods</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.moxi</groupId>
+            <artifactId>moxi-account</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.moxi</groupId>
+            <artifactId>moxi-order</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.moxi</groupId>
+            <artifactId>moxi-pay</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.moxi</groupId>
+            <artifactId>moxi-appointment</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
         </dependency>

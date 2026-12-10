@@ -1,0 +1,154 @@
+package com.moxi.appointment.service.impl;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.moxi.appointment.dto.CreateAppointmentRequest;
+import com.moxi.appointment.entity.Appointment;
+import com.moxi.appointment.enums.AppointmentStatus;
+import com.moxi.appointment.mapper.AppointmentMapper;
+import com.moxi.appointment.service.AppointmentService;
+import com.moxi.common.BusinessException;
+import com.moxi.common.ErrorCode;
+import com.moxi.goods.entity.Project;
+import com.moxi.goods.service.ProjectService;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
+
+@Service
+public class AppointmentServiceImpl extends ServiceImpl<AppointmentMapper, Appointment>
+        implements AppointmentService {
+
+    private static final DateTimeFormatter NO_FMT = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
+
+    private final ProjectService projectService;
+
+    public AppointmentServiceImpl(ProjectService projectService) {
+        this.projectService = projectService;
+    }
+
+    @Override
+    public Appointment create(CreateAppointmentRequest request) {
+        if (request.getMemberId() == null) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR, "会员不能为空");
+        }
+        if (request.getAppointDate() == null || request.getStartTime() == null) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR, "预约日期与开始时间不能为空");
+        }
+
+        Project project = projectService.findById(request.getProjectId());
+        if (project == null) {
+            throw new BusinessException(ErrorCode.NOT_FOUND, "项目不存在，id=" + request.getProjectId());
+        }
+
+        // 结束时间未给则按项目时长推算，避免前端算错
+        LocalTime end = request.getEndTime();
+        if (end == null) {
+            int duration = project.getDurationMin() == null ? 60 : project.getDurationMin();
+            end = request.getStartTime().plusMinutes(duration);
+        }
+        if (!end.isAfter(request.getStartTime())) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR, "结束时间必须晚于开始时间");
+        }
+
+        // 技师冲突校验：同一时段只能接一单
+        if (request.getTherapistId() != null
+                && getBaseMapper().countConflict(request.getTherapistId(),
+                request.getAppointDate(), request.getStartTime(), end) > 0) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR, "该技师此时段已有预约");
+        }
+
+        Appointment app = new Appointment();
+        app.setAppointNo(generateNo());
+        app.setStoreId(request.getStoreId() == null ? 1L : request.getStoreId());
+        app.setMemberId(request.getMemberId());
+        app.setProjectId(project.getId());
+        app.setProjectName(project.getName());
+        app.setTherapistId(request.getTherapistId());
+        app.setTherapistName(request.getTherapistName());
+        app.setAppointDate(request.getAppointDate());
+        app.setStartTime(request.getStartTime());
+        app.setEndTime(end);
+        app.setStatus(AppointmentStatus.PENDING.getCode());
+        app.setSource(request.getSource() == null ? "APP" : request.getSource());
+        app.setRemark(request.getRemark());
+        app.setVersion(0);
+        this.save(app);
+        return app;
+    }
+
+    @Override
+    public Appointment findById(Long id) {
+        return this.getOne(new LambdaQueryWrapper<Appointment>().eq(Appointment::getId, id));
+    }
+
+    @Override
+    public List<Appointment> listByDate(Long storeId, LocalDate date) {
+        return this.list(new LambdaQueryWrapper<Appointment>()
+                .eq(Appointment::getStoreId, storeId == null ? 1L : storeId)
+                .eq(Appointment::getAppointDate, date)
+                .orderByAsc(Appointment::getStartTime));
+    }
+
+    @Override
+    public List<Appointment> listByMember(Long memberId) {
+        return this.list(new LambdaQueryWrapper<Appointment>()
+                .eq(Appointment::getMemberId, memberId)
+                .orderByDesc(Appointment::getAppointDate)
+                .orderByDesc(Appointment::getStartTime));
+    }
+
+    @Override
+    public Appointment confirm(Long id) {
+        return transit(id, AppointmentStatus.PENDING, AppointmentStatus.CONFIRMED);
+    }
+
+    @Override
+    public Appointment arrive(Long id) {
+        return transit(id, AppointmentStatus.CONFIRMED, AppointmentStatus.ARRIVED);
+    }
+
+    @Override
+    public Appointment cancel(Long id, String reason) {
+        Appointment app = findById(id);
+        if (app == null) {
+            throw new BusinessException(ErrorCode.NOT_FOUND, "预约不存在");
+        }
+        if (app.getStatus() != null && app.getStatus() >= AppointmentStatus.COMPLETED.getCode()) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR, "已完成的预约不能取消");
+        }
+        Appointment update = new Appointment();
+        update.setId(id);
+        update.setStatus(AppointmentStatus.CANCELLED.getCode());
+        update.setCancelReason(reason);
+        this.updateById(update);
+        return findById(id);
+    }
+
+    @Override
+    public Appointment noShow(Long id) {
+        return transit(id, AppointmentStatus.CONFIRMED, AppointmentStatus.NO_SHOW);
+    }
+
+    private Appointment transit(Long id, AppointmentStatus from, AppointmentStatus to) {
+        Appointment app = findById(id);
+        if (app == null) {
+            throw new BusinessException(ErrorCode.NOT_FOUND, "预约不存在，id=" + id);
+        }
+        if (getBaseMapper().transit(id, from.getCode(), to.getCode()) == 0) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR,
+                    "预约状态已变更，当前状态 " + app.getStatus());
+        }
+        return findById(id);
+    }
+
+    private String generateNo() {
+        return "AP" + LocalDateTime.now().format(NO_FMT)
+                + String.format("%04d", ThreadLocalRandom.current().nextInt(10000));
+    }
+}

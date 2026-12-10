@@ -72,7 +72,394 @@ CREATE TABLE IF NOT EXISTS mbr_member (
     UNIQUE KEY uk_mbr_member_phone (phone)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
 
-INSERT INTO sys_store (id, name) VALUES (1, '艾灸养生店');
-INSERT INTO sys_role (id, role_code, role_name) VALUES (1, 'ADMIN', '总部管理员'), (2, 'STORE_MANAGER', '店长'), (3, 'CASHIER', '收银员'), (4, 'THERAPIST', '技师');
-INSERT INTO sys_user (id, store_id, username, password_hash, real_name, role_code) VALUES (1, 1, 'admin', '{noop}admin123', '店长', 'ADMIN');
-INSERT INTO sys_user_role (user_id, role_id) VALUES (1, 1);
+-- ============================================================
+-- 项目与卡项（moxi-goods）
+-- ============================================================
+
+-- 服务项目（单次项目）
+CREATE TABLE IF NOT EXISTS prd_project (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    store_id BIGINT NOT NULL DEFAULT 1,
+    name VARCHAR(100) NOT NULL,
+    category VARCHAR(50) DEFAULT NULL,
+    price DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    duration_min INT NOT NULL DEFAULT 60,
+    points_eligible TINYINT NOT NULL DEFAULT 1,
+    commission_eligible TINYINT NOT NULL DEFAULT 1,
+    status TINYINT NOT NULL DEFAULT 1,
+    remark VARCHAR(500) DEFAULT NULL,
+    create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    update_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted TINYINT NOT NULL DEFAULT 0,
+    PRIMARY KEY (id),
+    KEY idx_prd_project_store (store_id),
+    KEY idx_prd_project_status (status)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
+-- 卡项：次卡 / 储值卡 / 套餐
+CREATE TABLE IF NOT EXISTS prd_card (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    store_id BIGINT NOT NULL DEFAULT 1,
+    name VARCHAR(100) NOT NULL,
+    card_type VARCHAR(20) NOT NULL COMMENT 'TIMES 次卡 / STORED 储值卡 / PACKAGE 套餐',
+    price DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    face_value DECIMAL(10,2) NOT NULL DEFAULT 0.00 COMMENT '储值卡到账金额',
+    times INT NOT NULL DEFAULT 0 COMMENT '次卡总次数，0 表示不适用',
+    valid_days INT NOT NULL DEFAULT 0 COMMENT '有效期天数，0 表示永久有效',
+    rules JSON DEFAULT NULL,
+    points_eligible TINYINT NOT NULL DEFAULT 1,
+    commission_eligible TINYINT NOT NULL DEFAULT 1,
+    status TINYINT NOT NULL DEFAULT 1,
+    sort_no INT NOT NULL DEFAULT 0,
+    create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    update_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted TINYINT NOT NULL DEFAULT 0,
+    PRIMARY KEY (id),
+    KEY idx_prd_card_store (store_id),
+    KEY idx_prd_card_type (card_type)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
+-- 卡可用项目范围
+CREATE TABLE IF NOT EXISTS prd_card_project (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    card_id BIGINT NOT NULL,
+    project_id BIGINT NOT NULL,
+    times INT NOT NULL DEFAULT 0 COMMENT '该卡含此项目次数，0 表示不限',
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_card_project (card_id, project_id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
+-- 项目物料消耗清单
+CREATE TABLE IF NOT EXISTS prd_project_material (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    project_id BIGINT NOT NULL,
+    sku_id BIGINT NOT NULL,
+    quantity DECIMAL(10,3) NOT NULL DEFAULT 1.000 COMMENT '每次服务消耗数量',
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_project_material (project_id, sku_id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
+-- ============================================================
+-- 商品与库存（moxi-goods）
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS goods_category (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    store_id BIGINT NOT NULL DEFAULT 1,
+    name VARCHAR(64) NOT NULL,
+    parent_id BIGINT NOT NULL DEFAULT 0,
+    sort_no INT NOT NULL DEFAULT 0,
+    status TINYINT NOT NULL DEFAULT 1,
+    create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    update_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted TINYINT NOT NULL DEFAULT 0,
+    PRIMARY KEY (id),
+    KEY idx_goods_category_store (store_id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
+CREATE TABLE IF NOT EXISTS goods_spu (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    store_id BIGINT NOT NULL DEFAULT 1,
+    category_id BIGINT NOT NULL DEFAULT 0,
+    name VARCHAR(100) NOT NULL,
+    subtitle VARCHAR(200) DEFAULT NULL,
+    main_image VARCHAR(255) DEFAULT NULL,
+    detail TEXT,
+    status TINYINT NOT NULL DEFAULT 1 COMMENT '1 上架 / 0 下架',
+    sort_no INT NOT NULL DEFAULT 0,
+    create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    update_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted TINYINT NOT NULL DEFAULT 0,
+    PRIMARY KEY (id),
+    KEY idx_goods_spu_category (category_id),
+    KEY idx_goods_spu_store (store_id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
+CREATE TABLE IF NOT EXISTS goods_sku (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    spu_id BIGINT NOT NULL,
+    sku_name VARCHAR(100) NOT NULL,
+    barcode VARCHAR(64) DEFAULT NULL,
+    spec VARCHAR(100) DEFAULT NULL,
+    price DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    cost_price DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    warn_stock INT NOT NULL DEFAULT 0 COMMENT '库存预警值',
+    status TINYINT NOT NULL DEFAULT 1,
+    create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    update_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted TINYINT NOT NULL DEFAULT 0,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_goods_sku_barcode (barcode),
+    KEY idx_goods_sku_spu (spu_id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
+-- 门店库存（version 乐观锁防超卖）
+CREATE TABLE IF NOT EXISTS inv_stock (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    store_id BIGINT NOT NULL DEFAULT 1,
+    sku_id BIGINT NOT NULL,
+    quantity DECIMAL(12,3) NOT NULL DEFAULT 0.000,
+    locked_quantity DECIMAL(12,3) NOT NULL DEFAULT 0.000,
+    version INT NOT NULL DEFAULT 0,
+    create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    update_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_inv_stock_store_sku (store_id, sku_id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
+-- 库存流水
+CREATE TABLE IF NOT EXISTS inv_transaction (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    store_id BIGINT NOT NULL DEFAULT 1,
+    sku_id BIGINT NOT NULL,
+    biz_type VARCHAR(32) NOT NULL COMMENT 'PURCHASE_IN/SALE_OUT/SERVICE_CONSUME/STOCKTAKE/REFUND_IN',
+    change_qty DECIMAL(12,3) NOT NULL,
+    before_qty DECIMAL(12,3) NOT NULL DEFAULT 0.000,
+    after_qty DECIMAL(12,3) NOT NULL DEFAULT 0.000,
+    biz_no VARCHAR(64) DEFAULT NULL,
+    remark VARCHAR(255) DEFAULT NULL,
+    operator VARCHAR(64) DEFAULT NULL,
+    create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_inv_trans_sku (sku_id),
+    KEY idx_inv_trans_biz_no (biz_no)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
+-- ============================================================
+-- 会员权益（moxi-account）
+-- ============================================================
+
+-- 会员持有卡实例：次卡记 remaining_times，储值卡记 balance
+CREATE TABLE IF NOT EXISTS acc_member_card (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    store_id BIGINT NOT NULL DEFAULT 1,
+    member_id BIGINT NOT NULL,
+    card_id BIGINT NOT NULL COMMENT '来源卡项 prd_card.id',
+    card_name VARCHAR(100) NOT NULL,
+    card_type VARCHAR(20) NOT NULL COMMENT 'TIMES / STORED / PACKAGE',
+    order_id BIGINT DEFAULT NULL COMMENT '购买来源订单',
+    total_times INT NOT NULL DEFAULT 0,
+    remaining_times INT NOT NULL DEFAULT 0,
+    balance DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+    total_amount DECIMAL(12,2) NOT NULL DEFAULT 0.00 COMMENT '实付金额',
+    status TINYINT NOT NULL DEFAULT 1 COMMENT '1 生效 / 2 已用完 / 3 已过期 / 4 已退款',
+    expire_time DATETIME DEFAULT NULL COMMENT 'NULL 表示永久有效',
+    version INT NOT NULL DEFAULT 0,
+    create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    update_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_acc_member_card_member (member_id),
+    KEY idx_acc_member_card_status (member_id, status)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
+-- 账户流水：次卡扣次 / 储值扣款 / 充值 / 退款，全部留痕
+CREATE TABLE IF NOT EXISTS acc_transaction (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    store_id BIGINT NOT NULL DEFAULT 1,
+    member_id BIGINT NOT NULL,
+    member_card_id BIGINT DEFAULT NULL,
+    biz_type VARCHAR(32) NOT NULL COMMENT 'CARD_CONSUME/DEPOSIT/CONSUME_BALANCE/REFUND/ADJUST',
+    change_times INT NOT NULL DEFAULT 0,
+    change_amount DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+    before_times INT NOT NULL DEFAULT 0,
+    after_times INT NOT NULL DEFAULT 0,
+    before_amount DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+    after_amount DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+    biz_no VARCHAR(64) DEFAULT NULL COMMENT '关联订单号/核销单号',
+    remark VARCHAR(255) DEFAULT NULL,
+    operator VARCHAR(64) DEFAULT NULL,
+    create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_acc_trans_member (member_id),
+    KEY idx_acc_trans_card (member_card_id),
+    KEY idx_acc_trans_biz_no (biz_no)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
+-- 会员等级
+CREATE TABLE IF NOT EXISTS mbr_level (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    store_id BIGINT NOT NULL DEFAULT 1,
+    name VARCHAR(64) NOT NULL,
+    level_no INT NOT NULL DEFAULT 1,
+    upgrade_amount DECIMAL(12,2) NOT NULL DEFAULT 0.00 COMMENT '累计消费门槛',
+    discount_rate DECIMAL(5,2) NOT NULL DEFAULT 1.00 COMMENT '折扣率，1.00 为不打折',
+    points_rate DECIMAL(5,2) NOT NULL DEFAULT 1.00 COMMENT '积分倍率',
+    status TINYINT NOT NULL DEFAULT 1,
+    create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    update_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_mbr_level_no (store_id, level_no)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
+-- 积分流水
+CREATE TABLE IF NOT EXISTS mbr_points_log (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    store_id BIGINT NOT NULL DEFAULT 1,
+    member_id BIGINT NOT NULL,
+    change_points INT NOT NULL,
+    before_points INT NOT NULL DEFAULT 0,
+    after_points INT NOT NULL DEFAULT 0,
+    biz_type VARCHAR(32) NOT NULL COMMENT 'CONSUME_GAIN/EXCHANGE/ADJUST/EXPIRE',
+    biz_no VARCHAR(64) DEFAULT NULL,
+    remark VARCHAR(255) DEFAULT NULL,
+    create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_mbr_points_member (member_id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
+-- ============================================================
+-- 订单与支付（moxi-order / moxi-pay）
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS ord_order (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    order_no VARCHAR(32) NOT NULL,
+    store_id BIGINT NOT NULL DEFAULT 1,
+    member_id BIGINT DEFAULT NULL COMMENT '散客为 NULL',
+    order_type VARCHAR(20) NOT NULL COMMENT 'PROJECT 项目 / CARD 卡项 / GOODS 商品 / RECHARGE 充值',
+    total_amount DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+    discount_amount DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+    pay_amount DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+    paid_amount DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+    refund_amount DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+    status TINYINT NOT NULL DEFAULT 0 COMMENT '0 待支付 / 1 已支付 / 2 部分退款 / 3 已退款 / 4 已取消',
+    pay_type VARCHAR(20) DEFAULT NULL COMMENT 'WECHAT/ALIPAY/CASH/BALANCE/CARD',
+    cashier VARCHAR(64) DEFAULT NULL,
+    remark VARCHAR(255) DEFAULT NULL,
+    pay_time DATETIME DEFAULT NULL,
+    version INT NOT NULL DEFAULT 0,
+    create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    update_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    deleted TINYINT NOT NULL DEFAULT 0,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_ord_order_no (order_no),
+    KEY idx_ord_order_member (member_id),
+    KEY idx_ord_order_status (store_id, status),
+    KEY idx_ord_order_create (create_time)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
+CREATE TABLE IF NOT EXISTS ord_order_item (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    order_id BIGINT NOT NULL,
+    item_type VARCHAR(20) NOT NULL COMMENT 'PROJECT / CARD / GOODS',
+    item_id BIGINT NOT NULL COMMENT '项目/卡项/SKU id',
+    item_name VARCHAR(100) NOT NULL,
+    price DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+    quantity INT NOT NULL DEFAULT 1,
+    amount DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+    PRIMARY KEY (id),
+    KEY idx_ord_item_order (order_id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
+-- 支付单：一个订单可有多条（分次支付/混合支付）
+CREATE TABLE IF NOT EXISTS pay_payment (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    pay_no VARCHAR(32) NOT NULL,
+    order_id BIGINT NOT NULL,
+    order_no VARCHAR(32) NOT NULL,
+    store_id BIGINT NOT NULL DEFAULT 1,
+    member_id BIGINT DEFAULT NULL,
+    pay_type VARCHAR(20) NOT NULL,
+    amount DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+    status TINYINT NOT NULL DEFAULT 0 COMMENT '0 待支付 / 1 成功 / 2 失败 / 3 已退款',
+    transaction_id VARCHAR(64) DEFAULT NULL COMMENT '第三方流水号',
+    callback_time DATETIME DEFAULT NULL,
+    create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    update_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_pay_no (pay_no),
+    KEY idx_pay_order (order_id),
+    KEY idx_pay_transaction (transaction_id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
+-- 支付回调幂等表：同一 transaction_id 只能处理一次
+CREATE TABLE IF NOT EXISTS pay_callback_log (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    pay_type VARCHAR(20) NOT NULL,
+    transaction_id VARCHAR(64) NOT NULL,
+    pay_no VARCHAR(32) DEFAULT NULL,
+    raw_body TEXT,
+    process_status TINYINT NOT NULL DEFAULT 0 COMMENT '0 待处理 / 1 已处理 / 2 处理失败',
+    error_msg VARCHAR(500) DEFAULT NULL,
+    create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    update_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_callback_tx (pay_type, transaction_id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
+-- ============================================================
+-- 预约与核销（moxi-appointment）
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS app_appointment (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    appoint_no VARCHAR(32) NOT NULL,
+    store_id BIGINT NOT NULL DEFAULT 1,
+    member_id BIGINT NOT NULL,
+    project_id BIGINT NOT NULL,
+    project_name VARCHAR(100) NOT NULL,
+    therapist_id BIGINT DEFAULT NULL COMMENT '技师 sys_user.id',
+    therapist_name VARCHAR(64) DEFAULT NULL,
+    appoint_date DATE NOT NULL,
+    start_time TIME NOT NULL,
+    end_time TIME NOT NULL,
+    status TINYINT NOT NULL DEFAULT 0 COMMENT '0 待确认 / 1 已确认 / 2 已到店 / 3 已完成 / 4 已取消 / 5 爽约',
+    source VARCHAR(20) NOT NULL DEFAULT 'APP' COMMENT 'APP / ADMIN / PHONE',
+    remark VARCHAR(255) DEFAULT NULL,
+    cancel_reason VARCHAR(255) DEFAULT NULL,
+    version INT NOT NULL DEFAULT 0,
+    create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    update_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_app_no (appoint_no),
+    KEY idx_app_date (store_id, appoint_date, status),
+    KEY idx_app_member (member_id),
+    KEY idx_app_therapist (therapist_id, appoint_date)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
+-- 核销单：一次到店消费，可能同时扣卡次数 + 扣商品库存
+CREATE TABLE IF NOT EXISTS app_checkout (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    checkout_no VARCHAR(32) NOT NULL,
+    store_id BIGINT NOT NULL DEFAULT 1,
+    member_id BIGINT NOT NULL,
+    appointment_id BIGINT DEFAULT NULL,
+    order_id BIGINT DEFAULT NULL,
+    project_id BIGINT DEFAULT NULL,
+    project_name VARCHAR(100) DEFAULT NULL,
+    member_card_id BIGINT DEFAULT NULL COMMENT '扣次的会员卡',
+    deduct_times INT NOT NULL DEFAULT 0,
+    therapist_id BIGINT DEFAULT NULL,
+    therapist_name VARCHAR(64) DEFAULT NULL,
+    status TINYINT NOT NULL DEFAULT 0 COMMENT '0 待核销 / 1 已核销 / 2 已撤销',
+    remark VARCHAR(255) DEFAULT NULL,
+    operator VARCHAR(64) DEFAULT NULL,
+    checkout_time DATETIME DEFAULT NULL,
+    create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    update_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_checkout_no (checkout_no),
+    KEY idx_checkout_member (member_id),
+    KEY idx_checkout_time (store_id, checkout_time)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
+-- ============================================================
+-- 初始化数据（INSERT IGNORE 保证脚本可重复执行）
+-- ============================================================
+INSERT IGNORE INTO sys_store (id, name) VALUES (1, '艾灸养生店');
+INSERT IGNORE INTO sys_role (id, role_code, role_name) VALUES (1, 'ADMIN', '总部管理员'), (2, 'STORE_MANAGER', '店长'), (3, 'CASHIER', '收银员'), (4, 'THERAPIST', '技师');
+INSERT IGNORE INTO sys_user (id, store_id, username, password_hash, real_name, role_code) VALUES (1, 1, 'admin', '{noop}admin123', '店长', 'ADMIN');
+INSERT IGNORE INTO sys_user_role (user_id, role_id) VALUES (1, 1);
+
+-- 示例项目
+INSERT IGNORE INTO prd_project (id, store_id, name, category, price, duration_min) VALUES
+    (1, 1, '艾灸调理（单次）', '艾灸', 128.00, 60),
+    (2, 1, '经络推拿（单次）', '推拿', 168.00, 60),
+    (3, 1, '拔罐（单次）', '理疗', 88.00, 30);
+
+-- 示例卡项
+INSERT IGNORE INTO prd_card (id, store_id, name, card_type, price, face_value, times, valid_days, sort_no) VALUES
+    (1, 1, '艾灸 10 次卡', 'TIMES', 1080.00, 0.00, 10, 365, 1),
+    (2, 1, '储值 1000 元', 'STORED', 1000.00, 1100.00, 0, 0, 2);
+
+INSERT IGNORE INTO prd_card_project (card_id, project_id, times) VALUES (1, 1, 10);

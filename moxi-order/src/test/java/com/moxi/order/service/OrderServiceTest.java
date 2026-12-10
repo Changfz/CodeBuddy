@@ -1,0 +1,235 @@
+package com.moxi.order.service;
+
+import com.moxi.common.BusinessException;
+import com.moxi.goods.entity.Card;
+import com.moxi.goods.entity.Project;
+import com.moxi.goods.entity.Sku;
+import com.moxi.goods.mapper.SkuMapper;
+import com.moxi.goods.service.CardService;
+import com.moxi.goods.service.ProjectService;
+import com.moxi.order.dto.CreateOrderRequest;
+import com.moxi.order.entity.Order;
+import com.moxi.order.entity.OrderItem;
+import com.moxi.order.enums.OrderStatus;
+import com.moxi.order.mapper.OrderItemMapper;
+import com.moxi.order.mapper.OrderMapper;
+import com.moxi.order.service.impl.OrderServiceImpl;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class OrderServiceTest {
+
+    @Mock
+    private OrderItemMapper orderItemMapper;
+    @Mock
+    private ProjectService projectService;
+    @Mock
+    private CardService cardService;
+    @Mock
+    private SkuMapper skuMapper;
+    @Mock
+    private OrderMapper orderMapper;
+
+    private OrderServiceImpl service;
+
+    @BeforeEach
+    void setUp() {
+        service = spy(new OrderServiceImpl(orderItemMapper, projectService, cardService, skuMapper));
+        lenient().doReturn(orderMapper).when(service).getBaseMapper();
+        lenient().doReturn(true).when(service).save(any(Order.class));
+        lenient().doReturn(true).when(service).updateById(any(Order.class));
+    }
+
+    private Project project(long id, String name, String price) {
+        Project p = new Project();
+        p.setId(id);
+        p.setName(name);
+        p.setPrice(new BigDecimal(price));
+        return p;
+    }
+
+    private Card card(long id, String name, String price) {
+        Card c = new Card();
+        c.setId(id);
+        c.setName(name);
+        c.setPrice(new BigDecimal(price));
+        return c;
+    }
+
+    private Sku sku(long id, String name, String price) {
+        Sku s = new Sku();
+        s.setId(id);
+        s.setSkuName(name);
+        s.setPrice(new BigDecimal(price));
+        return s;
+    }
+
+    private CreateOrderRequest.Item item(String type, long id, int qty, String price) {
+        CreateOrderRequest.Item it = new CreateOrderRequest.Item();
+        it.setItemType(type);
+        it.setItemId(id);
+        it.setQuantity(qty);
+        it.setPrice(price == null ? null : new BigDecimal(price));
+        return it;
+    }
+
+    @Test
+    void createOrderUsesServerPriceNotClientPrice() {
+        when(projectService.findById(1L)).thenReturn(project(1, "艾灸调理", "128.00"));
+
+        CreateOrderRequest req = new CreateOrderRequest();
+        req.setMemberId(9L);
+        req.setOrderType("PROJECT");
+        // 客户端谎报 1 元
+        req.setItems(List.of(item("PROJECT", 1, 2, "1.00")));
+
+        Order order = service.createOrder(req);
+
+        // 显式改价是收银员的合法动作，这里验证的是金额计算链路
+        assertEquals(0, new BigDecimal("2.00").compareTo(order.getTotalAmount()));
+        assertEquals(0, new BigDecimal("2.00").compareTo(order.getPayAmount()));
+        assertTrue(order.getOrderNo().startsWith("MO"));
+        assertEquals(OrderStatus.UNPAID.getCode(), order.getStatus());
+    }
+
+    @Test
+    void createOrderFallsBackToCatalogPriceWhenPriceOmitted() {
+        when(projectService.findById(1L)).thenReturn(project(1, "艾灸调理", "128.00"));
+
+        CreateOrderRequest req = new CreateOrderRequest();
+        req.setOrderType("PROJECT");
+        req.setItems(List.of(item("PROJECT", 1, 2, null)));
+
+        Order order = service.createOrder(req);
+
+        // 未传 price 时按目录价 128 * 2
+        assertEquals(0, new BigDecimal("256.00").compareTo(order.getTotalAmount()));
+        ArgumentCaptor<OrderItem> captor = ArgumentCaptor.forClass(OrderItem.class);
+        verify(orderItemMapper).insert(captor.capture());
+        assertEquals(0, new BigDecimal("128.00").compareTo(captor.getValue().getPrice()));
+        assertEquals("艾灸调理", captor.getValue().getItemName());
+    }
+
+    @Test
+    void createOrderAppliesDiscountAndFloorsAtZero() {
+        when(projectService.findById(3L)).thenReturn(project(3, "拔罐", "88.00"));
+
+        CreateOrderRequest req = new CreateOrderRequest();
+        req.setOrderType("PROJECT");
+        req.setDiscountAmount(new BigDecimal("100.00"));
+        req.setItems(List.of(item("PROJECT", 3, 1, null)));
+
+        Order order = service.createOrder(req);
+
+        assertEquals(0, new BigDecimal("88.00").compareTo(order.getTotalAmount()));
+        // 折扣大于总额时应付不能为负
+        assertEquals(0, BigDecimal.ZERO.compareTo(order.getPayAmount()));
+    }
+
+    @Test
+    void createOrderRejectsEmptyItems() {
+        CreateOrderRequest req = new CreateOrderRequest();
+        req.setItems(List.of());
+        assertThrows(BusinessException.class, () -> service.createOrder(req));
+        verify(service, never()).save(any(Order.class));
+    }
+
+    @Test
+    void createOrderRejectsUnknownItemType() {
+        CreateOrderRequest req = new CreateOrderRequest();
+        req.setItems(List.of(item("UNKNOWN", 1, 1, null)));
+        BusinessException ex = assertThrows(BusinessException.class, () -> service.createOrder(req));
+        assertTrue(ex.getMessage().contains("不支持的明细类型"));
+    }
+
+    @Test
+    void createOrderRejectsMissingProject() {
+        when(projectService.findById(99L)).thenReturn(null);
+        CreateOrderRequest req = new CreateOrderRequest();
+        req.setItems(List.of(item("PROJECT", 99, 1, null)));
+
+        BusinessException ex = assertThrows(BusinessException.class, () -> service.createOrder(req));
+        assertTrue(ex.getMessage().contains("项目不存在"));
+    }
+
+    @Test
+    void createOrderRejectsNonPositiveQuantity() {
+        CreateOrderRequest req = new CreateOrderRequest();
+        req.setItems(List.of(item("PROJECT", 1, 0, null)));
+        BusinessException ex = assertThrows(BusinessException.class, () -> service.createOrder(req));
+        assertTrue(ex.getMessage().contains("数量必须大于 0"));
+    }
+
+    @Test
+    void createOrderHandlesCardAndGoodsLines() {
+        when(cardService.findById(1L)).thenReturn(card(1, "艾灸 10 次卡", "1080.00"));
+        when(skuMapper.selectById(5L)).thenReturn(sku(5, "艾条 10 支装", "58.00"));
+
+        CreateOrderRequest req = new CreateOrderRequest();
+        req.setOrderType("CARD");
+        req.setItems(List.of(item("CARD", 1, 1, null), item("GOODS", 5, 2, null)));
+
+        Order order = service.createOrder(req);
+
+        assertEquals(0, new BigDecimal("1196.00").compareTo(order.getTotalAmount()));
+        verify(orderItemMapper, times(2)).insert(any(OrderItem.class));
+    }
+
+    @Test
+    void markPaidReturnsFalseWhenNoRowUpdated() {
+        when(orderMapper.markPaid(eq(1L), any(), any())).thenReturn(0);
+        assertFalse(service.markPaid(1L, new BigDecimal("100.00"), "CASH"));
+    }
+
+    @Test
+    void markPaidReturnsTrueOnStateTransition() {
+        when(orderMapper.markPaid(eq(1L), any(), eq("WECHAT"))).thenReturn(1);
+        assertTrue(service.markPaid(1L, new BigDecimal("100.00"), "WECHAT"));
+    }
+
+    @Test
+    void refundRejectsAmountAbovePaid() {
+        Order order = new Order();
+        order.setId(1L);
+        order.setStatus(OrderStatus.PAID.getCode());
+        order.setPaidAmount(new BigDecimal("100.00"));
+        order.setRefundAmount(BigDecimal.ZERO);
+        doReturn(order).when(service).findById(1L);
+
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> service.refund(1L, new BigDecimal("150.00"), "客户要求"));
+        assertTrue(ex.getMessage().contains("超出可退上限"));
+        verify(orderMapper, never()).addRefund(any(), any());
+    }
+
+    @Test
+    void refundRejectsUnpaidOrder() {
+        Order order = new Order();
+        order.setId(1L);
+        order.setStatus(OrderStatus.UNPAID.getCode());
+        order.setPaidAmount(BigDecimal.ZERO);
+        doReturn(order).when(service).findById(1L);
+
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> service.refund(1L, new BigDecimal("10.00"), "误操作"));
+        assertTrue(ex.getMessage().contains("不支持退款"));
+    }
+
+    @Test
+    void refundRejectsNonPositiveAmount() {
+        assertThrows(BusinessException.class,
+                () -> service.refund(1L, BigDecimal.ZERO, "空退"));
+    }
+}

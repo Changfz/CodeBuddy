@@ -1,0 +1,43 @@
+package com.moxi.account.service;
+
+import com.moxi.account.entity.MemberCard;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+public interface MemberCardService {
+
+    /** 会员持有卡列表（可按状态过滤，status 为 null 表示全部）。 */
+    List<MemberCard> listByMember(Long memberId, Integer status);
+
+    MemberCard findById(Long id);
+
+    /**
+     * 开卡：会员购买卡项后生成卡实例。
+     * 次卡写入 totalTimes / remainingTimes；储值卡写入 balance = faceValue。
+     *
+     * @param orderId 购买来源订单，可为 null（线下手工开卡）
+     */
+    MemberCard openCard(Long memberId, Long cardId, Long orderId, BigDecimal paidAmount);
+
+    /**
+     * 核销扣次。次数不足或卡已失效时抛 BusinessException。
+     *
+     * @param bizNo 核销单号，写入流水便于追溯
+     * @return 扣次后的卡实例
+     */
+    MemberCard consumeTimes(Long memberCardId, int times, String bizNo, String operator);
+
+    /**
+     * 核销扣储值余额。
+     */
+    MemberCard consumeBalance(Long memberCardId, BigDecimal amount, String bizNo, String operator);
+
+    /** 储值充值（追加余额）。 */
+    MemberCard deposit(Long memberCardId, BigDecimal amount, String bizNo, String operator, String remark);
+
+    /**
+     * 退回次数（撤销核销时使用）。与扣次走同一张表，但流水类型区分，便于对账。
+     */
+    MemberCard restoreTimes(Long memberCardId, int times, String bizNo, String operator, String remark);
+}
