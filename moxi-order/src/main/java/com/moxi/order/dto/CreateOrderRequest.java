@@ -15,6 +15,9 @@ public class CreateOrderRequest {
     private String orderType;
     private String payType;
     private String cashier;
+    /** 销售员，用于计提提成。 */
+    private Long sellerId;
+    private String sellerName;
     private String remark;
     private BigDecimal discountAmount;
     private List<Item> items;

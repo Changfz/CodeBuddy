@@ -34,5 +34,10 @@
             <groupId>com.baomidou</groupId>
             <artifactId>mybatis-plus-boot-starter</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.moxi</groupId>
+            <artifactId>moxi-marketing</artifactId>
+            <version>${project.version}</version>
+        </dependency>
     </dependencies>
 </project>

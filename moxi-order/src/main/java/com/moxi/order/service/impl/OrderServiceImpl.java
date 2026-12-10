@@ -10,6 +10,7 @@ import com.moxi.goods.entity.Sku;
 import com.moxi.goods.mapper.SkuMapper;
 import com.moxi.goods.service.CardService;
 import com.moxi.goods.service.ProjectService;
+import com.moxi.marketing.service.CommissionService;
 import com.moxi.order.dto.CreateOrderRequest;
 import com.moxi.order.entity.Order;
 import com.moxi.order.entity.OrderItem;
@@ -35,15 +36,18 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
     private final ProjectService projectService;
     private final CardService cardService;
     private final SkuMapper skuMapper;
+    private final CommissionService commissionService;
 
     public OrderServiceImpl(OrderItemMapper orderItemMapper,
                             ProjectService projectService,
                             CardService cardService,
-                            SkuMapper skuMapper) {
+                            SkuMapper skuMapper,
+                            CommissionService commissionService) {
         this.orderItemMapper = orderItemMapper;
         this.projectService = projectService;
         this.cardService = cardService;
         this.skuMapper = skuMapper;
+        this.commissionService = commissionService;
     }
 
     @Override
@@ -60,6 +64,8 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         order.setOrderType(request.getOrderType());
         order.setPayType(request.getPayType());
         order.setCashier(request.getCashier());
+        order.setSellerId(request.getSellerId());
+        order.setSellerName(request.getSellerName());
         order.setRemark(request.getRemark());
         order.setStatus(OrderStatus.UNPAID.getCode());
         order.setPaidAmount(BigDecimal.ZERO);
@@ -158,9 +164,39 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public boolean markPaid(Long orderId, BigDecimal paidAmount, String payType) {
         BigDecimal amount = paidAmount == null ? BigDecimal.ZERO : paidAmount;
-        return getBaseMapper().markPaid(orderId, amount, payType) > 0;
+        if (getBaseMapper().markPaid(orderId, amount, payType) == 0) {
+            // 状态已推进过（重复回调或并发），不再重复计提
+            return false;
+        }
+        accrueCommission(orderId);
+        return true;
+    }
+
+    /**
+     * 支付成功即计提销售提成：卡项按实收金额、商品按金额（FIXED 规则按件数）。
+     * 项目提成放到核销时按技师计提，避免同一笔业绩算两次。
+     * 计提失败不影响收款，异常仅记录，由对账补偿。
+     */
+    private void accrueCommission(Long orderId) {
+        Order order = findById(orderId);
+        if (order == null || order.getSellerId() == null) {
+            return;
+        }
+        List<OrderItem> items = orderItemMapper.selectList(
+                new LambdaQueryWrapper<OrderItem>().eq(OrderItem::getOrderId, orderId));
+        for (OrderItem item : items) {
+            if ("PROJECT".equals(item.getItemType())) {
+                continue;
+            }
+            commissionService.accrue(order.getStoreId(), "ORDER", order.getOrderNo(),
+                    order.getId(), item.getItemType(), item.getItemId(), item.getItemName(),
+                    order.getSellerId(), order.getSellerName(), order.getMemberId(),
+                    item.getAmount(), item.getQuantity() == null ? 1 : item.getQuantity(),
+                    order.getPayTime() == null ? LocalDateTime.now() : order.getPayTime());
+        }
     }
 
     @Override
@@ -192,7 +228,12 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         if (getBaseMapper().addRefund(orderId, amount) == 0) {
             throw new BusinessException(ErrorCode.INTERNAL, "退款失败，订单状态已变更");
         }
-        return findById(orderId);
+        Order updated = findById(orderId);
+        // 全额退款：提成整单作废；部分退款保留（提成基数已按实收计提，不重复调整）
+        if (updated.getStatus() != null && updated.getStatus() == OrderStatus.REFUNDED.getCode()) {
+            commissionService.voidByBiz("ORDER", updated.getOrderNo(), remark);
+        }
+        return updated;
     }
 
     /** 单号：MO + 时间戳 + 4 位随机，足够区分且便于人工识别。 */

@@ -27,6 +27,9 @@ public class Order {
     /** WECHAT / ALIPAY / CASH / BALANCE / CARD */
     private String payType;
     private String cashier;
+    /** 销售员 sys_user.id，用于计提提成。 */
+    private Long sellerId;
+    private String sellerName;
     private String remark;
     private LocalDateTime payTime;
     private Integer version;

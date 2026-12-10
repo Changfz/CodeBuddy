@@ -14,6 +14,7 @@ import com.moxi.common.ErrorCode;
 import com.moxi.goods.entity.Project;
 import com.moxi.goods.service.ProjectService;
 import com.moxi.goods.service.StockService;
+import com.moxi.marketing.service.CommissionService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -40,13 +41,15 @@ class CheckoutServiceTest {
     private AppointmentMapper appointmentMapper;
     @Mock
     private CheckoutMapper checkoutMapper;
+    @Mock
+    private CommissionService commissionService;
 
     private CheckoutServiceImpl service;
 
     @BeforeEach
     void setUp() {
         service = spy(new CheckoutServiceImpl(memberCardService, stockService,
-                projectService, appointmentMapper));
+                projectService, appointmentMapper, commissionService));
         lenient().doReturn(checkoutMapper).when(service).getBaseMapper();
         lenient().doReturn(true).when(service).save(any(Checkout.class));
         lenient().doReturn(true).when(service).updateById(any(Checkout.class));

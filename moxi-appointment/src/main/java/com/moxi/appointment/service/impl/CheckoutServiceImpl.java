@@ -17,6 +17,7 @@ import com.moxi.goods.entity.Project;
 import com.moxi.goods.enums.InvBizType;
 import com.moxi.goods.service.ProjectService;
 import com.moxi.goods.service.StockService;
+import com.moxi.marketing.service.CommissionService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -39,15 +40,18 @@ public class CheckoutServiceImpl extends ServiceImpl<CheckoutMapper, Checkout>
     private final StockService stockService;
     private final ProjectService projectService;
     private final AppointmentMapper appointmentMapper;
+    private final CommissionService commissionService;
 
     public CheckoutServiceImpl(MemberCardService memberCardService,
                                StockService stockService,
                                ProjectService projectService,
-                               AppointmentMapper appointmentMapper) {
+                               AppointmentMapper appointmentMapper,
+                               CommissionService commissionService) {
         this.memberCardService = memberCardService;
         this.stockService = stockService;
         this.projectService = projectService;
         this.appointmentMapper = appointmentMapper;
+        this.commissionService = commissionService;
     }
 
     @Override
@@ -123,6 +127,8 @@ public class CheckoutServiceImpl extends ServiceImpl<CheckoutMapper, Checkout>
         checkout.setStatus(1);
         checkout.setCheckoutTime(LocalDateTime.now());
         this.updateById(checkout);
+
+        accrueCommission(checkout);
         log.info("核销完成 no={} member={} times={}",
                 checkout.getCheckoutNo(), checkout.getMemberId(), checkout.getDeductTimes());
         return checkout;
@@ -166,7 +172,33 @@ public class CheckoutServiceImpl extends ServiceImpl<CheckoutMapper, Checkout>
         checkout.setRemark((checkout.getRemark() == null ? "" : checkout.getRemark() + "；")
                 + "撤销：" + reason);
         this.updateById(checkout);
+        // 核销作废，对应提成一并作废，避免已撤销的单子还挂业绩
+        commissionService.voidByBiz("CHECKOUT", checkout.getCheckoutNo(), reason);
         return checkout;
+    }
+
+    /**
+     * 核销即计提技师项目提成。基数取项目单价 × 本次次数，
+     * 未指定技师或项目为空时不计提。
+     */
+    private void accrueCommission(Checkout checkout) {
+        if (checkout.getTherapistId() == null || checkout.getProjectId() == null) {
+            return;
+        }
+        Project project = projectService.findById(checkout.getProjectId());
+        if (project == null || project.getPrice() == null) {
+            return;
+        }
+        if (project.getCommissionEligible() != null && project.getCommissionEligible() == 0) {
+            return;
+        }
+        int times = checkout.getDeductTimes() == null || checkout.getDeductTimes() <= 0
+                ? 1 : checkout.getDeductTimes();
+        commissionService.accrue(checkout.getStoreId(), "CHECKOUT", checkout.getCheckoutNo(),
+                checkout.getId(), "PROJECT", project.getId(), project.getName(),
+                checkout.getTherapistId(), checkout.getTherapistName(), checkout.getMemberId(),
+                project.getPrice().multiply(BigDecimal.valueOf(times)), times,
+                checkout.getCheckoutTime() == null ? LocalDateTime.now() : checkout.getCheckoutTime());
     }
 
     private String generateNo() {
