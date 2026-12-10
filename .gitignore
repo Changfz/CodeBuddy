@@ -4,3 +4,10 @@ target/
 .idea/
 .vscode/
 .DS_Store
+
+# 支付宝密钥（由 scripts/alipay-env.sh 生成，含私钥）
+.env.alipay
+*.pem
+
+# 支付宝公钥缓存（非机密）
+.alipay-pubkey.txt

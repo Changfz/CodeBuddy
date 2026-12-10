@@ -12,3 +12,19 @@ jwt:
 mybatis-plus:
   configuration:
     map-underscore-to-camel-case: true
+moxi:
+  pay:
+    # 顾客手机要打开的对外地址。本地联调必须填本机局域网 IP，
+    # 否则二维码里是 localhost，手机扫了打不开。生产同域名时留空即可。
+    checkout:
+      base-url: ${MOXI_CHECKOUT_BASE_URL:}
+    alipay:
+      # 沙箱：enabled 设为 true 并填好三把密钥即可；正式环境把 gateway-url 换成
+      # https://openapi.alipay.com/gateway.do
+      enabled: ${MOXI_ALIPAY_ENABLED:false}
+      app-id: ${MOXI_ALIPAY_APP_ID:}
+      private-key: ${MOXI_ALIPAY_PRIVATE_KEY:}
+      alipay-public-key: ${MOXI_ALIPAY_PUBLIC_KEY:}
+      gateway-url: ${MOXI_ALIPAY_GATEWAY:https://openapi-sandbox.dl.alipaydev.com/gateway.do}
+      notify-url: ${MOXI_ALIPAY_NOTIFY_URL:}
+      sign-type: RSA2
