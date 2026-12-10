@@ -37,6 +37,12 @@ mvn clean package       # 打包出两个可执行 jar
 | `JWT_SECRET` | JWT 签名密钥（≥32 字节） | 本地开发默认值 |
 | `WECHAT_APPID` / `WECHAT_SECRET` | 小程序凭证 | 占位值 |
 | `WECHAT_MOCK_OPENID` | **本地联调桩**，设置后跳过真实微信 API | 空（走真实 API） |
+| `MOXI_ALIPAY_ENABLED` | 是否启用支付宝当面付 | `false` |
+| `MOXI_ALIPAY_APP_ID` | 支付宝应用 APPID | 空 |
+| `MOXI_ALIPAY_PRIVATE_KEY` | 应用私钥（PKCS8，单行无头尾） | 空 |
+| `MOXI_ALIPAY_PUBLIC_KEY` | **支付宝公钥**（不是应用公钥） | 空 |
+| `MOXI_ALIPAY_GATEWAY` | 网关地址，正式环境换成 `openapi.alipay.com` | 沙箱网关 |
+| `MOXI_ALIPAY_NOTIFY_URL` | 异步通知地址，必须是公网可达的 https | 空 |
 
 ## 本地启动
 
@@ -143,7 +149,7 @@ UPDATE acc_member_card SET remaining_times = remaining_times - #{times},
 | POST | `/admin/cashier/orders/{id}/refund?amount=100` | 退款 |
 | POST | `/admin/checkout` | 核销（扣次 + 扣耗材 + 关预约） |
 | POST | `/admin/checkout/{id}/revoke` | 撤销核销，body `{"reason":"..."}` |
-| GET | `/admin/appointments?date=2026-12-11` | 排班视图 |
+| GET | `/admin/appointments?storeId=1&date=2026-12-14` | 预约看板（含会员手机号） |
 | POST | `/admin/appointments` | 代客预约 |
 | POST | `/admin/appointments/{id}/confirm\|arrive\|no-show` | 状态流转 |
 | POST | `/admin/appointments/{id}/cancel` | 取消，body `{"reason":"..."}` |
@@ -297,10 +303,10 @@ UPDATE acc_member_card SET remaining_times = remaining_times - #{times},
 
 ## 测试
 
-`mvn test` — **138 个用例全绿**（`@Test` 注解数与 surefire 报告一致）。
+`mvn test` — **212 个用例全绿**（`@Test` 注解数与 surefire 报告一致）。
 
-按模块：appointment 37、app-api 20、marketing 17、order 15、account 13、
-message 12、pay 9、admin-api 8、goods 5、member 2。
+按模块：appointment 40、admin-api 39、pay 39、marketing 23、app-api 20、
+order 15、account 13、message 12、goods 5、common 4、member 2。
 
 二期新增：提成 17（比例/固定/无规则/幂等/结算/区间校验/并发回滚）、
 小程序 20（越权、参数校验、伪造字段、limit 夹取）、消息 12（幂等、抢占、
@@ -308,6 +314,21 @@ message 12、pay 9、admin-api 8、goods 5、member 2。
 （含扣次无卡、负次数、卡不存在）、订单 15（含开卡张数、重复回调不开卡）。
 
 三期排班新增 16 个（见下）。
+
+四期/五期新增 24 个：
+
+| 测试类 | 数量 | 覆盖 |
+|---|---|---|
+| `ReportServiceTest` | 6 | 366 天边界（正好 366 放行、367 拒绝）、倒置、缺参、日均出库为 0 时周转天数留空、期初 = 期末 − 入 + 出 |
+| `GlobalExceptionHandlerTest` | 4 | 静态资源 404 不再报 500、无 handler 404、方法不支持带方法名、业务异常保留自身 code |
+| `MemberControllerTest` | 4 | 19 位数字不抛异常、limit 夹到 50、只透出 5 个安全字段 |
+| `PayCheckoutControllerTest` | 12 | 二维码 PNG 出图、done 页查单、回跳不轻信、baseUrl 解析 |
+| `CheckoutPropertiesTest` | 6 | 配置优先、留空回退、Host 推导 |
+
+`MemberControllerTest` 里读 `lastSql` 要反射——MyBatis-Plus 的
+`AbstractWrapper.lastSql` 是 `protected` 且无公开 getter，且单测环境没有
+`TableInfo`，`getSqlSegment()` 会抛 `can not find lambda cache`。所以断言
+「limit 50」只能走字段反射，不能走 SQL 片段。
 
 ## 三期：技师排班
 
@@ -396,9 +417,327 @@ message 12、pay 9、admin-api 8、goods 5、member 2。
 小程序重复时段下单 → 400 该技师此时段已有预约
 ```
 
-## 下一步（三期剩余）
+## 四期：支付宝当面付 + 门店静态收款码
 
-- 微信支付/支付宝真实对接（当前 `moxi-pay` 为桩实现）
+两条互补的收款路径，覆盖「顾客扫收银台的码」和「收银员扫顾客的付款码」两种门店场景。
+
+### 数据表
+
+无新增表。`pay_payment.pay_type` 增加一个取值 `QRCODE`（静态收款码人工确认），
+`db/schema.sql:326` 的列注释已同步为 `WECHAT/ALIPAY/CASH/BALANCE/CARD/QRCODE`。
+
+### 依赖
+
+`com.alipay.sdk:alipay-sdk-java:4.40.1107.ALL`（`pom.xml` 统一管版本）。
+选 `ALL` 分类器是因为它自带 gson 与 bouncycastle，避免和 Spring Boot 的依赖树打架。
+
+### 配置
+
+见上文环境变量表。**未配置时整个支付模块仍能正常启动**：
+`AlipayProperties.usable()` = `enabled && appId/privateKey/alipayPublicKey 均非空`，
+为假时不构造 `DefaultAlipayClient`，任何真实调用都会立刻抛
+「支付宝支付未配置，请设置 MOXI_ALIPAY_APP_ID / 私钥 / 支付宝公钥」。
+
+### 接口清单
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| POST | `/admin/cashier/orders/{orderId}/pay-qr?payType=ALIPAY&amount=` | 下单拿二维码串，返回 `payNo/qrCode/payUrl/expireSeconds=300` |
+| GET | `/pay/checkout/{payNo}` | 顾客付款页，**免 JWT** |
+| GET | `/pay/checkout/{payNo}/done` | 付款结果页，先查单再报告，**免 JWT** |
+| GET | `/pay/checkout/{payNo}/qr.png` | 付款页二维码图片，**免 JWT** |
+| POST | `/admin/cashier/payments/{payNo}/sync` | 主动查单，回调没到或本地无公网时用 |
+| POST | `/pay/notify/alipay` | 支付宝异步通知，**免 JWT**，靠 RSA2 验签 |
+| POST | `/admin/cashier/orders/{orderId}/confirm-offline` | `payType` 白名单已含 `QRCODE` |
+
+`/pay/notify/alipay` 必须返回纯文本 `success` / `failure`——
+包成 `Result` JSON 会让支付宝判定失败并重试 8 次。`SecurityConfig.java:41` 已放行该路径。
+
+### 回调处理的判定顺序
+
+`PaymentServiceImpl.handleAlipayNotify` 按此顺序，任何一步不过都返回 `failure` 让支付宝重试：
+
+1. RSA2 验签失败 → `failure`
+2. 交易状态不是 `TRADE_SUCCESS`/`TRADE_FINISHED` → `success`（停止重试，但不推进订单）
+3. 找不到对应支付单 → `failure`
+4. **通知金额 ≠ 本地支付单金额 → `failure`**（防 1 分钱通知推进大额订单）
+5. 以上都过 → `handleCallback("ALIPAY", ...)` 幂等推进，返回 `success`
+
+`pay_callback_log` 的 `uk_callback_tx (pay_type, transaction_id)` 兜住重复通知。
+
+### 两个刻意的设计选择
+
+**`createQrPayment` 不加 `@Transactional`**：precreate 是外部 HTTP 调用，
+不该占着数据库连接等网络。下单失败时保留 `PENDING` 支付单正好让顾客重扫时复用同一条。
+
+**`syncFromAlipay` 加 `@Transactional`**：查单成功后要同时改支付单和订单，必须原子。
+`trade_no` 缺失时用 `"QUERY-" + payNo` 当幂等键，保证重复查单不会重复推进。
+
+### 本轮踩的坑
+
+`AlipaySignature.rsaCheckV1(params, ...)` **会就地删除** `sign` 与 `sign_type` 两个键。
+直接把 Controller 里 `Map.of(...)` 造出来的不可变 Map 传进去会抛 `UnsupportedOperationException`。
+修法：先 `new HashMap<>(params)` 再验签，别把调用方的原始参数改坏。
+
+### 测试
+
+`mvn test` = **161 tests, 0 failures, 0 errors**（四期新增 22 个）：
+`PaymentServiceTest` 18 个（含验签失败/金额不符/重复回调/已付幂等）、
+`AlipayGatewayImplTest` 7 个（只测配置不全的快速失败与伪造签名必拒，真实网络留联调）、
+`CashierControllerTest` 5 个、`PayNotifyControllerTest` 2 个。
+
+### 四期实测记录（2026-12-10，本机 3306 + 8081）
+
+沙箱应用已建好（网页/移动应用 APPID `9021000174620344`，绑定 PID `2088721123066305`，
+系统默认密钥 + 公钥模式已启用），但应用私钥与支付宝公钥还没拿到。
+为了先把回调链路验证到底，本地生成了一对临时 RSA 密钥冒充「应用私钥/支付宝公钥」，
+用私钥按支付宝规则签名、再用同一公钥验签——验签、金额校验、幂等、状态推进全部覆盖。
+
+```
+未配置时 pay-qr            → 500 支付宝支付未配置，请设置 MOXI_ALIPAY_APP_ID / 私钥 / 支付宝公钥
+未配置时 sync              → 404 支付单不存在（先查单再判断，不会误报配置问题）
+下单 128.00 项目单          → 200 MO202612101508274766
+pay?payType=ALIPAY        → 200 MP202612101508319685 待支付
+pay-qr（假密钥真连沙箱）     → 500 支付宝下单异常：504 Gateway Time-out
+sync（假密钥）              → advanced=false，日志显示「当前配置的支付宝公钥为应用公钥」
+带正确签名的 TRADE_SUCCESS  → success，订单 status 0→1、paidAmount 128.00、payTime 写入
+重复同一 trade_no 回调       → success（幂等，未重复累加）
+金额 0.01 的回调            → failure（拦截，订单金额不变）
+WAIT_BUYER_PAY 回调        → success 但不推进（停止重试、状态不动）
+伪造签名                    → failure
+不存在的 out_trade_no       → failure
+QRCODE 离线确认 88.00      → advanced=true，订单变已支付
+ALIPAY 走 confirm-offline  → 400 该支付方式需走第三方回调确认
+日结 2026-12-10            → alipayAmount=128.00、qrCodeAmount=88.00（两列分开对账）
+```
+
+注意 `pay-qr` 那次 504 说明**沙箱网关本身此刻不可用**（不是代码问题），
+真实联调时若仍 504，先用 `curl https://openapi-sandbox.dl.alipaydev.com/gateway.do` 探一下网络。
+
+### 真实沙箱联调已通过（2026-12-10 15:30）
+
+密钥已配齐（应用私钥 1624 字符 + 支付宝公钥 392 字符，用 `scripts/alipay-finish.sh` 写入
+`.env.alipay`，权限 600 且已 gitignore）：
+
+```
+POST /admin/cashier/orders            → 200 MO202612101530238348（0.01 元）
+POST .../orders/{id}/pay-qr          → 200 qrCode=https://qr.alipay.com/bax01302dgxxbzdgnrtq0037
+                                       payNo=MP202612101530238346 expireSeconds=300
+POST .../payments/{payNo}/sync       → advanced=false，日志「code=40004 交易不存在」（顾客未扫码，正常）
+```
+
+**三把密钥的配对关系已验证**（这是最容易搞错的地方）：
+
+| 密钥 | 开头 | 长度 | 与私钥 |
+|---|---|---|---|
+| 应用私钥 | `MIIEvgIBADAN` | 1624 | — |
+| 应用公钥 | `MIIBIjANBgkq` | 392 | **配对**（已上传支付宝，本地不用） |
+| 支付宝公钥 | `MIIBIjANBgkq` | 392 | **不配对**（平台生成，用于验回调） |
+
+应用公钥与支付宝公钥开头完全一样，肉眼无法区分。`scripts/alipay-finish.sh` 用
+「私钥签名 + 传入公钥验签」判定：验得通就是贴成了应用公钥，直接拒绝写入。
+
+### 手机付款（顾客用自己手机付，不装 App）
+
+沙箱钱包只提供 Android 版，iPhone 上扫码后跳转 App 必然失败。为此做了一条
+浏览器内付款通道，它现在是收银台的常规能力，不再只是 iOS 的补救手段。
+
+```
+GET  /pay/checkout/{payNo}            → 付款页（免登录），显示金额 + 「立即付款」
+GET  /pay/checkout/{payNo}/done       → 付完款的结果页，主动查单后如实报告
+GET  /pay/checkout/{payNo}/qr.png     → 该付款页的二维码 PNG，收银员直接给顾客扫
+POST /admin/cashier/orders/{id}/pay-qr → data.payUrl（alipay.trade.wap.pay 的 GET 链接）
+```
+
+付款页把顾客留在 Safari 里，点「立即付款」→ 支付宝移动收银台 → 点「继续浏览器付款」→
+出现「支付密码登录 / 手机号登录」，用买家账号的登录密码与支付密码即可付完，全程不装 App。
+二维码与 `payUrl` 用同一个 `out_trade_no`，谁先付都算这一单（已实测同号 precreate 不冲突）。
+
+**二维码由服务端出图**（`moxi-pay` 的 `support/QrCodePng`，zxing），前端一个
+`<img src="/pay/checkout/{payNo}/qr.png">` 就能用，不需要前端二维码库。
+
+**结果页不轻信回跳**：支付宝 `return_url` 只代表「用户在支付宝点完了」，钱到没到账要以
+异步通知或查单为准。`/done` 会先 `syncFromAlipay` 再读状态，查到才显示「付款成功」，
+否则显示「尚未到账」。查单本身失败也只降级成「尚未到账」，不能让顾客看到白屏。
+
+**对外地址必须可配**：本地服务跑在 localhost，手机访问不到，二维码里如果编进 localhost
+就等于废码。用 `moxi.pay.checkout.base-url`（环境变量 `MOXI_CHECKOUT_BASE_URL`）显式指定：
+
+```bash
+export MOXI_CHECKOUT_BASE_URL=http://10.83.64.20:8081   # 换成自己 Mac 的局域网 IP
+```
+
+留空则从当前请求的 Host 推导，适合生产前后端同域名。解析逻辑集中在
+`CheckoutProperties.resolveBaseUrl`，付款页与二维码共用，避免两边算出不同地址。
+
+`payUrl` 生成失败只记 warn、不抛异常——二维码是主路径，链接只是备用入口。
+
+### 收银台页面（已接通）
+
+`moxi-admin-api/src/main/resources/static/cashier.html`，单文件、无构建步骤，登录后直接用。
+访问 `http://<门店局域网IP>:8081/cashier.html`，账号 `admin / admin123`。
+
+- 目录分「项目 / 卡项 / 商品」三栏，数据来自 `/admin/catalog/*`；商品显示库存，无货置灰
+- 会员按手机号或 ID 检索，选中后显示积分与储值余额
+- 收款方式：支付宝（出二维码 + 轮询查单）、现金、刷卡、储值余额
+- 支付宝走 `pay-qr` → 弹窗渲染 `/pay/checkout/{payNo}/qr.png` → 每 3 秒
+  `POST /admin/cashier/payments/{payNo}/sync`；也可点「我查一下」手动触发
+- 余额支付先 `POST /member-cards/{id}/consume?amount&bizNo=订单号` 再 confirm-offline
+
+**两个必须知道的实现细节**（都是踩过的坑）：
+
+1. **19 位雪花 ID 必须转成字符串再解析**。订单 ID 超出 `Number.MAX_SAFE_INTEGER`，
+   `JSON.parse` 会静默改值，回传后端报「订单不存在，id=…9000」（真实 id 尾号 …9994）。
+   页面里用正则把 16 位以上整数包成字符串：
+   `text.replace(/([:\[,]\s*)(-?\d{16,})(?=\s*[,}\]])/g, '$1"$2"')`
+2. **判断是否付款要看订单状态，不能只看支付单**。支付单 `status=1` 但订单仍
+   `status=0` 时，说明回调里订单侧没推进成功；`syncFromAlipay` 现在会对这种
+   情况补一次 `markPaid`（幂等），页面则据 `res.order.status===1` 才显示收款完成，
+   否则红字提示「已到账但订单未推进，请到后台核对」。
+
+### 排班页面（已接通）
+
+`moxi-admin-api/src/main/resources/static/schedule.html`，与收银台同一套视觉语言，
+顶栏可互相跳转。访问 `http://<门店局域网IP>:8081/schedule.html`。
+
+- 周视图：行是技师、列是周一到周日，一格一天。每行左侧显示该技师本周总时长
+- 有班次：绿底显示 `09:00–18:00` 与备注；当天有未完成预约时转金色并标「N 个预约」
+- 休息：空格子点一下即弹「新增班次」，日期和技师已预填
+- 点已有班次可改时间/备注或删除。**班次上还有未完成预约时后端会拒绝删除**，
+  提示「该班次还有 N 个未完成预约，请先改约或取消」——这是有意为之，
+  否则那些预约会变成「休息日也有客人」
+- 批量排班：选技师 → 日期区间 + 重复星期 + 起止时间，一次生成整段班次
+
+**修掉的两个缺陷**：
+
+1. **`GET /admin/schedules/therapists` 把 `passwordHash` 发给浏览器**。
+   原来直接返回 `SysUser` 实体，技师的口令哈希（`{noop}admin123`）明文可见。
+   现在收窄为 `TherapistView(id, name)` 记录类，并有测试锁住这个行为。
+2. **批量排班撞上任何一天已有班次就整批回滚**。原跳过判断用 `countSameStart`
+   （同起始时间），若某天已有 `10:00-20:00`、再按 `11:00-19:00` 批量排，
+   同起始判断放行 → 进入 `build()` 的重叠校验抛异常 → 事务回滚，
+   用户看到「该技师此时段已有班次」而前面明明有空天。改用 `countOverlap`，
+   重叠的那天跳过、其余照排。实测 12-14 至 12-27 有 5 天冲突时正确生成 5 个新班次。
+
+另把 `SecurityConfig` 的静态页白名单从 `/cashier.html` 改成 `/*.html`，
+否则每加一个页面都要改配置、否则静默 403。
+
+### 预约看板页面（已接通）
+
+`moxi-admin-api/src/main/resources/static/appointments.html`，与收银台、排班同一套视觉语言，
+顶栏三页互相跳转。访问 `http://<门店局域网IP>:8081/appointments.html`。
+
+- 按天查看：‹ › 翻日，「回到今天」一键归位，标题显示星期与日期
+- 每单一行：时间与时长、项目、会员手机号、技师、单号、来源（小程序/门店/电话）
+- 状态色条：待确认琥珀、已确认蓝、已到店绿、已完成/已取消/爽约灰
+- 顶部状态筛选带实时计数，右侧汇总「待接待 N / 共 M 单」
+- 操作按钮按状态给，不按状态裁剪的话点了必然报「状态已变更」：
+  - 待确认 → 确认 / 取消
+  - 已确认 → 到店 / 爽约 / 取消
+  - 已到店 → 核销 / 取消
+  - 已完成 / 已取消 / 爽约 → 无操作
+- 代客预约：搜手机号或会员 ID 选人 → 选项目 → 选时段 → 提交
+- 核销弹窗：选次卡（只列次卡且余次 > 0）+ 扣次数量，直接调 `/admin/checkout`
+
+新增接口 `GET /admin/appointments?storeId=&date=`，返回 `AppointmentView`。
+会员手机号一次批量查出，不是逐条查——一天几十单逐条查就是几十次往返。
+
+**修掉的三个缺陷**：
+
+1. **雪花 ID 在 JS 里丢精度**。`2130907849098993666` 经 `Number()` 变成
+   `...664`，核销时报「会员卡不存在」。虽然解析响应时已用正则把大整数转成字符串，
+   但提交时又 `Number()` 转回数字，等于把修好的改坏了。现在 id 一律以字符串提交
+   （后端按 `Long` 接收字符串没有问题）。
+2. **同一时刻有多位技师时，时段下拉会串人**。未指定技师时列表里
+   李技师 `16:00` 和王技师 `16:00` 同时存在，`option.value` 都写 `16:00`，
+   `select.value` 只能取到第一条，技师却按另一条回填，用户看到的和提交的对不上。
+   改成 `value = "16:00|3"`（时间 + 技师 id），选时段时同步技师下拉。
+3. **技师名留空导致看板显示「未指派」**。名字原由调用方传入，
+   小程序和部分管理端不传就落成 `NULL`，库里 `therapist_id=2` 却
+   `therapist_name IS NULL`，看板显示「技师 未指派」与实际指派矛盾。
+   现在 `AppointmentServiceImpl` 在调用方没给名字时回查 `sys_user.realName` 补上；
+   调用方给了就尊重（可能是门店手填的临时称呼）。
+
+另：原「去核销」是个死链接——收银台只负责收款、从不调 `/admin/checkout`，
+真正扣次数关预约的接口一直没有 UI。改为看板内直接核销。
+
+### 经营报表页面（已接通）
+
+`moxi-admin-api/src/main/resources/static/report.html`，顶栏五页互通。
+访问 `http://<门店局域网IP>:8081/report.html`。
+
+- 预设区间：今天 / 近 7 天 / 近 30 天 / 本月 / 上月，右侧显示「起 — 止 · 共 N 天」
+- 四个指标卡：净收入（主）、订单数（含客单价）、开卡（含金额）、退款
+- 支付方式横条：现金 / 微信 / 支付宝 / 会员余额 / 收款码 / 卡项，各带金额与占比
+- 每日净收入柱状图：逐日一柱，右上角「日均 ¥x · 最高 ¥y」
+- 项目销量表：核销笔数、服务次数、会员数、金额、占比
+- 库存周转表：期初 / 入库 / 出库 / 期末、日均出库、周转天数
+- 环比：区间跨度 > 1 天时，并行再查一份等长的上一区间做对比
+
+四个接口一次 `Promise.all` 并行取回，不是串行等待。
+
+### 提成页面（已接通）
+
+`moxi-admin-api/src/main/resources/static/commission.html`。四个分栏：
+
+| 分栏 | 内容 |
+|---|---|
+| 业绩 | 按员工聚合：业务笔数、业绩额、提成率、应计提成、已结算、待结算 |
+| 明细 | 逐条提成记录：时间、员工、计提对象、基数、比例、提成、状态 |
+| 结算单 | 结算单号、员工、区间、记录数、金额、状态，可撤销 |
+| 规则 | 规则名、业务类型、角色、提成、优先级、启停，可增改停 |
+
+- 预设区间：近 7 天 / 本月 / 上月 / 本年
+- 业绩行里「待结算 > 0」才有「结算」按钮，点了弹出结算弹窗
+- 结算弹窗的员工下拉复用业绩列表里的人（选项写「姓名 · 待结 ¥x」），
+  不为选人再引一个员工接口
+- 规则弹窗：计算方式切 RATE / FIXED 时，比例与固定金额两个输入框互换
+
+**比例的单位换算**：后端 `rate` 是小数（`0.15`），界面按百分数输入与展示，
+提交时 `rate: ratePct / 100`，展示时 `rate * 100`。两边都不改，改的是边界那一层。
+
+**明细里 FIXED 类型只显示「固定」**：记录里只存了 `rate`，没有单价字段，
+拿 `fixedAmount` 硬凑会显示成 `¥0.00/件`，不如老实写「固定」。
+
+### 页面导航
+
+五个页面顶栏统一为：收银台 · 排班 · 预约 · 报表 · 提成，当前页带 `aria-current="page"`。
+新增页面只需在 `SecurityConfig` 里已被 `/*.html` 通配覆盖，不必再改安全配置。
+
+### 本轮修掉的三个缺陷
+
+1. **会员搜索输入 19 个数字就 500**。`MemberController` 原写法
+   `kw.matches("\\d{1,19}")` 放行后直接 `Long.parseLong(kw)`，
+   19 个 9 超出 `Long.MAX_VALUE` 抛 `NumberFormatException`。
+   收银员敲错一位就从「查无此人」变成「系统错误」。抽出 `parseId`，
+   解析失败返回 `null`，整串按手机号模糊匹配。
+2. **报表区间上限差一天**。`ChronoUnit.DAYS.between(start, end) > 366` 中
+   `between` 比「含首尾的天数」少 1，于是 `2025-12-09 ~ 2026-12-10`
+   （含 367 天）能过校验，与提示「不能超过 366 天」不符。改为 `>= 366`。
+3. **路径写错被说成「系统错误」**。`GET /admin/schedule/therapists`
+   （少个 s，正确是 `/admin/schedules/therapists`）原本回
+   `{"code":500,"message":"系统错误"}`，日志里才看得到
+   `NoResourceFoundException`。`GlobalExceptionHandler` 补两个处理器：
+   `NoResourceFoundException` / `NoHandlerFoundException` → 404「资源不存在」；
+   `HttpRequestMethodNotSupportedException` → 400 并带上实际方法名。
+
+另：`/favicon.ico` 原本每次页面加载都回 403，日志里刷一条。补了
+`favicon.svg`（朱红底 + 白「艾」字），并在安全配置里放行图标类静态文件。
+
+### 待联调
+
+扫码付款这一步需要人工用沙箱买家账号扫二维码，本地无法自动化。扫完后：
+- 有公网回调 → `/pay/notify/alipay` 自动推进
+- 无公网 → 打开 `/pay/checkout/{payNo}/done` 会自动查单，或调
+  `POST /admin/cashier/payments/{payNo}/sync`
+
+沙箱买家账号在开放平台「沙箱账号」页查看（含账号、登录密码、支付密码）。
+
+## 下一步
+
+- 微信支付对接（`moxi-pay` 的微信通道仍是桩实现）—— 门店暂时只用支付宝，
+  优先级低于下面两项
 - 微信订阅消息：实现 `NoticeSender` 的 WECHAT 通道即可接入
 - 小程序前端（当前仅有后端接口）
-- 排班的可视化日历（后端接口已就绪）
+- 管理端五个页面已覆盖收银、排班、预约、报表、提成，下一步是把
+  `moxi-admin-api` 的其余接口（会员、卡项、商品库存）也补上页面
