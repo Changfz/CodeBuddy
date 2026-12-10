@@ -53,6 +53,8 @@ class CheckoutServiceTest {
         lenient().doReturn(checkoutMapper).when(service).getBaseMapper();
         lenient().doReturn(true).when(service).save(any(Checkout.class));
         lenient().doReturn(true).when(service).updateById(any(Checkout.class));
+        // 扣次前会先查卡校验归属，默认给一张属于会员 9 的卡
+        lenient().when(memberCardService.findById(any())).thenReturn(cardOf(9L));
     }
 
     private Project project() {
@@ -110,12 +112,45 @@ class CheckoutServiceTest {
     void checkoutRejectsCardOwnedByAnotherMember() {
         when(projectService.findById(1L)).thenReturn(project());
         // 卡属于会员 999，不是当前会员 9
-        when(memberCardService.consumeTimes(any(), anyInt(), anyString(), anyString()))
-                .thenReturn(cardOf(999L));
+        when(memberCardService.findById(100L)).thenReturn(cardOf(999L));
 
         BusinessException ex = assertThrows(BusinessException.class,
                 () -> service.checkout(baseRequest()));
         assertTrue(ex.getMessage().contains("不属于当前会员"));
+        // 归属不对必须一次都不扣
+        verify(memberCardService, never()).consumeTimes(any(), anyInt(), anyString(), anyString());
+    }
+
+    @Test
+    void checkoutRejectsMissingCard() {
+        when(projectService.findById(1L)).thenReturn(project());
+        when(memberCardService.findById(100L)).thenReturn(null);
+
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> service.checkout(baseRequest()));
+        assertTrue(ex.getMessage().contains("会员卡不存在"));
+        verify(memberCardService, never()).consumeTimes(any(), anyInt(), anyString(), anyString());
+    }
+
+    @Test
+    void checkoutRejectsDeductTimesWithoutCard() {
+        // 只传次数不传卡：以前会静默记账，次数没扣业绩照算，属于资损
+        CheckoutRequest req = baseRequest();
+        req.setMemberCardId(null);
+        req.setDeductTimes(2);
+
+        BusinessException ex = assertThrows(BusinessException.class, () -> service.checkout(req));
+        assertTrue(ex.getMessage().contains("扣次必须指定会员卡"));
+        verify(memberCardService, never()).consumeTimes(any(), anyInt(), anyString(), anyString());
+    }
+
+    @Test
+    void checkoutRejectsNegativeDeductTimes() {
+        CheckoutRequest req = baseRequest();
+        req.setDeductTimes(-1);
+
+        BusinessException ex = assertThrows(BusinessException.class, () -> service.checkout(req));
+        assertTrue(ex.getMessage().contains("不能为负"));
     }
 
     @Test

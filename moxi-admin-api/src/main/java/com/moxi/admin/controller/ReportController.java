@@ -1,5 +1,7 @@
 package com.moxi.admin.controller;
 
+import com.moxi.common.BusinessException;
+import com.moxi.common.ErrorCode;
 import com.moxi.common.Result;
 import com.moxi.marketing.dto.DailySettlement;
 import com.moxi.marketing.dto.ProjectSales;
@@ -31,28 +33,52 @@ public class ReportController {
                 date == null ? LocalDate.now() : date, storeId));
     }
 
-    /** 区间日结，逐天返回，便于前端画趋势。 */
+    /** 区间日结，逐天返回，便于前端画趋势。缺省为当月 1 号到今天。 */
     @GetMapping("/daily/range")
     public Result<List<DailySettlement>> dailyRange(
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate start,
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate end,
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate start,
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate end,
             @RequestParam(required = false) Long storeId) {
-        return Result.ok(reportService.dailySettlementRange(start, end, storeId));
+        LocalDate[] range = normalize(start, end);
+        return Result.ok(reportService.dailySettlementRange(range[0], range[1], storeId));
     }
 
+    /** 项目销量。缺省为当月。 */
     @GetMapping("/projects")
     public Result<List<ProjectSales>> projectSales(
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate start,
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate end,
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate start,
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate end,
             @RequestParam(required = false) Long storeId) {
-        return Result.ok(reportService.projectSales(start, end, storeId));
+        LocalDate[] range = normalize(start, end);
+        return Result.ok(reportService.projectSales(range[0], range[1], storeId));
     }
 
+    /** 库存周转。缺省为当月。 */
     @GetMapping("/stock-turnover")
     public Result<List<StockTurnover>> stockTurnover(
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate start,
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate end,
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate start,
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate end,
             @RequestParam(required = false) Long storeId) {
-        return Result.ok(reportService.stockTurnover(start, end, storeId));
+        LocalDate[] range = normalize(start, end);
+        return Result.ok(reportService.stockTurnover(range[0], range[1], storeId));
+    }
+
+    /**
+     * 报表区间缺省为当月；起止倒置直接报错而不是返回空列表，
+     * 免得前端把「查错了」当成「没数据」。
+     */
+    private LocalDate[] normalize(LocalDate start, LocalDate end) {
+        LocalDate realEnd = end == null ? LocalDate.now() : end;
+        LocalDate realStart = start == null ? realEnd.withDayOfMonth(1) : start;
+        if (realStart.isAfter(realEnd)) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR, "开始日期不能晚于结束日期");
+        }
+        return new LocalDate[]{realStart, realEnd};
     }
 }

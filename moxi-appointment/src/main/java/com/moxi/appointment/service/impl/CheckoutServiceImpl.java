@@ -63,6 +63,15 @@ public class CheckoutServiceImpl extends ServiceImpl<CheckoutMapper, Checkout>
         if (request.getProjectId() == null && request.getMemberCardId() == null) {
             throw new BusinessException(ErrorCode.PARAM_ERROR, "项目与会员卡至少填一项");
         }
+        // 扣次必须指明哪张卡：否则 deductTimes 会白记账（次数没扣、业绩却按次算），
+        // 会员下次到店会发现卡没扣但流水显示扣过。宁可报错也不静默吞掉。
+        if (request.getMemberCardId() == null
+                && request.getDeductTimes() != null && request.getDeductTimes() > 0) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR, "扣次必须指定会员卡");
+        }
+        if (request.getDeductTimes() != null && request.getDeductTimes() < 0) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR, "扣次数量不能为负");
+        }
 
         Checkout checkout = new Checkout();
         checkout.setCheckoutNo(generateNo());
@@ -87,14 +96,18 @@ public class CheckoutServiceImpl extends ServiceImpl<CheckoutMapper, Checkout>
             checkout.setProjectName(project.getName());
         }
 
-        // 1) 扣卡次数：失败即抛异常，整个事务回滚
+        // 1) 扣卡次数：先校验归属再扣，避免扣了别人的卡再回滚（回滚虽安全，但白占行锁）
         if (request.getMemberCardId() != null && checkout.getDeductTimes() > 0) {
-            MemberCard card = memberCardService.consumeTimes(
-                    request.getMemberCardId(), checkout.getDeductTimes(),
-                    checkout.getCheckoutNo(), request.getOperator());
-            if (!card.getMemberId().equals(request.getMemberId())) {
+            MemberCard owned = memberCardService.findById(request.getMemberCardId());
+            if (owned == null) {
+                throw new BusinessException(ErrorCode.NOT_FOUND, "会员卡不存在");
+            }
+            if (!owned.getMemberId().equals(request.getMemberId())) {
                 throw new BusinessException(ErrorCode.PARAM_ERROR, "该卡不属于当前会员");
             }
+            memberCardService.consumeTimes(
+                    request.getMemberCardId(), checkout.getDeductTimes(),
+                    checkout.getCheckoutNo(), request.getOperator());
         }
 
         // 2) 扣耗材库存

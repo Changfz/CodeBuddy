@@ -2,6 +2,7 @@ package com.moxi.order.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.moxi.account.service.MemberCardService;
 import com.moxi.common.BusinessException;
 import com.moxi.common.ErrorCode;
 import com.moxi.goods.entity.Card;
@@ -37,17 +38,20 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
     private final CardService cardService;
     private final SkuMapper skuMapper;
     private final CommissionService commissionService;
+    private final MemberCardService memberCardService;
 
     public OrderServiceImpl(OrderItemMapper orderItemMapper,
                             ProjectService projectService,
                             CardService cardService,
                             SkuMapper skuMapper,
-                            CommissionService commissionService) {
+                            CommissionService commissionService,
+                            MemberCardService memberCardService) {
         this.orderItemMapper = orderItemMapper;
         this.projectService = projectService;
         this.cardService = cardService;
         this.skuMapper = skuMapper;
         this.commissionService = commissionService;
+        this.memberCardService = memberCardService;
     }
 
     @Override
@@ -171,8 +175,37 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
             // 状态已推进过（重复回调或并发），不再重复计提
             return false;
         }
+        openCards(orderId);
         accrueCommission(orderId);
         return true;
+    }
+
+    /**
+     * 收款即为卡项明细开卡：会员付了钱，卡包必须立刻能看到。
+     * 放在 markPaid 里是因为它自带状态机幂等（重复回调返回 false 不会走到这），
+     * 不必再单独做开卡去重。金额按实收分摊，退差价时业绩与卡面值才对得上。
+     */
+    private void openCards(Long orderId) {
+        Order order = findById(orderId);
+        if (order == null) {
+            return;
+        }
+        List<OrderItem> items = orderItemMapper.selectList(
+                new LambdaQueryWrapper<OrderItem>().eq(OrderItem::getOrderId, orderId));
+        for (OrderItem item : items) {
+            if (!"CARD".equals(item.getItemType())) {
+                continue;
+            }
+            int quantity = item.getQuantity() == null ? 1 : item.getQuantity();
+            BigDecimal unitPaid = item.getAmount() == null
+                    ? null
+                    : item.getAmount().divide(BigDecimal.valueOf(quantity), 2,
+                            java.math.RoundingMode.HALF_UP);
+            for (int i = 0; i < quantity; i++) {
+                memberCardService.openCard(order.getMemberId(), item.getItemId(),
+                        order.getId(), unitPaid);
+            }
+        }
     }
 
     /**

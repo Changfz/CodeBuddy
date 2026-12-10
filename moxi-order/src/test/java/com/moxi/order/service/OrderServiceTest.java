@@ -5,6 +5,7 @@ import com.moxi.goods.entity.Card;
 import com.moxi.goods.entity.Project;
 import com.moxi.goods.entity.Sku;
 import com.moxi.goods.mapper.SkuMapper;
+import com.moxi.account.service.MemberCardService;
 import com.moxi.goods.service.CardService;
 import com.moxi.goods.service.ProjectService;
 import com.moxi.marketing.service.CommissionService;
@@ -44,13 +45,15 @@ class OrderServiceTest {
     private OrderMapper orderMapper;
     @Mock
     private CommissionService commissionService;
+    @Mock
+    private MemberCardService memberCardService;
 
     private OrderServiceImpl service;
 
     @BeforeEach
     void setUp() {
         service = spy(new OrderServiceImpl(orderItemMapper, projectService, cardService,
-                skuMapper, commissionService));
+                skuMapper, commissionService, memberCardService));
         lenient().doReturn(orderMapper).when(service).getBaseMapper();
         lenient().doReturn(true).when(service).save(any(Order.class));
         lenient().doReturn(true).when(service).updateById(any(Order.class));
@@ -201,6 +204,43 @@ class OrderServiceTest {
     void markPaidReturnsTrueOnStateTransition() {
         when(orderMapper.markPaid(eq(1L), any(), eq("WECHAT"))).thenReturn(1);
         assertTrue(service.markPaid(1L, new BigDecimal("100.00"), "WECHAT"));
+    }
+
+    @Test
+    void markPaidOpensCardForEachCardItem() {
+        when(orderMapper.markPaid(eq(1L), any(), eq("CASH"))).thenReturn(1);
+        Order order = new Order();
+        order.setId(1L);
+        order.setMemberId(9L);
+        doReturn(order).when(service).findById(1L);
+        OrderItem cardItem = new OrderItem();
+        cardItem.setItemType("CARD");
+        cardItem.setItemId(3L);
+        cardItem.setQuantity(2);
+        cardItem.setAmount(new BigDecimal("2000.00"));
+        OrderItem goodsItem = new OrderItem();
+        goodsItem.setItemType("GOODS");
+        goodsItem.setItemId(5L);
+        goodsItem.setQuantity(1);
+        when(orderItemMapper.selectList(any())).thenReturn(List.of(cardItem, goodsItem));
+
+        service.markPaid(1L, new BigDecimal("2000.00"), "CASH");
+
+        // 买 2 张就开 2 张，单张按实收分摊
+        verify(memberCardService, times(2))
+                .openCard(9L, 3L, 1L, new BigDecimal("1000.00"));
+        // 商品不该开卡
+        verify(memberCardService, never()).openCard(any(), eq(5L), any(), any());
+    }
+
+    @Test
+    void markPaidSkipsOpenCardWhenTransitionFails() {
+        when(orderMapper.markPaid(eq(1L), any(), any())).thenReturn(0);
+
+        service.markPaid(1L, new BigDecimal("100.00"), "CASH");
+
+        // 重复回调不能重复开卡
+        verify(memberCardService, never()).openCard(any(), any(), any(), any());
     }
 
     @Test
