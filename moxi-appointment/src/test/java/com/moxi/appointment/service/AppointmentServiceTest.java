@@ -32,12 +32,14 @@ class AppointmentServiceTest {
     private AppointmentMapper appointmentMapper;
     @Mock
     private ScheduleMapper scheduleMapper;
+    @Mock
+    private com.moxi.system.service.SysUserService sysUserService;
 
     private AppointmentServiceImpl service;
 
     @BeforeEach
     void setUp() {
-        service = spy(new AppointmentServiceImpl(projectService, scheduleMapper));
+        service = spy(new AppointmentServiceImpl(projectService, scheduleMapper, sysUserService));
         lenient().doReturn(appointmentMapper).when(service).getBaseMapper();
         // 技师当天在班：inShift 走 selectCount
         lenient().doReturn(1L).when(scheduleMapper).selectCount(any());
@@ -83,6 +85,49 @@ class AppointmentServiceTest {
         assertEquals("艾灸调理", app.getProjectName());
         assertEquals(AppointmentStatus.PENDING.getCode(), app.getStatus());
         assertTrue(app.getAppointNo().startsWith("AP"));
+    }
+
+    @Test
+    void createFillsTherapistNameWhenCallerOmitsIt() {
+        // 小程序下单只传 therapistId，名字留空会让看板显示「未指派」，
+        // 但技师明明指派了，两边矛盾。名字应由后端从 sys_user 补齐。
+        when(projectService.findById(1L)).thenReturn(project(60));
+        when(appointmentMapper.countConflict(any(), any(), any(), any())).thenReturn(0);
+        com.moxi.system.entity.SysUser u = new com.moxi.system.entity.SysUser();
+        u.setId(3L);
+        u.setRealName("王技师");
+        when(sysUserService.findById(3L)).thenReturn(u);
+
+        Appointment app = service.create(request());
+
+        assertEquals("王技师", app.getTherapistName());
+    }
+
+    @Test
+    void createKeepsCallerProvidedTherapistName() {
+        // 调用方给了名字就以它为准，可能是门店自己填的临时称呼
+        when(projectService.findById(1L)).thenReturn(project(60));
+        when(appointmentMapper.countConflict(any(), any(), any(), any())).thenReturn(0);
+        CreateAppointmentRequest req = request();
+        req.setTherapistName("小王");
+
+        Appointment app = service.create(req);
+
+        assertEquals("小王", app.getTherapistName());
+        verify(sysUserService, never()).findById(any());
+    }
+
+    @Test
+    void createLeavesTherapistNameNullWhenNoTherapist() {
+        // 不指派技师时不该去查用户表
+        when(projectService.findById(1L)).thenReturn(project(60));
+        CreateAppointmentRequest req = request();
+        req.setTherapistId(null);
+
+        Appointment app = service.create(req);
+
+        assertNull(app.getTherapistName());
+        verify(sysUserService, never()).findById(any());
     }
 
     @Test

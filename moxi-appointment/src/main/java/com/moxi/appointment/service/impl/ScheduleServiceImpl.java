@@ -87,9 +87,13 @@ public class ScheduleServiceImpl extends ServiceImpl<ScheduleMapper, Schedule>
             one.setEndTime(request.getEndTime());
             one.setRemark(request.getRemark());
 
-            // 已存在同起始时间的班次就跳过，批量排班可重复执行
-            if (getBaseMapper().countSameStart(request.getTherapistId(), d,
-                    request.getStartTime(), -1L) > 0) {
+            // 已存在任何重叠班次就跳过这一天，批量排班可重复执行。
+            // 这里必须用重叠判断而不是同起始时间：某天已排 10:00-20:00，
+            // 再按 11:00-19:00 批量排时同起始判断会放过去，
+            // 随后 build() 的重叠校验抛异常，整批回滚——用户看到的是
+            // 「该技师此时段已有班次」，前面几天明明能排。
+            if (getBaseMapper().countOverlap(request.getTherapistId(), d,
+                    request.getStartTime(), request.getEndTime(), -1L) > 0) {
                 continue;
             }
             created.add(this.create(one));

@@ -155,30 +155,30 @@ class ScheduleServiceTest {
     // ---------- 批量排班 ----------
 
     @Test
-    void createBatchSkipsExistingStartTime() {
+    void createBatchSkipsDaysWithOverlappingShift() {
         when(sysUserService.findById(3L)).thenReturn(therapist("THERAPIST"));
-        // 12-11 已有 09:00 的班次，其余日期没有
-        when(scheduleMapper.countSameStart(any(), any(), any(), anyLong())).thenReturn(0);
-        when(scheduleMapper.countSameStart(eq(3L), eq(DAY), any(), anyLong())).thenReturn(1);
+        // 12-11 已有重叠班次，其余日期没有。
+        // 判据必须是重叠而不是同起始时间：已有 10:00-20:00 时按 11:00-19:00
+        // 批量排，同起始判断会放过去，随后 build() 抛异常把整批回滚。
         when(scheduleMapper.countOverlap(any(), any(), any(), any(), any())).thenReturn(0);
+        when(scheduleMapper.countOverlap(eq(3L), eq(DAY), any(), any(), any())).thenReturn(1);
 
         BatchScheduleRequest req = new BatchScheduleRequest();
         req.setTherapistId(3L);
         req.setStartDate(LocalDate.of(2026, 12, 11));
         req.setEndDate(LocalDate.of(2026, 12, 13));
-        req.setStartTime(LocalTime.of(9, 0));
-        req.setEndTime(LocalTime.of(18, 0));
+        req.setStartTime(LocalTime.of(11, 0));
+        req.setEndTime(LocalTime.of(19, 0));
 
         List<Schedule> created = service.createBatch(req);
 
-        assertEquals(2, created.size(), "重复的那天应跳过，只写 2 天");
+        assertEquals(2, created.size(), "重叠的那天应跳过，只写 2 天");
         assertTrue(created.stream().noneMatch(s -> s.getScheduleDate().equals(DAY)));
     }
 
     @Test
     void createBatchFiltersByWeekday() {
         when(sysUserService.findById(3L)).thenReturn(therapist("THERAPIST"));
-        when(scheduleMapper.countSameStart(any(), any(), any(), anyLong())).thenReturn(0);
         when(scheduleMapper.countOverlap(any(), any(), any(), any(), any())).thenReturn(0);
 
         BatchScheduleRequest req = new BatchScheduleRequest();

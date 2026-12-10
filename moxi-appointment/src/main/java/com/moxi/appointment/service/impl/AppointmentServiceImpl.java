@@ -13,6 +13,8 @@ import com.moxi.common.BusinessException;
 import com.moxi.common.ErrorCode;
 import com.moxi.goods.entity.Project;
 import com.moxi.goods.service.ProjectService;
+import com.moxi.system.entity.SysUser;
+import com.moxi.system.service.SysUserService;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -30,10 +32,13 @@ public class AppointmentServiceImpl extends ServiceImpl<AppointmentMapper, Appoi
 
     private final ProjectService projectService;
     private final ScheduleMapper scheduleMapper;
+    private final SysUserService sysUserService;
 
-    public AppointmentServiceImpl(ProjectService projectService, ScheduleMapper scheduleMapper) {
+    public AppointmentServiceImpl(ProjectService projectService, ScheduleMapper scheduleMapper,
+                                  SysUserService sysUserService) {
         this.projectService = projectService;
         this.scheduleMapper = scheduleMapper;
+        this.sysUserService = sysUserService;
     }
 
     @Override
@@ -81,7 +86,8 @@ public class AppointmentServiceImpl extends ServiceImpl<AppointmentMapper, Appoi
         app.setProjectId(project.getId());
         app.setProjectName(project.getName());
         app.setTherapistId(request.getTherapistId());
-        app.setTherapistName(request.getTherapistName());
+        app.setTherapistName(resolveTherapistName(
+                request.getTherapistId(), request.getTherapistName()));
         app.setAppointDate(request.getAppointDate());
         app.setStartTime(request.getStartTime());
         app.setEndTime(end);
@@ -156,6 +162,25 @@ public class AppointmentServiceImpl extends ServiceImpl<AppointmentMapper, Appoi
                     "预约状态已变更，当前状态 " + app.getStatus());
         }
         return findById(id);
+    }
+
+    /**
+     * 技师名以 id 为准补全。
+     *
+     * <p>名字原来完全靠调用方传，小程序和部分管理端不传就会留下
+     * therapist_id=2 而 therapist_name=NULL 的单子，看板只能显示「未指派」，
+     * 与实际指派状态自相矛盾。调用方给了名字就尊重它（可能是手填的临时称呼），
+     * 没给则从 sys_user 补 realName。
+     */
+    private String resolveTherapistName(Long therapistId, String given) {
+        if (given != null && !given.isBlank()) {
+            return given;
+        }
+        if (therapistId == null) {
+            return null;
+        }
+        SysUser user = sysUserService.findById(therapistId);
+        return user == null ? null : user.getRealName();
     }
 
     /** 请求时段是否完整落在某个班次内。没排班即视为休息。 */

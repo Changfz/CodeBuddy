@@ -1,12 +1,12 @@
 package com.moxi.admin.controller;
 
+import com.moxi.admin.dto.TherapistView;
 import com.moxi.appointment.dto.BatchScheduleRequest;
 import com.moxi.appointment.dto.ScheduleRequest;
 import com.moxi.appointment.dto.SlotView;
 import com.moxi.appointment.entity.Schedule;
 import com.moxi.appointment.service.ScheduleService;
 import com.moxi.common.Result;
-import com.moxi.system.entity.SysUser;
 import com.moxi.system.service.SysUserService;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
@@ -28,10 +28,12 @@ public class ScheduleController {
         this.sysUserService = sysUserService;
     }
 
-    /** 可排班的技师列表。 */
+    /** 可排班的技师列表。只返回 id 与姓名，避免把 passwordHash 发给浏览器。 */
     @GetMapping("/therapists")
-    public Result<List<SysUser>> therapists(@RequestParam(defaultValue = "1") Long storeId) {
-        return Result.ok(sysUserService.listTherapists(storeId));
+    public Result<List<TherapistView>> therapists(@RequestParam(defaultValue = "1") Long storeId) {
+        return Result.ok(sysUserService.listTherapists(storeId).stream()
+                .map(TherapistView::of)
+                .toList());
     }
 
     /** 排班视图：某天的全部班次。 */
