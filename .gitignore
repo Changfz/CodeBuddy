@@ -11,3 +11,6 @@ target/
 
 # 支付宝公钥缓存（非机密）
 .alipay-pubkey.txt
+
+# 上传的图片（门店收款码等），属于运行时数据，不进版本库
+data/uploads/

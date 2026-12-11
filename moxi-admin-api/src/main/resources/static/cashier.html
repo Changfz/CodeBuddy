@@ -181,6 +181,13 @@
   .btn.quiet{background:transparent;color:var(--ink-2);border-color:var(--hair-2);box-shadow:none;height:40px;font-size:var(--fs-meta)}
   .btn.quiet:hover{color:var(--accent-deep);border-color:var(--gold);background:var(--gold-soft)}
   .foot-note{font-size:11px;color:var(--muted);margin-top:9px;line-height:1.6;text-align:center}
+  /* 门店静态收款码按钮：只在门店配了图时出现，紧跟收款按钮下 */
+  #storeQrBtn{margin-top:8px}
+  .qr-static{width:240px;height:240px;margin:8px auto 4px;border:1px solid var(--hair-2);
+    border-radius:var(--r-md);background:var(--surface-2);display:flex;align-items:center;
+    justify-content:center;overflow:hidden}
+  .qr-static img{width:100%;height:100%;object-fit:contain;display:block}
+  .qr-static .miss{font-size:var(--fs-meta);color:var(--muted);padding:0 16px;text-align:center;line-height:1.7}
 
   /* ---------- modal ---------- */
   .mask{position:fixed;inset:0;z-index:70;background:rgba(52,38,28,.34);backdrop-filter:blur(3px);
@@ -290,6 +297,7 @@
       <a href="/report.html">报表</a>
       <a href="/commission.html">提成</a>
       <a class="sys" href="/recharge-rules.html">充值规则</a>
+      <a class="sys" href="/store.html">门店资料</a>
     </nav>
     <div class="right">
       <span class="who">收银员 <b id="whoName">—</b></span>
@@ -354,6 +362,7 @@
         </div>
 
         <button class="btn" id="checkoutBtn" disabled>收款</button>
+        <button class="btn quiet" id="storeQrBtn" hidden>显示门店收款码给顾客扫</button>
         <p class="foot-note" id="footNote">支付宝扫码由顾客手机付款，到账后自动确认</p>
       </div>
     </aside>
@@ -500,6 +509,22 @@
     $('app').hidden = false;
     $('whoName').textContent = sessionStorage.getItem(NAME_KEY) || '—';
     loadCatalog();
+    loadStore();
+  }
+
+  /* ===================== 门店资料 ===================== */
+  /** 只是问一句「有没有配图」，失败就当没配，不打扰收银员。 */
+  async function loadStore() {
+    try {
+      const s = await api('/admin/stores/1');
+      if (s) {
+        state.store.hasPayQr = !!s.hasPayQr;
+        state.store.payQrVersion = s.payQrVersion || null;
+      }
+    } catch (e) {
+      state.store.hasPayQr = false;
+    }
+    refreshCheckout();
   }
 
   /* ===================== 会员 ===================== */
@@ -510,7 +535,8 @@
     storedCards: [],       // 会员名下可用的储值卡
     storedCardId: null,
     cart: [],              // { itemType, itemId, name, price, quantity, note }
-    payType: 'ALIPAY'
+    payType: 'ALIPAY',
+    store: { hasPayQr: false, payQrVersion: null }   // 门店静态收款码是否已配置
   };
 
   function renderMember() {
@@ -836,6 +862,9 @@
     $('sumTotal').textContent = money(t.total);
     $('sumPay').innerHTML = '<small>¥</small>' + fmt(t.payable);
     $('footNote').textContent = PAY_NOTE[state.payType] || '';
+    // 只有选「门店码」且门店确实配了图才给这个按钮，
+    // 否则点开是个空框，收银员会以为系统坏了
+    $('storeQrBtn').hidden = !(state.payType === 'QRCODE' && state.store.hasPayQr);
 
     let block = '';
     if (!state.cart.length) block = '先选项目';
@@ -941,6 +970,56 @@
   });
   document.addEventListener('keydown', (ev) => {
     if (ev.key === 'Escape' && !$('payMask').hidden) closePayModal();
+  });
+
+  /* ===================== 门店静态收款码 ===================== */
+  /**
+   * 把柜台那张静态码放大给顾客扫。
+   *
+   * <p>不走支付宝通道：没有回调、没有有效期，顾客扫完钱进的是门店自己的
+   * 收款账户，收银员核对到账后自己点「收款」（payType=QRCODE）。
+   * 所以这里只负责把图摆出来，不轮询、不查单。
+   */
+  $('storeQrBtn').addEventListener('click', async () => {
+    const body = $('payBody');
+    const foot = $('payFoot');
+    body.textContent = '';
+    foot.textContent = '';
+    $('payTitle').textContent = '门店收款码';
+
+    const box = document.createElement('div');
+    box.className = 'qr-static';
+    const tip = document.createElement('div');
+    tip.className = 'qr-tip';
+    tip.textContent = '请顾客用微信或支付宝扫这张码，到账后关闭本窗口再点「收款」';
+    body.append(box, tip);
+
+    const close = document.createElement('button');
+    close.className = 'btn quiet';
+    close.style.flex = '1';
+    close.textContent = '关闭';
+    close.addEventListener('click', closePayModal);
+    foot.append(close);
+    $('payMask').hidden = false;
+
+    try {
+      const res = await fetch('/admin/stores/1/pay-qr/image', {
+        headers: token() ? { Authorization: 'Bearer ' + token() } : {}
+      });
+      if (!res.ok) throw new Error(res.status === 404 ? '门店还没有上传收款码' : '取图失败');
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const img = document.createElement('img');
+      img.alt = '门店收款码';
+      img.src = url;
+      // 图片解码完再释放 blob，否则 Safari 上会闪一下空白
+      img.addEventListener('load', () => URL.revokeObjectURL(url), { once: true });
+      box.textContent = '';
+      box.append(img);
+    } catch (e) {
+      box.innerHTML = '<div class="miss"></div>';
+      box.firstChild.textContent = e.message;
+    }
   });
 
   async function startQrPayment(order, amount) {

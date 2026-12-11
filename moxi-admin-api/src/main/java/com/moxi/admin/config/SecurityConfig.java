@@ -55,6 +55,9 @@ public class SecurityConfig {
                                 "/favicon.ico", "/favicon.svg", "/apple-touch-icon.png",
                                 "/robots.txt", "/manifest.webmanifest").permitAll()
                         .requestMatchers(HttpMethod.GET, "/").permitAll()
+                        // 门店静态收款码：收银台带 JWT 取图，顾客手机页面也可能直接展示，
+                        // 故与 /pay/checkout/** 同级放行。图片本身不含顾客数据。
+                        .requestMatchers(HttpMethod.GET, "/admin/stores/*/pay-qr/image").permitAll()
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();

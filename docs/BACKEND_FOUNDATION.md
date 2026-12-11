@@ -800,9 +800,10 @@ TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguratio
 
 ### 页面导航
 
-八个页面顶栏统一为：收银台 · 预约 · 排班 · 会员 · 项目 · 库存 · 报表 · 提成，
-当前页带 `aria-current="page"`。新增页面只需在 `SecurityConfig` 里已被 `/*.html`
-通配覆盖，不必再改安全配置。
+顶栏统一为十一个页面：收银台 · 预约 · 排班 · 会员 · 充值 · 项目 · 库存 · 报表 ·
+提成 │ 充值规则 · 门店资料。前九项是日常业务，后两项带 `class="sys"` 与业务页在
+视觉上分开。当前页带 `aria-current="page"`。新增页面已被 `SecurityConfig` 里的
+`/*.html` 通配覆盖，不必再改安全配置。
 
 顺序按「一天的动线」排：开门先看预约，再看排班，客人来了查会员、开单选项目、
 消耗扣库存，日终看报表与提成。
@@ -920,17 +921,88 @@ TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguratio
 `app.js` 补了 `amt(v)`：整元不带小数（`toLocaleString('zh-CN')`），非整元回落两位小数。
 只用在**规则与概览**这类整数场景，收银台与流水仍用 `plainMoney`——那里差一分都是账。
 
+## 六期：门店静态收款码图片
+
+柜台那张「贴在桌上不动」的收款码，顾客扫它付钱进门店自己的账户。
+它和收银台的「支付宝」是两件事：支付宝有回调、有有效期、订单级；这张图什么都没有，
+全靠收银员看着顾客扫完、确认到账，再在收银台点「收款」并选「门店码」（`payType=QRCODE`）。
+
+### 数据与存储
+
+`sys_store` 加一列 `pay_qr_path VARCHAR(255) NULL`（`db/migration_v6_store_qr.sql`，
+全新环境直接跑 `schema.sql`）。只存**相对路径**（相对 `moxi.upload.dir`），
+换域名换机器都不用改库。
+
+`moxi.upload.dir`（环境变量 `MOXI_UPLOAD_DIR`）默认 `data/uploads`，图片落在
+`data/uploads/store-qr/pay-qr-{storeId}-{timestamp}.{ext}`。文件名自己生成，
+原始文件名带中文、空格、`../` 一律不用。`data/uploads/` 已进 `.gitignore`——
+这是运行时数据，备份时和数据库一起搬。
+
+上传上限 4MB（`spring.servlet.multipart.max-file-size`），只收 PNG/JPG/WEBP。
+**不接 SVG**：SVG 能带脚本，等于给自己开个 XSS 口子。
+
+### 接口清单
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/admin/stores/{id}` | 门店信息，含 `hasPayQr` 与 `payQrVersion` |
+| POST | `/admin/stores/{id}/pay-qr` | 上传/替换收款码，`multipart` 字段名 `file` |
+| DELETE | `/admin/stores/{id}/pay-qr` | 删除收款码，收银台按钮随之隐藏 |
+| GET | `/admin/stores/{id}/pay-qr/image` | 图片本体，未配置返回 404 |
+
+替换时旧图会被删掉：同一家店只会贴一张码，留着旧文件只会在备份里堆垃圾。
+门店不存在返回 `404 门店不存在`，不返回 200 空壳——空壳会让页面误以为「没配图」。
+
+`payQrVersion` 就是库里的相对路径，前端拼在图片 URL 后面（`?v=`），
+换图后文件名变了，浏览器不会拿旧缓存。
+
+### 图片为什么不走静态资源
+
+`/admin/stores/*/pay-qr/image` 在 `SecurityConfig` 里放行（`permitAll`），
+和 `/pay/checkout/**` 同级。原因：收银台要带 JWT 取图，但顾客手机上的页面也可能要展示。
+图片本身不含顾客数据，放行不会泄露什么；反过来，把它做成静态资源挂在公开路径上，
+等于把「扫码付给这家店」的入口送给任何拿到链接的人。
+
+`Content-Type` 跟着实际文件走（`image/png` / `image/jpeg` / `image/webp`）。
+写死 `image/png` 会让浏览器按错的格式解码，Safari 直接破图——
+这是本轮修掉的一个真实缺陷，测试 `imageKeepsJpegType` 守着它。
+
+### 页面
+
+`static/store.html`（导航第 11 项「门店资料」，`class="sys"`）：
+单面板「门店收款码」，左侧 220×220 预览、右侧说明 + 上传/删除。
+图片用 `fetch` 带 JWT 取 blob 再挂 `<img>`，`load` 后 `revokeObjectURL`。
+
+上传走的是**手写的 `fetch`**，不是 `app.js` 的 `api()`——后者固定发
+`Content-Type: application/json`，multipart 用不了。
+
+收银台（`cashier.html`）在付款方式选「门店码」且确实配了图时，才显示
+「显示门店收款码给顾客扫」按钮；没配图就不显示，避免点开一个空框像系统坏了。
+弹窗只展示图，不轮询、不查单——这张码本来就没有回调可查。
+
+### 一个踩过的坑
+
+`store.html` 的内联脚本里又写了一次 `const STORE_ID = 1;`，
+而 `app.js` 顶层已经声明了同名常量。两个普通脚本共用一个全局作用域，
+重复 `const` 会让**整段内联脚本** `SyntaxError` 直接不执行：登录表单没绑
+`submit` 处理，点「登录」变成浏览器原生 GET 提交，URL 变成
+`store.html?username=admin`。现象看着像后端登录坏了，其实一行 JS 都没跑。
+
+排查手法：`typeof renderPreview` 返回 `undefined`（而 `typeof bootPage` 是
+`function`，因为它在 app.js 里），就能定位到内联脚本没执行。
+教训：`app.js` 已经声明的常量，页面里不要再声明一次。
+
 ## 下一步
 
 - 微信支付对接（`moxi-pay` 的微信通道仍是桩实现）—— 门店暂时只用支付宝，
   优先级低于下面两项
 - 微信订阅消息：实现 `NoticeSender` 的 WECHAT 通道即可接入
 - 小程序前端（当前仅有后端接口）
-- 管理端十个页面已覆盖收银、预约、排班、会员、充值、项目、库存、报表、提成、充值规则
+- 管理端十一个页面已覆盖收银、预约、排班、会员、充值、项目、库存、报表、提成、
+  充值规则、门店资料
 - 门店静态收款码（`payType=QRCODE`）已在收银台闭环：付款方式第五个按钮「门店码」，
   点收款直接走 `confirm-offline?payType=QRCODE`，收银员核对顾客到账后人工确认，
   日结按 `qrCodeAmount` 单独对账。它和支付宝的区别是**没有第三方回调**，全靠人眼确认，
   所以按钮文案写「顾客扫柜台上的门店收款码，确认到账后再点收款」，不叫「扫码收款」
   以免和支付宝通道混淆
-- 门店收款码图片本身（贴在柜台上的那张静态码）还没有上传/展示入口：
-  原型顶部那个「门店收款码」按钮只弹提示，需要门店资料里加一个收款码图片字段
+- 门店收款码图片的上传/展示入口已补齐（`store.html` + 收银台弹窗），见六期

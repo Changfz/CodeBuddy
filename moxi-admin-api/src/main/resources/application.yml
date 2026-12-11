@@ -6,6 +6,11 @@ spring:
     username: ${DB_USER:root}
     password: ${DB_PASSWORD:Root@2026Dev!}
     driver-class-name: com.mysql.cj.jdbc.Driver
+  servlet:
+    multipart:
+      # 门店收款码图片上限。收银员手机拍的照片常有 2-3MB，给到 4MB 才不至于总被拒。
+      max-file-size: 4MB
+      max-request-size: 6MB
 jwt:
   secret: ${JWT_SECRET:moxi-billing-local-development-secret-key-please-change-in-production}
   expiration-ms: 7200000
@@ -13,6 +18,10 @@ mybatis-plus:
   configuration:
     map-underscore-to-camel-case: true
 moxi:
+  upload:
+    # 门店收款码等图片的落地目录，相对进程工作目录。
+    # 备份时连同数据库一起搬，库里只存相对路径。
+    dir: ${MOXI_UPLOAD_DIR:data/uploads}
   pay:
     # 顾客手机要打开的对外地址。本地联调必须填本机局域网 IP，
     # 否则二维码里是 localhost，手机扫了打不开。生产同域名时留空即可。
