@@ -549,6 +549,50 @@ CREATE TABLE IF NOT EXISTS msg_notice (
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
 
 -- ============================================================
+-- 储值充值（moxi-account）
+-- ============================================================
+
+-- 充值规则：按「充值金额」等额命中，命中后赠送金额自动带出
+CREATE TABLE IF NOT EXISTS acc_recharge_rule (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    store_id BIGINT NOT NULL DEFAULT 1,
+    threshold_amount DECIMAL(12,2) NOT NULL COMMENT '充值金额（命中门槛）',
+    gift_amount DECIMAL(12,2) NOT NULL DEFAULT 0.00 COMMENT '赠送金额',
+    scope VARCHAR(64) NOT NULL DEFAULT '全店通用' COMMENT '适用范围说明',
+    remark VARCHAR(255) DEFAULT NULL,
+    status TINYINT NOT NULL DEFAULT 1 COMMENT '1 启用 / 0 停用',
+    create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    update_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_acc_recharge_rule_amount (store_id, threshold_amount)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
+-- 充值记录：一张单 = 充值金额 + 赠送金额，确认后才真正入账到储值卡
+CREATE TABLE IF NOT EXISTS acc_recharge (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    recharge_no VARCHAR(32) NOT NULL COMMENT '充值单号',
+    store_id BIGINT NOT NULL DEFAULT 1,
+    member_id BIGINT NOT NULL,
+    member_phone VARCHAR(20) DEFAULT NULL COMMENT '下单时手机号快照',
+    member_card_id BIGINT DEFAULT NULL COMMENT '入账的储值卡，确认后回填',
+    amount DECIMAL(12,2) NOT NULL DEFAULT 0.00 COMMENT '充值金额',
+    gift_amount DECIMAL(12,2) NOT NULL DEFAULT 0.00 COMMENT '赠送金额',
+    paid_amount DECIMAL(12,2) NOT NULL DEFAULT 0.00 COMMENT '实收金额',
+    pay_method VARCHAR(20) NOT NULL DEFAULT '手动' COMMENT '扫码 / 手动 / 现金',
+    status TINYINT NOT NULL DEFAULT 2 COMMENT '1 已完成 / 2 待确认 / 3 已作废',
+    rule_id BIGINT DEFAULT NULL COMMENT '命中的充值规则',
+    remark VARCHAR(255) DEFAULT NULL,
+    operator VARCHAR(64) DEFAULT NULL,
+    create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    update_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_acc_recharge_no (recharge_no),
+    KEY idx_acc_recharge_member (member_id, create_time),
+    KEY idx_acc_recharge_phone (member_phone),
+    KEY idx_acc_recharge_status (status, create_time)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
+-- ============================================================
 -- 初始化数据（INSERT IGNORE 保证脚本可重复执行）
 -- ============================================================
 INSERT IGNORE INTO sys_store (id, name) VALUES (1, '艾灸养生店');
@@ -579,3 +623,9 @@ INSERT IGNORE INTO comm_rule (id, store_id, rule_name, role_code, biz_type, targ
 INSERT IGNORE INTO sys_user (id, store_id, username, password_hash, real_name, role_code) VALUES
     (2, 1, 'therapist01', '{noop}admin123', '李技师', 'THERAPIST'),
     (3, 1, 'therapist02', '{noop}admin123', '王技师', 'THERAPIST');
+
+-- 示例充值规则：充 1000 送 150、充 2000 送 400、充 5000 送 1200
+INSERT IGNORE INTO acc_recharge_rule (id, store_id, threshold_amount, gift_amount, scope, remark, status) VALUES
+    (1, 1, 1000.00, 150.00, '全店通用', '常规储值档', 1),
+    (2, 1, 2000.00, 400.00, '全店通用', '中额储值档', 1),
+    (3, 1, 5000.00, 1200.00, '全店通用', '高额储值档', 1);

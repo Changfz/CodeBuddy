@@ -103,6 +103,12 @@ function dateOnly(s) {
   return String(s).slice(0, 10);
 }
 
+/* 整元不显示小数：规则卡上「1,000.00」看着累，写成「1,000」 */
+function amt(v) {
+  const n = num(v);
+  return Number.isInteger(n) ? n.toLocaleString('zh-CN') : plainMoney(n);
+}
+
 /* ===================== 抽屉 ===================== */
 function openDrawer(title, bodyHtml) {
   const d = $('drawer');

@@ -63,6 +63,8 @@ button{cursor:pointer;background:none;border:0}
   transition:color var(--dur) var(--ease),background var(--dur) var(--ease)}
 .topnav a:hover{color:var(--accent-deep);background:var(--gold-soft)}
 .topnav a[aria-current="page"]{color:var(--accent-deep);font-weight:600;background:var(--gold-soft)}
+/* 充值规则属于系统维护类，和日常经营页隔一条竖线 */
+.topnav a.sys{margin-left:6px;padding-left:14px;border-left:1px solid var(--hair-3)}
 
 .toolbar{display:flex;align-items:center;gap:12px;padding:12px 24px;border-bottom:1px solid var(--hair);
   background:var(--surface);flex-wrap:wrap}
@@ -149,6 +151,76 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-body)}
 .bad-text{color:var(--bad);font-weight:600}
 .ok-text{color:var(--ok);font-weight:600}
 .muted-text{color:var(--muted)}
+
+/* ---------- 卡片列表（充值记录 / 充值规则） ---------- */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px}
+.card{background:var(--surface);border:1px solid var(--hair-2);border-radius:var(--r-md);
+  padding:15px 17px 14px;box-shadow:var(--shadow-1);display:flex;flex-direction:column;
+  transition:border-color var(--dur) var(--ease),box-shadow var(--dur) var(--ease)}
+.card:hover{border-color:var(--hair-3);box-shadow:var(--shadow-2)}
+.card.off{background:var(--surface-2);border-style:dashed}
+.card-head{display:flex;align-items:center;gap:10px;padding-bottom:11px;border-bottom:1px solid var(--hair)}
+.avatar{width:34px;height:34px;border-radius:9px;flex:0 0 34px;display:grid;place-items:center;
+  font-family:"Songti SC",Georgia,serif;font-size:15px;font-weight:600;
+  background:var(--gold-soft);color:var(--accent-deep);border:1px solid var(--hair-2)}
+.card-head .who-line{min-width:0;flex:1}
+.card-head .who-line b{display:block;font-size:var(--fs-body);font-weight:600;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card-head .who-line span{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.card-head .time{font-size:11px;color:var(--muted);white-space:nowrap;flex:0 0 auto;
+  font-variant-numeric:tabular-nums}
+.card-body{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:13px 0 12px}
+.metric small{display:block;font-size:11px;color:var(--muted);margin-bottom:3px}
+.metric strong{font-size:var(--fs-sub);font-weight:600;font-variant-numeric:tabular-nums}
+.metric.gift strong{color:var(--accent-deep)}
+.metric.actual strong{color:var(--ok)}
+.card-foot{display:flex;align-items:center;gap:8px;padding-top:11px;border-top:1px solid var(--hair);
+  margin-top:auto;flex-wrap:wrap}
+.card-foot .acts{margin-left:auto;display:flex;gap:6px;flex:0 0 auto}
+.link-btn{border:0;background:transparent;color:var(--accent-deep);font-size:11px;font-weight:600;
+  padding:5px 7px;border-radius:6px;transition:background var(--dur) var(--ease)}
+.link-btn:hover{background:var(--gold-soft)}
+.link-btn.bad{color:var(--bad)}
+.link-btn.bad:hover{background:#fdf2ef}
+.link-btn:disabled{color:var(--muted);cursor:not-allowed;background:transparent}
+
+/* 规则卡：充多少 → 送多少，箭头是纯排版 */
+.rule-card{padding:17px 18px 15px;min-height:186px}
+.rule-card.off .rule-title,.rule-card.off .amount.gift strong{color:var(--muted)}
+.rule-title{font-size:var(--fs-sub);font-weight:600;letter-spacing:.02em}
+.rule-scope{margin-top:3px;font-size:11px;color:var(--muted)}
+.rule-amounts{display:flex;align-items:center;gap:12px;margin:20px 0 16px}
+.amount{display:flex;flex-direction:column;gap:2px}
+.amount small{font-size:11px;color:var(--muted)}
+.amount strong{font-family:Georgia,"Songti SC",serif;font-size:22px;font-weight:600;
+  font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.amount.gift strong{color:var(--accent-deep)}
+.rule-arrow{color:var(--hair-3);font-size:16px;line-height:1;flex:0 0 auto}
+.rule-note{font-size:11px;color:var(--ink-2);display:flex;align-items:center;gap:5px;
+  min-width:0;flex:1}
+.rule-note span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rule-note.none{color:var(--muted)}
+
+/* 启停开关 */
+.switch{width:36px;height:20px;border-radius:100px;border:0;background:var(--hair-3);
+  padding:0;position:relative;flex:0 0 36px;transition:background var(--dur) var(--ease)}
+.switch[aria-checked="true"]{background:var(--ok)}
+.switch .knob{position:absolute;top:3px;left:3px;width:14px;height:14px;background:#fff;
+  border-radius:50%;box-shadow:0 1px 3px rgba(0,0,0,.22);transition:transform var(--dur) var(--ease)}
+.switch[aria-checked="true"] .knob{transform:translateX(16px)}
+
+/* 提示条 */
+.notice{display:flex;align-items:center;gap:9px;padding:11px 15px;background:var(--gold-soft);
+  border:1px solid var(--hair-2);border-left:2px solid var(--gold);border-radius:var(--r);
+  font-size:var(--fs-meta);color:var(--ink-2);line-height:1.6}
+.notice .mark{color:var(--gold);font-weight:700;flex:0 0 auto}
+.notice .link-btn{margin-left:auto;flex:0 0 auto}
+
+/* 筛选行 */
+.filters{display:flex;gap:10px;align-items:end;flex-wrap:wrap;padding:14px 18px 0}
+.filters .field{min-width:132px}
+.filters .field.grow{flex:1 1 200px;min-width:180px}
+.filters .acts{display:flex;gap:8px;margin-left:auto}
 
 /* ---------- 空状态 ---------- */
 .empty{display:grid;place-items:center;padding:40px 20px;text-align:center;color:var(--muted);

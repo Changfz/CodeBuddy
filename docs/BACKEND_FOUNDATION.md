@@ -836,12 +836,98 @@ TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguratio
 
 沙箱买家账号在开放平台「沙箱账号」页查看（含账号、登录密码、支付密码）。
 
+## 五期：充值中心（充值规则 + 充值记录）
+
+充值此前只能通过 `MemberCardController` 的通用充值接口直接加余额，没有「充多少送多少」
+的活动概念，也没有一张可查的充值单。本期补齐这两块，并把它拆成**规则维护**与**充值记录**
+两个页面：规则是低频配置，记录是高频操作，混在一起会让收银员误改活动。
+
+### 数据表（新增 2 张，五期后共 32 张）
+
+`db/schema.sql:556` 起新增两张表。
+
+`acc_recharge_rule`（充值规则）：`threshold_amount` 命中门槛、`gift_amount` 赠送金额、
+`scope` 适用范围文案、`status` 1 启用 / 0 停用。
+`uk_acc_recharge_rule_amount (store_id, threshold_amount)` 保证同店同门槛唯一。
+
+`acc_recharge`（充值单）：`recharge_no`（`MR` + `yyyyMMddHHmmss` + 4 位随机，风格同订单号）、
+`member_card_id`（入账的储值卡，确认后才回填）、`amount` / `gift_amount` / `paid_amount`、
+`pay_method`（扫码 / 手动 / 现金）、`status` 1 已完成 / 2 待确认 / 3 已作废、`rule_id`（命中的规则）。
+三个索引：`(member_id, create_time)`、`(member_phone)`、`(status, create_time)`。
+
+`db/schema.sql:628` 播种三档规则（1000→150 / 2000→400 / 5000→1200），`INSERT IGNORE` 可重复执行。
+
+### 赠送金额怎么算
+
+`RechargeRuleServiceImpl.matchByAmount` 做**精确等额匹配**：`threshold_amount = amount`，
+不按比例、不向下取最近档、不兜底。充 1000 送 150，充 1200 就一分不送——
+否则「充 5000 送 1200」会在充 4999 时也命中，等于给了个未定义的折扣。
+门店想要连续档位就多配几条规则，而不是让代码去猜。
+
+同店同门槛重复时 `create`/`update` 都拦下，报「已有充值 1000 元的规则，请直接修改那条」——
+两条规则同时命中时送多少说不清。
+
+### 入账口径
+
+- **已完成**：`create` 时当场入账，`deposit()` 拆成**两条** `acc_transaction`：
+  `储值充值 MR…`（`amount`）与 `充值赠送 MR…`（`gift_amount`）。
+  分开记是为了对账时能区分「收进来的钱」与「送出去的钱」，`DEPOSIT` 业务类型不变。
+- **待确认**：只落 `acc_recharge` 一行，不动卡余额；`POST /recharges/{id}/confirm` 才入账。
+  适合「顾客说转了但还没到账」的场景。
+- **作废**：已完成单要先把钱扣回来（`consumeBalance` 冲回 `amount + gift_amount`），
+  余额不足（已被消费）时直接拒绝并报「卡内余额 X 元不足冲回 Y 元（已被消费）」——
+  宁可让店员先处理消费记录，也不留一张白送余额的作废单。作废原因追加到 `remark` 尾部。
+- 充值只能进储值卡：`requireStoredCard` 过滤 `CardType.STORED`，次卡没有余额概念，
+  会员没开储值卡时报「请先在会员页开通储值卡后再充值」。
+
+### 接口清单
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/admin/recharge-rules?status=` | 规则列表，按门槛升序 |
+| GET | `/admin/recharge-rules/stats` | 规则总数 / 启用数 / 最高赠送档 |
+| GET | `/admin/recharge-rules/match?amount=` | 试算某金额命中哪条规则，前端填金额时实时提示 |
+| POST | `/admin/recharge-rules` | 新建规则 |
+| PUT | `/admin/recharge-rules/{id}` | 修改规则 |
+| PUT | `/admin/recharge-rules/{id}/status?status=` | 启停，只认 0 / 1 |
+| DELETE | `/admin/recharge-rules/{id}` | 删除规则（历史充值单靠 `rule_id` 快照，不受影响） |
+| GET | `/admin/recharges/stats?month=` | 本月充值总额 / 笔数（扫码 · 手动）/ 赠送金额 / 未消耗余额 |
+| GET | `/admin/recharges?phone=&payMethod=&status=&from=&to=` | 充值记录列表 |
+| GET | `/admin/recharges/{id}` | 单条详情 |
+| POST | `/admin/recharges` | 新建充值单（`status` 缺省 1 已完成，传 2 则待确认） |
+| POST | `/admin/recharges/{id}/confirm` | 待确认 → 已完成并入账 |
+| POST | `/admin/recharges/{id}/void` | 作废，已完成单会冲回余额 |
+
+`status` 查询参数中文数字都认（`已完成`/`待确认`/`已作废` 或 `1`/`2`/`3`），
+因为前端筛选框给的是中文，直接透传比让页面做映射更不容易错。
+`from`/`to` 是 `yyyy-MM-dd`，`to` 按自然日闭区间处理（`lt(to.plusDays(1).atStartOfDay())`），
+选 12-11 能查到当天 23:59 的单。
+
+### 页面
+
+`static/recharge-rules.html`：三个 KPI 卡（规则总数 / 启用中 / 最高赠送档）+ 全部·启用中·已停用
+分段 + 规则卡列表（「充 1,000 送 150」大字 + 启用开关 + 编辑/删除）。
+`static/recharge.html`：四个 KPI 卡（本月充值总额 / 笔数 / 赠送金额 / 未消耗余额）+
+筛选条（手机号 / 付款方式 / 状态 / 日期区间）+ 充值记录卡片列表。
+待确认的单才有「确认到账」按钮，已完成的只有「作废」。
+
+两个页面都从导航第 5 项「充值」进入，规则页单独挂在导航末尾的「充值规则」，
+`class="sys"` 与业务页在视觉上区分开。
+
+### 一个显示上的坑
+
+金额原本一律走 `plainMoney`（两位小数），规则卡上「充 1,000.00 送 150.00」太吵。
+`app.js` 补了 `amt(v)`：整元不带小数（`toLocaleString('zh-CN')`），非整元回落两位小数。
+只用在**规则与概览**这类整数场景，收银台与流水仍用 `plainMoney`——那里差一分都是账。
+
 ## 下一步
 
 - 微信支付对接（`moxi-pay` 的微信通道仍是桩实现）—— 门店暂时只用支付宝，
   优先级低于下面两项
 - 微信订阅消息：实现 `NoticeSender` 的 WECHAT 通道即可接入
 - 小程序前端（当前仅有后端接口）
-- 管理端八个页面已覆盖收银、预约、排班、会员、项目、库存、报表、提成；
+- 管理端十个页面已覆盖收银、预约、排班、会员、充值、项目、库存、报表、提成、充值规则；
   下一步是收银台前端接上 `/pay/checkout/{payNo}/qr.png` 与 `/done` 两个接口，
   收款时直接弹二维码图片，让扫码付款整条链路闭环
+- 门店静态收款码（`payType=QRCODE`）后端已认，但收银台只暴露了支付宝/现金/刷卡/余额
+  四个按钮，缺一个「顾客扫门店码」的人工确认入口
