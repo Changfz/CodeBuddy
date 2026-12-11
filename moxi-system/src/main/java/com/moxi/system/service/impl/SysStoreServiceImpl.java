@@ -83,7 +83,11 @@ public class SysStoreServiceImpl extends ServiceImpl<SysStoreMapper, SysStore>
         this.update(new UpdateWrapper<SysStore>()
                 .eq("id", storeId)
                 .set("pay_qr_path", store.getPayQrPath()));
-        deleteQuietly(old);
+        // 同一毫秒内连传两次会生成同名文件，此时 old 就是刚写进去的那个；
+        // 照着删会把新图删掉，页面读出来是「上传成功但图片不存在」
+        if (!store.getPayQrPath().equals(old)) {
+            deleteQuietly(old);
+        }
         return store;
     }
 

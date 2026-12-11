@@ -1003,6 +1003,17 @@ TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguratio
 `<workingDirectory>${maven.multiModuleProjectDirectory}</workingDirectory>`，
 不管从哪个模块启动，cwd 都是仓库根，路径解析结果一致。
 
+### 第三个坑：同一毫秒连传两次，新图被自己删掉
+
+文件名是 `pay-qr-{storeId}-{System.currentTimeMillis()}.{ext}`。收银台连点两下
+「上传」，两次调用落在同一毫秒，生成的文件名一模一样；第二次写完图后，
+`deleteQuietly(old)` 里的 `old` 正好就是刚写进去的这个文件名，于是新图被删了，
+库里 `pay_qr_path` 有值、文件却不存在，页面报「图片读取失败」。
+
+这个缺陷是被 `SysStoreServiceTest.onlyOneFileLeftAfterRepeatedUploads` 抓出来的——
+它原本偶发失败（取决于两次调用是否同毫秒），单跑十次才炸一次，很容易被当成
+环境问题忽略。修法是删旧文件前先比一下路径：`old` 与新的相对路径相同就跳过删除。
+
 ## 七期：会员等级与积分
 
 会员此前只有「积分」一个数字（`mbr_member.points`），没有等级，也没有任何一笔
@@ -1254,6 +1265,84 @@ netAmount=176.00 appointmentCount=2 memberCount=6`，趋势七天里只有 12-10
 窄屏（430px）下导航单独折成一行横向滚动，KPI 两列、面板单列。
 全仓 `mvn -o test` 345 个测试通过。
 
+## 十一期：员工账号
+
+排班页的技师下拉、提成的员工归属都读 `sys_user`，但 `sys_user` 一直只有库里的三行
+种子数据，没有任何增删改接口和页面。排班页那句「请先在基础数据里添加技师账号」
+指向一个并不存在的入口——新店开张要加一个技师，只能找开发改库。
+
+这一期把员工账号补齐：新增、改资料、启停、重置密码、删除。
+
+### 数据表（复用 2 张，无新增）
+
+`sys_user` 与 `sys_role` 都是建库时就在的，只是代码里没用到 `sys_role`。
+本轮给 `SysRole` 补了实体与 mapper，角色下拉直接读库，不再在前端写死四个选项——
+以后加一个「店长助理」只需插一行 `sys_role`，页面自动出现。
+
+### 密码怎么存
+
+库里原有的三行是 `{noop}admin123`，新密码写进去是 `{bcrypt}$2a$...`。
+两种前缀同时存在还能互相校验，靠的是 `PasswordEncoderFactories.createDelegatingPasswordEncoder()`：
+它按 `{前缀}` 选编码器，读到 `{noop}` 就用明文比较，读到 `{bcrypt}` 就 bcrypt 比对。
+所以老账号不用迁移，改过密码的账号自动升级成 bcrypt。
+
+编码器在 `SysUserServiceImpl` 里自己 `new` 一个，不从 Spring 注入：`moxi-system`
+同时被 `moxi-admin-api` 和小程序端引用，而小程序端没有 `PasswordEncoder` bean，
+构造器注入会让那边启动直接失败。
+
+### 接口清单
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/admin/staff` | 列表；`keyword` 同时匹配账号与姓名，`roleCode` / `status` 可选筛选 |
+| GET | `/admin/staff/stats` | 概览：总数 / 在岗 / 技师 / 停用 |
+| GET | `/admin/staff/roles` | 角色字典，页面下拉用 |
+| GET | `/admin/staff/{id}` | 单个员工 |
+| POST | `/admin/staff` | 新增，body 收明文密码 |
+| PUT | `/admin/staff/{id}` | 改资料，`password` 留空表示不改 |
+| PUT | `/admin/staff/{id}/password` | 重置密码 |
+| PUT | `/admin/staff/{id}/status?status=0\|1` | 启停 |
+| DELETE | `/admin/staff/{id}` | 逻辑删除（`deleted=1`） |
+
+### 五个设计取舍
+
+1. **收窄视图，不返回 `SysUser`。** 直接返回实体会把 `passwordHash` 一起吐给浏览器，
+   哪怕前端不用也是泄露。`StaffView` 只留 id / 账号 / 姓名 / 角色码 / 角色名 / 状态 /
+   是否内置账号，`passwordHash` 在类型层面就不存在。排班页的 `TherapistView` 是同一思路。
+2. **`admin` 不许停用、不许删除。** 停用自己就再也登不进来，这个坑不好自己爬出来；
+   页面上这两颗按钮对 `admin` 直接 `disabled`，后端也拦一道，不只靠前端。
+3. **改资料时密码留空＝不改。** 空串按「没填」处理。否则编辑姓名时手一滑，
+   密码就被清成空串，员工第二天登录不上还查不出原因。
+4. **停用后从技师下拉里消失。** `listTherapists` 本来就带 `status=1`，
+   所以停用一个技师账号，排班页的技师下拉立刻少一个人——离职直接停用即可，
+   不用改排班逻辑。
+5. **删角色不删数据。** `deleteStaff` 只置 `deleted=1`，`sys_user` 没有 `@TableLogic`，
+   所以查询处都显式带 `deleted=0`。账号删了，历史排班与提成记录仍然指着这个 id，
+   报表不会因为删人而少算。
+
+### 页面
+
+`static/staff.html`（导航末尾 `class="sys"` 组，排在「会员等级」与「门店资料」之间）：
+四张 KPI（员工总数 / 在岗 / 技师 / 已停用）+ 卡片列表。每张卡片一个头像（姓名首字）、
+姓名与角色标签、账号、右侧启停开关、底部「重置密码 / 编辑 / 删除」。
+`admin` 的卡片多一个「店长账号」标签，开关与删除按钮禁用。
+
+工具栏：全部 / 在岗 / 已停用三档 + 账号姓名搜索（300ms 防抖）+ 刷新 + 新增员工。
+抽屉里新增与编辑共用一套表单；「重置密码」是另一个抽屉，要求输两次。
+
+十六张页面的导航都加了这一项。加完之后导航有 16 项，1280 宽会折成两行把
+「当前用户」挤下去，所以 `app.css` 的 `.topnav` 改成 `flex-wrap:nowrap` +
+横向滚动（窄屏媒体查询里本来就是这么处理的），并把每项左右内边距从 11px 收到 9px。
+
+### 验证
+
+新建 `cashier01` 用 `123456` 登录成功；重复建同名报「账号「cashier01」已被占用，请换一个」；
+密码填 `123` 报「密码长度需在 6 到 32 位之间」；角色填 `NOPE` 报「角色不存在：NOPE」。
+改名不动密码后旧密码仍能登录；重置成 `newpass9` 后旧密码 401、新密码 200。
+停用后登录 401，且 `/admin/schedules/therapists` 立刻少这个人；重新启用又出现。
+停用/删除 `admin` 均被拒。删除后列表不再出现，库里是 `deleted=1` 而非物理删除。
+全仓 `mvn -o test` 140 个测试通过。
+
 ## 下一步
 
 - 微信支付对接（`moxi-pay` 的微信通道仍是桩实现）—— 门店暂时只用支付宝，
@@ -1261,8 +1350,8 @@ netAmount=176.00 appointmentCount=2 memberCount=6`，趋势七天里只有 12-10
 - 微信订阅消息：实现 `NoticeSender` 的 WECHAT 通道即可接入；通道没接入时
   `dispatchDue` 会跳过该条并保持待发送，实现上线后自动补发
 - 小程序前端（当前仅有后端接口）
-- 管理端十五个页面已覆盖概览、收银、订单、预约、排班、会员、充值、项目、库存、报表、
-  提成、消息、充值规则、会员等级、门店资料
+- 管理端十六个页面已覆盖概览、收银、订单、预约、排班、会员、充值、项目、库存、报表、
+  提成、消息、充值规则、会员等级、员工账号、门店资料
 - 门店静态收款码（`payType=QRCODE`）已在收银台闭环：付款方式第五个按钮「门店码」，
   点收款直接走 `confirm-offline?payType=QRCODE`，收银员核对顾客到账后人工确认，
   日结按 `qrCodeAmount` 单独对账。它和支付宝的区别是**没有第三方回调**，全靠人眼确认，

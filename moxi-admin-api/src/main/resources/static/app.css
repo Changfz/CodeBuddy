@@ -58,8 +58,12 @@ button{cursor:pointer;background:none;border:0}
 .topbar .right{margin-left:auto;display:flex;align-items:center;gap:14px}
 .who{font-size:var(--fs-meta);color:var(--muted)}
 .who b{color:var(--ink);font-weight:600}
-.topnav{display:flex;align-items:center;gap:2px;margin-left:4px}
-.topnav a{font-size:var(--fs-meta);color:var(--muted);text-decoration:none;padding:7px 11px;border-radius:7px;
+/* 16 项导航在 1280 宽下会折成两行，把「当前用户」挤下去；宁可横向滚动也不换行 */
+.topnav{display:flex;align-items:center;gap:2px;margin-left:4px;
+  flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.topnav::-webkit-scrollbar{display:none}
+.topnav a{font-size:var(--fs-meta);color:var(--muted);text-decoration:none;padding:7px 9px;border-radius:7px;
+  white-space:nowrap;flex:0 0 auto;
   transition:color var(--dur) var(--ease),background var(--dur) var(--ease)}
 .topnav a:hover{color:var(--accent-deep);background:var(--gold-soft)}
 .topnav a[aria-current="page"]{color:var(--accent-deep);font-weight:600;background:var(--gold-soft)}
@@ -208,6 +212,8 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-body)}
 .switch .knob{position:absolute;top:3px;left:3px;width:14px;height:14px;background:#fff;
   border-radius:50%;box-shadow:0 1px 3px rgba(0,0,0,.22);transition:transform var(--dur) var(--ease)}
 .switch[aria-checked="true"] .knob{transform:translateX(16px)}
+/* 店长账号的开关是禁用的：不压暗就还是一颗绿开关，看着像能点 */
+.switch:disabled{opacity:.4;cursor:not-allowed}
 
 /* 提示条 */
 .notice{display:flex;align-items:center;gap:9px;padding:11px 15px;background:var(--gold-soft);
