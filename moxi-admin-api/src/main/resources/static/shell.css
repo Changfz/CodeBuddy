@@ -229,3 +229,74 @@
   .account-name{display:none}
   .account-btn{padding:4px;gap:4px}
 }
+
+/* ---------- 跳页过渡 ---------- */
+/* 以前点导航是「白屏 → 新页」，中间那一下空窗最难受。
+   这里开跨文档 View Transitions：浏览器把旧页拍成快照压住，
+   等新页画好再做一次交叉淡入，旧内容一直留在屏幕上，空窗就没了。
+   只写 CSS、不动跳转代码——location.href 和 <a> 走的是同一条路。 */
+@view-transition{navigation:auto}
+
+/* 侧栏在两页里长得一模一样，让它原地不动，只让右边淡入；
+   否则整页一起闪，反而更像刷新。
+   页头不这么处理：它的底色是 90% 不透明的，两张快照叠在一起
+   会把旧页的标题和标签透出来，看着像重影。页头本来就该换内容，
+   跟着 root 一起淡过去反而更自然。 */
+.sidebar{view-transition-name:shell-nav}
+
+::view-transition-group(shell-nav){animation:none}
+
+/* 只让「旧」那张快照留在上面：侧栏在过渡期间保持上一页的样子
+   （包括高亮项），等新内容淡进来、过渡结束，再一次性换成新页的侧栏。
+   反过来让新快照压在上面，高亮项会先跳到新位置、内容才跟上，
+   眼睛盯着右边，左边却先动了一下，看着像闪。 */
+::view-transition-old(shell-nav){animation:none;mix-blend-mode:normal}
+::view-transition-new(shell-nav){animation:none;opacity:0}
+
+/* 内容区：轻微上移 + 淡入，方向感来自「往下翻了一页」 */
+::view-transition-old(root){animation:vt-out 120ms var(--ease) both}
+::view-transition-new(root){animation:vt-in 200ms var(--ease) both}
+
+@keyframes vt-out{to{opacity:0}}
+@keyframes vt-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* 关掉动效的人不该被这段位移晃到 */
+@media(prefers-reduced-motion:reduce){
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*){animation:none!important}
+}
+
+/* ---------- 跳页缓冲条 ---------- */
+/* 页面是整页重载，服务端慢一点就是「点了没反应」。
+   顶上一条细进度条，点下去立刻出现，走到七成停住等新页；
+   新页一到就补满淡出。宽度过渡刻意比页面加载慢，看着才像在等。
+
+   不给它 view-transition-name：跨页快照只认 root 和侧栏，
+   条子跟着 root 一起淡入淡出正好——它是「这一页在加载」的标记，
+   不该跨页冻结在屏幕上。 */
+.nav-progress{
+  position:fixed;left:0;top:0;z-index:60;
+  height:2px;width:0;
+  background:linear-gradient(90deg,var(--gold),var(--accent));
+  box-shadow:0 0 8px -2px var(--accent);
+  opacity:0;pointer-events:none;
+  transition:width .42s var(--ease),opacity .2s var(--ease);
+}
+.nav-progress.on{opacity:1}
+/* 收尾分两步：先把宽度补到 100%（linear，像真在下载），
+   停一下再单独淡掉。两件事分开做，条子才不会边淡边缩回去。 */
+.nav-progress.done{transition:width .16s linear}
+.nav-progress.out{opacity:0;transition:opacity .22s var(--ease)}
+
+/* 点了还没走的时候，内容区轻轻退一格，让位给即将到来的新页。
+   只降饱和不降透明，字还得看得清。 */
+.app.leaving .main>.board,
+.app.leaving .main>.workspace,
+.app.leaving .main>.store-wrap{opacity:.55;transition:opacity .18s var(--ease)}
+
+@media(prefers-reduced-motion:reduce){
+  .nav-progress{transition-duration:.01ms}
+  .app.leaving .main>*{opacity:1!important;transition:none}
+}
+

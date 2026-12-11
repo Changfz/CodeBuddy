@@ -110,14 +110,151 @@
     KEY: ROLE_KEY
   };
 
+  /* ===================== 跳页缓冲 ===================== */
+  /* 页面是整页重载：点下去到新页画出来之间，浏览器只会干等，
+     用户看到的是「点了没反应」。这里点下去立刻在顶上拉一条细进度条，
+     走到七成停住；新页一到（本脚本在 <head> 里先跑）补满再淡出。
+
+     放在这里而不是 shell.js：五个老页面不走 app.js，
+     只有这个脚本每页都有，而且它在 <head>，赶得上首帧。 */
+  var NAV_KEY = 'moxi.nav.at';
+  var NAV_TTL = 15000;
+  var WATCHDOG = 6000;
+  var bar = null;
+  var dimTimer = 0;
+  var watchdog = 0;
+
+  function navBar() {
+    if (bar && bar.parentNode) return bar;
+    bar = document.getElementById('navProgress');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'navProgress';
+      bar.className = 'nav-progress';
+      bar.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(bar);
+    }
+    return bar;
+  }
+
+  /* 点了链接，但还没离开这一页 */
+  function startNav() {
+    var el = navBar();
+    el.classList.remove('done', 'out');
+    /* 先量一帧 0 宽再给 70%，否则宽度过渡不会触发，条子是直接蹦出来的 */
+    el.style.width = '0';
+    el.classList.add('on');
+    void el.offsetWidth;
+    el.style.width = '70%';
+    try { sessionStorage.setItem(NAV_KEY, String(Date.now())); } catch (e) {}
+
+    /* 本地跳转常常 100ms 内就完成，立刻变暗反而像闪了一下；
+       所以慢到 150ms 还没走，才让内容区退一格。 */
+    clearTimeout(dimTimer);
+    dimTimer = setTimeout(function () {
+      var app = document.getElementById('app');
+      if (app) app.classList.add('leaving');
+    }, 150);
+
+    /* 兜底：新页正常会立刻顶掉这一页，脚本根本没机会跑完这个定时器。
+       它真跑到了，说明这次跳转没发生（被拦、目标变成下载、或同页锚点），
+       那就自己收场，别把「正在加载」永远挂在屏幕上。 */
+    clearTimeout(watchdog);
+    watchdog = setTimeout(cancelNav, WATCHDOG);
+  }
+
+  /* 新页跑起来了：把条子补满、淡掉，并清掉上一位留下的状态 */
+  function finishNav() {
+    clearTimeout(dimTimer);
+    clearTimeout(watchdog);
+    var app = document.getElementById('app');
+    if (app) app.classList.remove('leaving');
+
+    var at = 0;
+    try { at = parseInt(sessionStorage.getItem(NAV_KEY) || '0', 10) || 0; } catch (e) { at = 0; }
+    try { sessionStorage.removeItem(NAV_KEY); } catch (e) {}
+    /* 浏览器后退/直接敲地址进来时没有起点，不该凭空冒一条进度条 */
+    if (!at || Date.now() - at > NAV_TTL) return;
+
+    /* 接着旧页那根 70% 的条子继续走，不要从 0 重新长一遍：
+       先把宽度无动画地摆到 70%，下一帧再交给 CSS 过渡补到 100%。 */
+    var el = navBar();
+    el.classList.remove('done');
+    el.classList.add('on');
+    el.style.transition = 'none';
+    el.style.width = '70%';
+    void el.offsetWidth;
+    el.style.transition = '';
+    el.classList.add('done');
+    el.style.width = '100%';
+
+    /* 补满后先亮着停一下再淡掉，让人看见「走完了」而不是一闪而过 */
+    setTimeout(function () { el.classList.add('out'); }, 220);
+    setTimeout(function () {
+      /* 回到初始态：条子已经淡没了，这时把宽度归零不会被看见 */
+      el.classList.remove('on', 'done', 'out');
+      el.style.width = '0';
+    }, 520);
+  }
+
+  /* 统一跳转入口：location.href 不会触发点击事件，走这里才有进度条 */
+  function go(url) {
+    startNav();
+    location.href = url;
+  }
+
+  /* 点了但没走成（下载、404、浏览器拦了）：把条子和退格都收回来，
+     否则页面会一直半透明地停在那里，看着像卡死。 */
+  function cancelNav() {
+    clearTimeout(dimTimer);
+    clearTimeout(watchdog);
+    var app = document.getElementById('app');
+    if (app) app.classList.remove('leaving');
+    var el = document.getElementById('navProgress');
+    if (el) { el.classList.remove('on', 'done', 'out'); el.style.width = '0'; }
+    try { sessionStorage.removeItem(NAV_KEY); } catch (e) {}
+  }
+
+  /* 后退回来时页面是从 bfcache 里直接抬出来的，脚本不会重跑，
+     上一轮留下的进度条状态得在这里抹掉。 */
+  addEventListener('pageshow', function (e) {
+    if (e.persisted) cancelNav();
+  });
+
+  /* 同源链接一律接管：侧栏、标签、页内「去收银台」按钮都走这条路。
+     带修饰键（新标签页打开）和 target=_blank 的不拦，那是用户明确要开新页。
+
+     监听挂在冒泡阶段（不是捕获）：页面自己的点击处理可能 preventDefault
+     把链接改成打开抽屉之类，那种情况不该拉进度条。冒泡到 document 时
+     defaultPrevented 已经是最终结果了。 */
+  document.addEventListener('click', function (e) {
+    if (e.defaultPrevented || e.button !== 0) return;
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!a) return;
+    if (a.target && a.target !== '_self') return;
+    if (a.hasAttribute('download')) return;
+    var href = a.getAttribute('href') || '';
+    if (!href || href.charAt(0) === '#') return;
+    if (a.origin !== location.origin) return;
+    if (!/\.html(\?|$)/.test(a.pathname)) return;
+    startNav();
+  });
+
+  window.MOXI_NAV = { start: startNav, finish: finishNav, go: go, cancel: cancelNav };
+
   /* 这个脚本在 <head> 里，比 <body> 先跑：标记赶在首帧之前落下 */
   markAuthed();
 
   /* 老页面不会自己调 applyNav，这里替它们做。
      导航在登录前就存在于 DOM 里（只是被 #app 藏着），所以现在就过滤没问题。 */
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', applyNav);
+    document.addEventListener('DOMContentLoaded', function () {
+      applyNav();
+      finishNav();
+    });
   } else {
     applyNav();
+    finishNav();
   }
 })();

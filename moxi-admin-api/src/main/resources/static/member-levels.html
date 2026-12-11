@@ -382,7 +382,7 @@ $('statusSeg').querySelectorAll('button').forEach(btn => {
 
 $('reloadBtn').addEventListener('click', refresh);
 $('addBtn').addEventListener('click', () => openEditor(null));
-$('gotoMembers').addEventListener('click', () => { location.href = '/members.html'; });
+$('gotoMembers').addEventListener('click', () => { MOXI_NAV.go('/members.html'); });
 
 bootPage(refresh);
 </script>

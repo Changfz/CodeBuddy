@@ -461,7 +461,7 @@ $('kw').addEventListener('input', debounce(() => {
 
 $('reloadBtn').addEventListener('click', refresh);
 $('addBtn').addEventListener('click', () => openEditor(null));
-$('gotoSchedule').addEventListener('click', () => { location.href = '/schedule.html'; });
+$('gotoSchedule').addEventListener('click', () => { MOXI_NAV.go('/schedule.html'); });
 
 bootPage(async () => {
   await loadRoles();

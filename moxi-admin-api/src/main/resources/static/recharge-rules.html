@@ -355,7 +355,7 @@ $('statusSeg').querySelectorAll('button').forEach(btn => {
 
 $('reloadBtn').addEventListener('click', refresh);
 $('addBtn').addEventListener('click', () => openEditor(null));
-$('gotoRecharge').addEventListener('click', () => { location.href = '/recharge.html'; });
+$('gotoRecharge').addEventListener('click', () => { MOXI_NAV.go('/recharge.html'); });
 
 bootPage(refresh);
 </script>

@@ -323,7 +323,11 @@
     var left = list[idx - 1] ? list[idx - 1].href : HOME;
     list.splice(idx, 1);
     writeTabs(list);
-    if (href === here()) { location.href = left; return; }
+    /* 走 MOXI_NAV 才有跳页进度条；没有它（理论上不会）就退回裸跳转 */
+    if (href === here()) {
+      if (window.MOXI_NAV) MOXI_NAV.go(left); else location.href = left;
+      return;
+    }
     renderTabs();
   }
 

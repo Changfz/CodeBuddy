@@ -381,7 +381,7 @@ $('resetBtn').addEventListener('click', () => {
 });
 
 $('reloadBtn').addEventListener('click', refresh);
-$('gotoCashier').addEventListener('click', () => { location.href = '/cashier.html'; });
+$('gotoCashier').addEventListener('click', () => { MOXI_NAV.go('/cashier.html'); });
 
 bootPage(refresh);
 </script>
