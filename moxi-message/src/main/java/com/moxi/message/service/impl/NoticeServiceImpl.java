@@ -5,8 +5,10 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.moxi.common.BusinessException;
 import com.moxi.common.ErrorCode;
 import com.moxi.message.dto.NoticeRequest;
+import com.moxi.message.dto.NoticeView;
 import com.moxi.message.entity.Notice;
 import com.moxi.message.mapper.NoticeMapper;
+import com.moxi.message.mapper.NoticeQueryMapper;
 import com.moxi.message.sender.NoticeSender;
 import com.moxi.message.service.NoticeService;
 import org.springframework.dao.DuplicateKeyException;
@@ -21,8 +23,10 @@ import java.util.Map;
 public class NoticeServiceImpl extends ServiceImpl<NoticeMapper, Notice> implements NoticeService {
 
     private final Map<String, NoticeSender> senders = new HashMap<>();
+    private final NoticeQueryMapper noticeQueryMapper;
 
-    public NoticeServiceImpl(List<NoticeSender> senderList) {
+    public NoticeServiceImpl(List<NoticeSender> senderList, NoticeQueryMapper noticeQueryMapper) {
+        this.noticeQueryMapper = noticeQueryMapper;
         for (NoticeSender sender : senderList) {
             senders.put(sender.channel(), sender);
         }
@@ -101,6 +105,30 @@ public class NoticeServiceImpl extends ServiceImpl<NoticeMapper, Notice> impleme
             }
         }
         return sent;
+    }
+
+    @Override
+    public List<NoticeView> listViews(NoticeView.Query query) {
+        NoticeView.Query q = query == null ? new NoticeView.Query() : query;
+        int limit = q.getLimit() == null ? 50 : Math.min(Math.max(q.getLimit(), 1), 200);
+        return noticeQueryMapper.selectViews(q, limit);
+    }
+
+    @Override
+    public NoticeView.Stats stats() {
+        LocalDateTime todayStart = java.time.LocalDate.now().atStartOfDay();
+        NoticeView.Stats s = new NoticeView.Stats();
+        s.setPending(noticeQueryMapper.countPending());
+        s.setSent(noticeQueryMapper.countSent());
+        s.setFailed(noticeQueryMapper.countFailed());
+        s.setTodayCreated(noticeQueryMapper.countCreatedBetween(todayStart, todayStart.plusDays(1)));
+        s.setByType(noticeQueryMapper.countPendingByType());
+        return s;
+    }
+
+    @Override
+    public boolean requeue(Long id) {
+        return noticeQueryMapper.requeue(id) > 0;
     }
 
     private String truncate(String message) {

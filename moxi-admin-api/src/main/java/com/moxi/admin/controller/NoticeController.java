@@ -2,6 +2,7 @@ package com.moxi.admin.controller;
 
 import com.moxi.common.Result;
 import com.moxi.message.dto.NoticeRequest;
+import com.moxi.message.dto.NoticeView;
 import com.moxi.message.entity.Notice;
 import com.moxi.message.service.NoticeService;
 import com.moxi.message.task.ReminderGenerator;
@@ -33,6 +34,41 @@ public class NoticeController {
         return Result.ok(notice);
     }
 
+    /**
+     * 消息列表：带会员手机号，可按类型、通道、状态、手机号筛。
+     * sendStatus 传 -1 表示「未发出」，即待发送与发送失败两种一起看。
+     */
+    @GetMapping
+    public Result<List<NoticeView>> list(
+            @RequestParam(required = false) String noticeType,
+            @RequestParam(required = false) String channel,
+            @RequestParam(required = false) Integer sendStatus,
+            @RequestParam(required = false) String phone,
+            @RequestParam(defaultValue = "50") int limit) {
+        NoticeView.Query q = new NoticeView.Query();
+        q.setNoticeType(trimToNull(noticeType));
+        q.setChannel(trimToNull(channel));
+        q.setSendStatus(sendStatus);
+        q.setPhone(trimToNull(phone));
+        q.setLimit(limit);
+        return Result.ok(noticeService.listViews(q));
+    }
+
+    /** 概览：待发、已发、失败、今日新增、待发按类型分布。 */
+    @GetMapping("/stats")
+    public Result<NoticeView.Stats> stats() {
+        return Result.ok(noticeService.stats());
+    }
+
+    /** 把发送失败的消息重新排队，避免一条通道抖动就让消息永久卡在失败态。 */
+    @PostMapping("/{id}/requeue")
+    public Result<Map<String, Object>> requeue(@PathVariable Long id) {
+        if (!noticeService.requeue(id)) {
+            return Result.fail(400, "只有发送失败的消息可以重新排队");
+        }
+        return Result.ok(Map.of("requeued", 1));
+    }
+
     /** 待发队列，便于排查「为什么没收到」。 */
     @GetMapping("/pending")
     public Result<List<Notice>> pending(
@@ -60,5 +96,14 @@ public class NoticeController {
     @PostMapping("/dispatch")
     public Result<Map<String, Integer>> dispatch(@RequestParam(defaultValue = "100") int batchSize) {
         return Result.ok(Map.of("sent", noticeService.dispatchDue(batchSize)));
+    }
+
+    /** 空白串按「没传」处理，避免把空字符串当筛选条件带进 SQL。 */
+    private static String trimToNull(String s) {
+        if (s == null) {
+            return null;
+        }
+        String t = s.trim();
+        return t.isEmpty() ? null : t;
     }
 }

@@ -2,8 +2,10 @@ package com.moxi.message.service;
 
 import com.moxi.common.BusinessException;
 import com.moxi.message.dto.NoticeRequest;
+import com.moxi.message.dto.NoticeView;
 import com.moxi.message.entity.Notice;
 import com.moxi.message.mapper.NoticeMapper;
+import com.moxi.message.mapper.NoticeQueryMapper;
 import com.moxi.message.sender.NoticeSender;
 import com.moxi.message.service.impl.NoticeServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
@@ -20,15 +22,17 @@ import static org.mockito.Mockito.*;
 class NoticeServiceTest {
 
     private NoticeMapper mapper;
+    private NoticeQueryMapper queryMapper;
     private NoticeSender inapp;
     private NoticeServiceImpl service;
 
     @BeforeEach
     void setUp() {
         mapper = mock(NoticeMapper.class);
+        queryMapper = mock(NoticeQueryMapper.class);
         inapp = mock(NoticeSender.class);
         when(inapp.channel()).thenReturn("INAPP");
-        service = spy(new NoticeServiceImpl(List.of(inapp)));
+        service = spy(new NoticeServiceImpl(List.of(inapp), queryMapper));
         lenient().doReturn(mapper).when(service).getBaseMapper();
         lenient().doReturn(true).when(service).save(any(Notice.class));
     }
@@ -164,5 +168,51 @@ class NoticeServiceTest {
         when(mapper.countUnread(1L)).thenReturn(3);
         assertEquals(3, service.countUnread(1L));
         verify(mapper).countUnread(1L);
+    }
+
+    @Test
+    void listViewsClampsLimit() {
+        when(queryMapper.selectViews(any(NoticeView.Query.class), anyInt())).thenReturn(List.of());
+        NoticeView.Query q = new NoticeView.Query();
+        q.setLimit(9999);
+        service.listViews(q);
+        verify(queryMapper).selectViews(any(NoticeView.Query.class), eq(200));
+    }
+
+    @Test
+    void listViewsDefaultsToFifty() {
+        when(queryMapper.selectViews(any(NoticeView.Query.class), anyInt())).thenReturn(List.of());
+        service.listViews(null);
+        verify(queryMapper).selectViews(any(NoticeView.Query.class), eq(50));
+    }
+
+    @Test
+    void statsAggregatesFourCountersAndTypeBreakdown() {
+        when(queryMapper.countPending()).thenReturn(5);
+        when(queryMapper.countSent()).thenReturn(12);
+        when(queryMapper.countFailed()).thenReturn(2);
+        when(queryMapper.countCreatedBetween(any(), any())).thenReturn(4);
+        NoticeView.TypeCount tc = new NoticeView.TypeCount();
+        tc.setNoticeType("APPOINT_REMIND");
+        tc.setCount(5);
+        when(queryMapper.countPendingByType()).thenReturn(List.of(tc));
+
+        NoticeView.Stats s = service.stats();
+        assertEquals(5, s.getPending());
+        assertEquals(12, s.getSent());
+        assertEquals(2, s.getFailed());
+        assertEquals(4, s.getTodayCreated());
+        assertEquals(1, s.getByType().size());
+        assertEquals("APPOINT_REMIND", s.getByType().get(0).getNoticeType());
+    }
+
+    @Test
+    void requeueOnlyTouchesFailedRows() {
+        when(queryMapper.requeue(9L)).thenReturn(1);
+        assertTrue(service.requeue(9L));
+
+        // 已发送的消息不能被重置回待发，否则会重复推送
+        when(queryMapper.requeue(10L)).thenReturn(0);
+        assertFalse(service.requeue(10L));
     }
 }

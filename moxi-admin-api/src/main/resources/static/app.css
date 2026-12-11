@@ -277,4 +277,9 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-body)}
   .kpis{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
   .search{min-width:0;flex:1 1 100%}
 }
+/* 消息中心：消息全文（详情抽屉里用） */
+.msg-title{font-family:"Songti SC",Georgia,serif;font-size:var(--fs-sub);font-weight:600;
+  letter-spacing:.04em;line-height:1.4;margin-bottom:6px}
+.msg-body{font-size:var(--fs-body);line-height:1.85;color:var(--ink-2);white-space:pre-wrap}
+
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01ms!important}}

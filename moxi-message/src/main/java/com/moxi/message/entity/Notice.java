@@ -25,4 +25,6 @@ public class Notice {
     private LocalDateTime planTime;
     private LocalDateTime sendTime;
     private String failReason;
+    /** 入队时间，由数据库默认值填充。 */
+    private LocalDateTime createTime;
 }

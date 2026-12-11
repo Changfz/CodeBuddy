@@ -1133,14 +1133,69 @@ TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguratio
 另外给新代码补了 4 个测试：`limit` 顶到 200、不传默认 50、详情填明细与手机号、
 `SUM` 无数据返回 `null` 时概览要显示 0 而不是 `NaN`。
 
+## 九期：消息中心与消息页
+
+`moxi-message` 早就有发送链路（`NoticeService.dispatchDue` + `NoticeSender`），
+也有 `POST /admin/notices/generate` 扫明天的预约和七天内到期的次卡入队，
+但门店没有任何地方能看见队列——提醒发出去了没有、失败了几条、失败原因是什么，
+全靠翻数据库。这一期把队列摆到台面上。
+
+### 接口清单
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/admin/notices` | 列表，支持 `phone`、`noticeType`、`channel`、`sendStatus`、`limit` |
+| GET | `/admin/notices/stats` | 待发送 / 已发送 / 发送失败 / 今日新增，附待发按类型分布 |
+| POST | `/admin/notices/{id}/requeue` | 失败的消息重新排队 |
+| POST | `/admin/notices/generate` | 生成预约与次卡到期提醒（原有） |
+| POST | `/admin/notices/dispatch` | 立即推送一批（原有） |
+
+### 三个设计取舍
+
+1. **`sendStatus` 传 `-1` 表示「未发出」。** 库里 0 是待发送、2 是发送失败，
+   门店真正关心的是「这条还没发出去」这个合集，所以列表接口把 `-1` 翻译成
+   `send_status IN (0,2)`，页面下拉里也就有「未发出」这一项。
+2. **重新排队只动失败态。** `requeue` 的 SQL 带 `AND send_status = 2`，
+   成功或待发的记录改不动。否则手一抖点两下，一条已经发出去的消息会再发一遍。
+3. **手机号同样走 join。** 与订单列表一致，`LEFT JOIN mbr_member` 取 `phone`，
+   消息模块不依赖会员模块。
+
+### 页面
+
+`static/notices.html`：四个 KPI（待发送 / 已发送 / 发送失败 / 今日新增，
+待发送那张卡副标题直接列出按类型的积压分布）+ 消息卡列表
+（会员手机号脱敏或「会员已删除」、标题、计划发送时间，卡身三列类型·通道·关联单号，
+卡脚状态标签 + 失败时的「重新排队」+ 详情按钮）。抽屉上半是 `dl.kv` 字段表，
+下半是消息全文（`.msg-title` + `.msg-body`，正文 `pre-wrap` 保留换行）。
+
+工具栏三个按钮：「刷新」「生成提醒」「立即推送」。生成提醒会告诉你
+新增了几条预约提醒、几条到期提醒，一条都没有时提示「没有需要提醒的预约或次卡」。
+
+十四个页面的导航在「提成」之后插入「消息」。
+
+### 一个坑
+
+`NoticeController` 新加的 `trimToNull` 第一次用脚本插到了类中间，
+编译报「找不到符号: 方法 trimToNull」，把私有方法挪到类尾才对。
+`NoticeServiceTest` 也因为 `NoticeServiceImpl` 构造器多了一个
+`NoticeQueryMapper` 而编译失败，补 `@Mock` 传进去即可。
+
+### 验证
+
+在库里把一条历史消息改成 `send_status=2` 并写一句失败原因，页面立刻显示红色
+「发送失败」标签和「重新排队」；点重新排队后落库为 `send_status=0`、`fail_reason=NULL`，
+KPI 从「发送失败 1」变成「待发送 1」；再点「立即推送」，该条 `send_status=1`
+并写入 `send_time`。全仓 `mvn -o test` 333 个测试通过。
+
 ## 下一步
 
 - 微信支付对接（`moxi-pay` 的微信通道仍是桩实现）—— 门店暂时只用支付宝，
   优先级低于下面两项
-- 微信订阅消息：实现 `NoticeSender` 的 WECHAT 通道即可接入
+- 微信订阅消息：实现 `NoticeSender` 的 WECHAT 通道即可接入；通道没接入时
+  `dispatchDue` 会跳过该条并保持待发送，实现上线后自动补发
 - 小程序前端（当前仅有后端接口）
-- 管理端十三个页面已覆盖收银、订单、预约、排班、会员、充值、项目、库存、报表、提成、
-  充值规则、会员等级、门店资料
+- 管理端十四个页面已覆盖收银、订单、预约、排班、会员、充值、项目、库存、报表、提成、
+  消息、充值规则、会员等级、门店资料
 - 门店静态收款码（`payType=QRCODE`）已在收银台闭环：付款方式第五个按钮「门店码」，
   点收款直接走 `confirm-offline?payType=QRCODE`，收银员核对顾客到账后人工确认，
   日结按 `qrCodeAmount` 单独对账。它和支付宝的区别是**没有第三方回调**，全靠人眼确认，
