@@ -253,6 +253,18 @@
     .catalog{grid-template-rows:auto auto auto;border-right:0;border-bottom:1px solid var(--hair-3)}
     .catalog-body{overflow:visible}
     .cart-lines{overflow:visible;max-height:none}
+    /* 窄屏：导航单独占一行横向滚动，标题不许折成两行 */
+    /* 行数各页不同（有的多一条筛选栏），一律按内容高度排 */
+    .app{grid-template-rows:none;grid-template-columns:minmax(0,1fr);align-content:start}
+    .tbl th,.tbl td{white-space:nowrap}
+    .tbl-wrap{-webkit-overflow-scrolling:touch}
+    .topbar,.toolbar,.board{min-width:0;max-width:100%}
+    .topbar{flex-wrap:wrap;min-height:60px;padding-top:9px;padding-bottom:9px;gap:10px}
+    .topbar h1{white-space:nowrap}
+    .topbar .right{margin-left:auto}
+    .topnav{order:10;flex:1 1 100%;margin-left:0;overflow-x:auto;max-width:100%;
+      padding-bottom:2px;-webkit-overflow-scrolling:touch}
+    .topnav a{white-space:nowrap;padding:6px 9px}
   }
   @media(prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01ms!important}}
 </style>
@@ -287,6 +299,7 @@
     <span class="sep" aria-hidden="true"></span>
     <span class="sub">艾灸养生店</span>
     <nav class="topnav" aria-label="主导航">
+      <a href="/index.html">概览</a>
       <a href="/cashier.html" aria-current="page">收银台</a>
       <a href="/orders.html">订单</a>
       <a href="/appointments.html">预约</a>
@@ -341,7 +354,7 @@
 
       <div class="cart-lines" id="cartLines">
         <div class="empty">
-          <div><span class="mark" aria-hidden="true">單</span>还没有选择项目<br>左侧点选即可加入</div>
+          <div><span class="mark" aria-hidden="true">單</span>还没有选择项目<br>点选项目即可加入</div>
         </div>
       </div>
 
@@ -763,7 +776,7 @@
     if (!state.cart.length) {
       const empty = document.createElement('div');
       empty.className = 'empty';
-      empty.innerHTML = '<div><span class="mark" aria-hidden="true">單</span>还没有选择项目<br>左侧点选即可加入</div>';
+      empty.innerHTML = '<div><span class="mark" aria-hidden="true">單</span>还没有选择项目<br>点选项目即可加入</div>';
       box.append(empty);
     } else {
       state.cart.forEach((line, i) => {

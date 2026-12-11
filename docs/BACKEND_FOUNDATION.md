@@ -992,6 +992,17 @@ TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguratio
 `function`，因为它在 app.js 里），就能定位到内联脚本没执行。
 教训：`app.js` 已经声明的常量，页面里不要再声明一次。
 
+### 第二个坑：图片「上传成功但读不出来」
+
+`moxi.upload.dir` 是相对路径（默认 `data/uploads`），按**进程工作目录**解析。
+`spring-boot:run` 默认把 cwd 设成模块目录 `moxi-admin-api/`，于是在仓库根上传的图
+（`data/uploads/store-qr/...`）读不到，页面显示「图片读取失败」、接口返回 404，
+而库里 `pay_qr_path` 明明有值。
+
+修法：`moxi-admin-api/pom.xml` 给 `spring-boot-maven-plugin` 钉住
+`<workingDirectory>${maven.multiModuleProjectDirectory}</workingDirectory>`，
+不管从哪个模块启动，cwd 都是仓库根，路径解析结果一致。
+
 ## 七期：会员等级与积分
 
 会员此前只有「积分」一个数字（`mbr_member.points`），没有等级，也没有任何一笔
@@ -1187,6 +1198,62 @@ TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguratio
 KPI 从「发送失败 1」变成「待发送 1」；再点「立即推送」，该条 `send_status=1`
 并写入 `send_time`。全仓 `mvn -o test` 333 个测试通过。
 
+## 十期：首页概览
+
+`/` 一直是 404：`SecurityConfig` 放行了根路径，但 `static/index.html` 根本不存在，
+也没有对应的接口。门店每天开门第一件事是「今天有几单、几个人来、收了多少钱、
+有没有该补的货」，这些数散在报表、预约、库存、消息四个模块里，逐个页面翻太慢。
+这一期补上首页。
+
+### 接口清单
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/admin/dashboard` | 一次返回当天 KPI、近七天趋势、今日预约、缺货清单、待发消息；`storeId` 默认 1，`date` 缺省今天 |
+
+响应结构见 `moxi-admin-api/.../dto/DashboardView.java`：`date` / `today` / `trend` /
+`appointments` / `lowStock` / `pendingNotices`。
+
+### 四个设计取舍
+
+1. **一个请求合成四个模块。** 首页如果开四个请求，四份数据到达顺序不定，
+   页面会先空后跳；合成一个响应虽然让 controller 依赖了四个模块的 service，
+   但换来的是一次渲染到位，门店开屏不会闪。
+2. **趋势固定七天，缺的日子补零。** `reportService.dailySettlementRange` 只返回
+   有结算记录的日子，`trend()` 从 `day.minusDays(6)` 逐日填，没数就是 0，
+   保证柱状图永远是七根，不会因为中间断一天就错位。
+3. **缺货只取前六条。** 首页是提示不是库存页，`lowStocks()` 只收
+   `warnStock > 0 && 库存 <= 预警线` 的启用商品，按名称排序后截前六。
+   库存行不存在按 0 算——刚建的商品还没入库，比「没数据就不提示」更符合直觉。
+4. **到店人数把「已到店」和「已完成」都算上。** 顾客做完项目后状态会流转到
+   已完成，如果只数 ARRIVED，晚上的到店数会倒退，看着像人没来。
+
+### 页面
+
+`static/index.html`：六张 KPI（实收 / 净收入 / 今日单量 / 今日预约 / 会员总数 /
+待办提醒）+ 2×2 面板（近七天实收柱状图、今日预约时间轴、该补货了、待发消息）。
+工具栏「看昨天 / 刷新 / 去收银」——看昨天会把标题、KPI 文案、空态一起改成「昨日」，
+不只换数字。
+
+十四张页面的导航在「收银台」之前插入「概览」。
+
+### 两个坑
+
+1. **`Map.of()` 的 `get(null)` 会抛 NPE。** `phoneMap()` 没有会员时返回 `Map.of()`，
+   散客预约的 `memberId` 是 null，直接 `phones.get(null)` 直接 NPE，整页 500。
+   改成先判 `memberId == null`。这个坑是单元测试先炸出来的。
+2. **改 `static/` 下的文件只重启不生效。** 静态资源在 `mvn install` 时被打进 jar，
+   改完 CSS 必须重新 `install` 再重启，`curl` 一下确认新规则在不在。
+
+### 验证
+
+`/admin/dashboard` 返回当天 `orderCount=3 payAmount=1456.00 refundAmount=1280.00
+netAmount=176.00 appointmentCount=2 memberCount=6`，趋势七天里只有 12-10 与 12-11
+有值。库里把「艾条」的 `warn_stock` 改成 120（现有 98）、把一条历史消息改成
+`send_status=0`，首页立刻出现缺货一行与待发消息一行，KPI「待办提醒」变 1。
+窄屏（430px）下导航单独折成一行横向滚动，KPI 两列、面板单列。
+全仓 `mvn -o test` 345 个测试通过。
+
 ## 下一步
 
 - 微信支付对接（`moxi-pay` 的微信通道仍是桩实现）—— 门店暂时只用支付宝，
@@ -1194,8 +1261,8 @@ KPI 从「发送失败 1」变成「待发送 1」；再点「立即推送」，
 - 微信订阅消息：实现 `NoticeSender` 的 WECHAT 通道即可接入；通道没接入时
   `dispatchDue` 会跳过该条并保持待发送，实现上线后自动补发
 - 小程序前端（当前仅有后端接口）
-- 管理端十四个页面已覆盖收银、订单、预约、排班、会员、充值、项目、库存、报表、提成、
-  消息、充值规则、会员等级、门店资料
+- 管理端十五个页面已覆盖概览、收银、订单、预约、排班、会员、充值、项目、库存、报表、
+  提成、消息、充值规则、会员等级、门店资料
 - 门店静态收款码（`payType=QRCODE`）已在收银台闭环：付款方式第五个按钮「门店码」，
   点收款直接走 `confirm-offline?payType=QRCODE`，收银员核对顾客到账后人工确认，
   日结按 `qrCodeAmount` 单独对账。它和支付宝的区别是**没有第三方回调**，全靠人眼确认，

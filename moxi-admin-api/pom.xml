@@ -94,6 +94,15 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <!--
+                      工作目录钉在仓库根，不留在 moxi-admin-api 模块目录。
+                      spring-boot:run 默认用模块目录当 cwd，而 moxi.upload.dir 是相对
+                      cwd 解析的，结果上传的收款码写进 moxi-admin-api/data/uploads，
+                      换成本仓根启动就读不到，页面显示「图片读取失败」。
+                    -->
+                    <workingDirectory>${maven.multiModuleProjectDirectory}</workingDirectory>
+                </configuration>
             </plugin>
         </plugins>
     </build>

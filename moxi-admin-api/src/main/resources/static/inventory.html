@@ -16,7 +16,8 @@
   .tabs .cnt{font-size:11px;color:var(--muted);margin-left:5px;font-variant-numeric:tabular-nums}
   /* .seg 自带 display:flex，会盖掉 [hidden]，得显式关掉 */
   .seg[hidden]{display:none}
-  .app{grid-template-rows:64px auto auto minmax(0,1fr)}
+  /* 行数本页特有，但只在大屏生效：窄屏要交给 app.css 的内容高度排版 */
+  @media(min-width:861px){.app{grid-template-rows:64px auto auto minmax(0,1fr)}}
 
   /* 低于预警线的行给一条左侧色条，扫一眼就能挑出来 */
   .tbl tr.low td:first-child{box-shadow:inset 2px 0 0 var(--bad)}
@@ -63,6 +64,7 @@
     <span class="sep" aria-hidden="true"></span>
     <span class="sub">艾灸养生店</span>
     <nav class="topnav" aria-label="主导航">
+      <a href="/index.html">概览</a>
       <a href="/cashier.html">收银台</a>
       <a href="/orders.html">订单</a>
       <a href="/appointments.html">预约</a>
