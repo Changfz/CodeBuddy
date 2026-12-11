@@ -206,6 +206,7 @@
   }
   @media(prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01ms!important}}
 </style>
+<script src="/role-guard.js"></script>
 </head>
 <body>
 
@@ -973,6 +974,7 @@
   function logout(silent) {
     sessionStorage.removeItem(TOKEN_KEY);
     sessionStorage.removeItem(NAME_KEY);
+    sessionStorage.removeItem(MOXI_ROLE.KEY);
     $('app').hidden = true;
     $('gate').hidden = false;
     if (!silent) toast('已退出');
@@ -991,7 +993,8 @@
         body: JSON.stringify({ username: $('username').value.trim(), password: $('password').value })
       });
       sessionStorage.setItem(TOKEN_KEY, data.token);
-      sessionStorage.setItem(NAME_KEY, $('username').value.trim());
+      sessionStorage.setItem(NAME_KEY, data.realName || $('username').value.trim());
+      sessionStorage.setItem(MOXI_ROLE.KEY, data.roleCode || 'ADMIN');
       enterApp();
     } catch (e) {
       $('loginErr').textContent = e.message;
@@ -1007,6 +1010,8 @@
     $('gate').hidden = true;
     $('app').hidden = false;
     $('whoName').textContent = sessionStorage.getItem(NAME_KEY) || '—';
+    if (!MOXI_ROLE.guardPage()) return;
+    MOXI_ROLE.applyNav();
     syncSeg();
     load();
   }

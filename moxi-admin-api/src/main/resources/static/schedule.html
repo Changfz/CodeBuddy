@@ -127,6 +127,10 @@
     opacity:0;transition:opacity var(--dur) var(--ease);pointer-events:none}
   .cell.empty:hover .add{opacity:1}
   .cell.empty{cursor:pointer}
+  /* 技师只读：空格子不给悬停高亮和「+」，免得看起来能点 */
+  .cell.readonly{cursor:default}
+  .cell.readonly:hover{background:inherit}
+  .cell.readonly .add{display:none}
 
   .shift{display:block;width:100%;text-align:left;border:1px solid #cde6d3;background:#f1f8f2;border-radius:7px;
     padding:6px 8px;transition:border-color var(--dur) var(--ease),box-shadow var(--dur) var(--ease);
@@ -218,6 +222,7 @@
   }
   @media(prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01ms!important}}
 </style>
+<script src="/role-guard.js"></script>
 </head>
 <body>
 
@@ -289,7 +294,7 @@
     <div class="legend">
       <span><i class="k1"></i>有班次</span>
       <span><i class="k2"></i>当天有预约</span>
-      <span><i class="k3"></i>休息（点格子可排班）</span>
+      <span><i class="k3"></i><span id="legendRest">休息（点格子可排班）</span></span>
     </div>
   </div>
 </div>
@@ -490,6 +495,7 @@
   function logout(silent) {
     sessionStorage.removeItem(TOKEN_KEY);
     sessionStorage.removeItem(NAME_KEY);
+    sessionStorage.removeItem(MOXI_ROLE.KEY);
     $('app').hidden = true;
     $('gate').hidden = false;
     if (!silent) toast('已退出');
@@ -508,7 +514,8 @@
         body: JSON.stringify({ username: $('username').value.trim(), password: $('password').value })
       });
       sessionStorage.setItem(TOKEN_KEY, data.token);
-      sessionStorage.setItem(NAME_KEY, $('username').value.trim());
+      sessionStorage.setItem(NAME_KEY, data.realName || $('username').value.trim());
+      sessionStorage.setItem(MOXI_ROLE.KEY, data.roleCode || 'ADMIN');
       enterApp();
     } catch (e) {
       $('loginErr').textContent = e.message;
@@ -535,6 +542,14 @@
     $('gate').hidden = true;
     $('app').hidden = false;
     $('whoName').textContent = sessionStorage.getItem(NAME_KEY) || '—';
+    if (!MOXI_ROLE.guardPage()) return;
+    MOXI_ROLE.applyNav();
+    // 技师只能看班：把「新增 / 批量」收起来，免得点开一个填完必失败的弹窗
+    if (!MOXI_ROLE.canEdit()) {
+      $('newBtn').hidden = true;
+      $('batchBtn').hidden = true;
+      $('legendRest').textContent = '休息';
+    }
     boot();
   }
 
@@ -684,9 +699,14 @@
         add.setAttribute('aria-hidden', 'true');
         cell.append(add);
 
-        cell.addEventListener('click', () => {
-          if (cell.classList.contains('empty')) openShift(null, t, d);
-        });
+        // 技师不能排班：格子不给指针、点了也不弹窗
+        if (MOXI_ROLE.canEdit()) {
+          cell.addEventListener('click', () => {
+            if (cell.classList.contains('empty')) openShift(null, t, d);
+          });
+        } else {
+          cell.classList.add('readonly');
+        }
         row.append(cell);
       });
 

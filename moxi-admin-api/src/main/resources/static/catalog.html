@@ -37,6 +37,7 @@
   .toggle[aria-checked="true"]{background:var(--ok);border-color:var(--ok)}
   .toggle[aria-checked="true"]::after{transform:translateX(16px)}
 </style>
+<script src="/role-guard.js"></script>
 </head>
 <body>
 
@@ -295,17 +296,35 @@ function projectBody(p) {
         <div class="mat" data-sku="${esc(m.skuId)}">
           <span class="nm">${esc(m.skuName)}</span>
           <span class="qty">× ${esc(qty(m.quantity))}</span>
-          <button class="del" data-delmat="${esc(m.skuId)}" aria-label="移除">×</button>
+          ${canEdit() ? `<button class="del" data-delmat="${esc(m.skuId)}" aria-label="移除">×</button>` : ''}
         </div>`).join('')
     : '<div class="muted-text" style="font-size:12px;padding:6px 0">未配置耗材，核销时不扣库存</div>';
 
-  return `
+  const info = `
     <dl class="kv">
       <dt>分类</dt><dd>${esc(p.category || '—')}</dd>
       <dt>时长</dt><dd>${esc(num(p.durationMin))} 分钟</dd>
       <dt>提成</dt><dd>${p.commissionEligible === 1 ? '参与技师提成' : '不参与提成'}</dd>
       <dt>积分</dt><dd>${p.pointsEligible === 1 ? '消费可积分' : '不积分'}</dd>
-    </dl>
+    </dl>`;
+
+  // 技师只读：价格、耗材、上下架都是店里定的，改不了就别摆出能改的样子
+  if (!canEdit()) {
+    return info + `
+      <div class="form-row">
+        <div class="field" style="flex:1">
+          <label>单价（元）</label>
+          <div class="kv-static">${esc(num(p.price))}</div>
+        </div>
+        <div class="field" style="flex:1">
+          <label>耗材清单</label>
+          <div class="kv-static">${mats.length ? mats.length + ' 项' : '未配置'}</div>
+        </div>
+      </div>
+      <div class="muted-text" style="font-size:12px">价格与耗材由店长维护</div>`;
+  }
+
+  return info + `
 
     <div class="form-row">
       <div class="field" style="flex:1">
@@ -345,6 +364,8 @@ function projectBody(p) {
 }
 
 function bindProjectEvents(p) {
+  // 技师那版没有这些按钮，绑事件会直接空指针
+  if (!canEdit()) return;
   const body = $('drawerBody');
 
   $('saveProject').addEventListener('click', async () => {

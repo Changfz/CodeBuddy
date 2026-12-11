@@ -6,6 +6,7 @@
 <title>今日概览 · 艾灸养生</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/app.css">
+<script src="/role-guard.js"></script>
 </head>
 <body>
 
@@ -62,7 +63,7 @@
     <div class="spacer"></div>
     <button class="btn quiet" id="yesterdayBtn">看昨天</button>
     <button class="btn quiet" id="reloadBtn">刷新</button>
-    <a class="btn" href="/cashier.html">去收银</a>
+    <a class="btn" href="/cashier.html" id="toCashier">去收银</a>
   </div>
 
   <div class="board">
@@ -70,7 +71,7 @@
       <section class="kpis" id="kpis" aria-label="今日关键指标"></section>
 
       <div class="dash-grid">
-        <section class="panel">
+        <section class="panel" id="trendPanel">
           <div class="panel-head">
             <h2>近七天实收</h2>
             <span class="note" id="trendNote"></span>
@@ -193,13 +194,30 @@ function render() {
   const dayWord = state.showYesterday ? '昨日' : '今日';
   $('apptHead').textContent = dayWord + '预约';
 
-  const cards = [
+  // 技师不看营业额：卡片只留跟自己当天活儿相关的。
+  // 后端也会拦报表接口，这里是不让页面摆一堆看不懂又点不动的数字。
+  const money = canSeeMoney();
+  if (!money) {
+    const btn = $('toCashier');
+    if (btn) btn.hidden = true;
+    // 整块藏掉而不是留个空框：两列网格里少一栏，右边那张预约卡会自动补位
+    const panel = $('trendPanel');
+    if (panel) panel.hidden = true;
+  }
+
+  const cards = money ? [
     { lbl: '实收', val: '¥' + plainMoney(t.payAmount), sub: '今日收款合计', lead: true },
     { lbl: '净收入', val: '¥' + plainMoney(t.netAmount),
       sub: '已扣退款 ¥' + plainMoney(t.refundAmount) },
     { lbl: dayWord + '单量', val: String(num(t.orderCount)), sub: '含散客单' },
     { lbl: dayWord + '预约', val: String(num(t.appointmentCount)),
       sub: '已到店 ' + num(t.arrivalCount) + ' 位' },
+    { lbl: '会员总数', val: String(num(t.memberCount)), sub: '建档会员' },
+    { lbl: '待办提醒', val: String(num(t.pendingNoticeCount) + num(t.lowStockCount)),
+      sub: '消息 ' + num(t.pendingNoticeCount) + ' · 缺货 ' + num(t.lowStockCount) }
+  ] : [
+    { lbl: dayWord + '预约', val: String(num(t.appointmentCount)),
+      sub: '已到店 ' + num(t.arrivalCount) + ' 位', lead: true },
     { lbl: '会员总数', val: String(num(t.memberCount)), sub: '建档会员' },
     { lbl: '待办提醒', val: String(num(t.pendingNoticeCount) + num(t.lowStockCount)),
       sub: '消息 ' + num(t.pendingNoticeCount) + ' · 缺货 ' + num(t.lowStockCount) }
@@ -211,7 +229,8 @@ function render() {
       <div class="sub">${esc(c.sub)}</div>
     </div>`).join('');
 
-  renderChart(d.trend);
+  // 近七天实收也是营业额，技师那版整块不画
+  if (money) renderChart(d.trend);
   renderAppointments(d.appointments || []);
   renderLowStock(d.lowStock || []);
   renderNotices(d.pendingNotices || []);

@@ -4,6 +4,8 @@ import com.moxi.admin.dto.LoginRequest;
 import com.moxi.admin.security.JwtUtil;
 import com.moxi.common.ErrorCode;
 import com.moxi.common.Result;
+import com.moxi.system.entity.SysUser;
+import com.moxi.system.service.SysUserService;
 import jakarta.validation.Valid;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -18,10 +20,14 @@ import java.util.Map;
 public class AuthController {
     private final AuthenticationManager authenticationManager;
     private final JwtUtil jwtUtil;
+    private final SysUserService userService;
 
-    public AuthController(AuthenticationManager authenticationManager, JwtUtil jwtUtil) {
+    public AuthController(AuthenticationManager authenticationManager,
+                          JwtUtil jwtUtil,
+                          SysUserService userService) {
         this.authenticationManager = authenticationManager;
         this.jwtUtil = jwtUtil;
+        this.userService = userService;
     }
 
     @PostMapping("/login")
@@ -32,9 +38,15 @@ public class AuthController {
         } catch (AuthenticationException e) {
             return Result.fail(ErrorCode.UNAUTHORIZED.getCode(), "用户名或密码错误");
         }
-        String token = jwtUtil.generate(request.getUsername());
+        // 认证只保证「账号密码对」，令牌里要带 id 与角色，所以再取一次完整记录
+        SysUser user = userService.findByUsername(request.getUsername());
+        if (user == null) {
+            return Result.fail(ErrorCode.UNAUTHORIZED.getCode(), "用户名或密码错误");
+        }
         Map<String, String> data = new HashMap<>();
-        data.put("token", token);
+        data.put("token", jwtUtil.generate(user));
+        data.put("realName", user.getRealName() == null ? user.getUsername() : user.getRealName());
+        data.put("roleCode", user.getRoleCode() == null ? "" : user.getRoleCode());
         return Result.ok(data);
     }
 }

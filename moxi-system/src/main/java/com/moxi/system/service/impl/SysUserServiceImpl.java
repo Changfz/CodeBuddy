@@ -82,6 +82,16 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser>
     }
 
     @Override
+    public SysUser findByUsername(String username) {
+        if (username == null || username.isBlank()) {
+            return null;
+        }
+        return this.getOne(new LambdaQueryWrapper<SysUser>()
+                .eq(SysUser::getUsername, username.trim())
+                .eq(SysUser::getDeleted, 0));
+    }
+
+    @Override
     public List<SysUser> listStaff(Long storeId, String keyword, String roleCode, Integer status) {
         LambdaQueryWrapper<SysUser> q = new LambdaQueryWrapper<SysUser>()
                 .eq(SysUser::getDeleted, 0)
@@ -151,6 +161,10 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser>
             throw new BusinessException(ErrorCode.PARAM_ERROR, "请填写员工姓名");
         }
         requireRole(roleCode);
+        // 店长账号是唯一的兜底入口：被降级成技师就没人能再改回来了
+        if ("admin".equals(exist.getUsername()) && !"ADMIN".equals(roleCode)) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR, "不能修改店长账号 admin 的角色");
+        }
 
         Long dup = this.count(new LambdaQueryWrapper<SysUser>()
                 .eq(SysUser::getUsername, username)

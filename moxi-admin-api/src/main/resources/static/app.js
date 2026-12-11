@@ -4,6 +4,7 @@
 const $ = (id) => document.getElementById(id);
 const TOKEN_KEY = 'moxi.cashier.token';
 const NAME_KEY = 'moxi.cashier.name';
+const ROLE_KEY = 'moxi.cashier.role';
 const STORE_ID = 1;
 
 /* ===================== 提示 ===================== */
@@ -34,6 +35,7 @@ function token() { return sessionStorage.getItem(TOKEN_KEY) || ''; }
 function logout(silent) {
   sessionStorage.removeItem(TOKEN_KEY);
   sessionStorage.removeItem(NAME_KEY);
+  sessionStorage.removeItem(ROLE_KEY);
   if (!silent) toast('已退出');
   $('app').hidden = true;
   $('gate').hidden = false;
@@ -57,9 +59,14 @@ async function api(path, opts) {
   } catch (e) {
     throw new Error('网络不通，请检查服务是否在运行');
   }
-  if (res.status === 401 || res.status === 403) {
+  // 401 是真的掉线，403 只是这一下没权限：混在一起处理会把技师点错按钮
+  // 当成登录过期，直接踢回登录页。
+  if (res.status === 401) {
     logout(true);
     throw new Error('登录已过期，请重新登录');
+  }
+  if (res.status === 403) {
+    throw new Error('当前账号没有这个权限，需要店长操作');
   }
   const text = await res.text();
   let body = null;
@@ -148,6 +155,7 @@ async function bootPage(onReady) {
         });
         sessionStorage.setItem(TOKEN_KEY, data.token);
         sessionStorage.setItem(NAME_KEY, data.realName || data.username || 'admin');
+        sessionStorage.setItem(ROLE_KEY, data.roleCode || 'ADMIN');
         enterApp();
         onReady();
       } catch (ex) {
@@ -171,6 +179,16 @@ async function bootPage(onReady) {
   });
 
   if (token()) {
+    // 角色可能在两次访问之间被店长改过：拿服务端的现值覆盖本地缓存，
+    // 免得菜单还按旧角色显示。拿不到就沿用缓存，不阻塞页面。
+    try {
+      const me = await api('/admin/profile/me');
+      if (me && me.roleCode) sessionStorage.setItem(ROLE_KEY, me.roleCode);
+      if (me && me.realName) sessionStorage.setItem(NAME_KEY, me.realName);
+    } catch (e) { /* 401 已在 api() 里踢回登录页 */ }
+    // 上面那句如果因为 401 把令牌清了，就不能再进应用，
+    // 否则会把登录框盖掉、露出一个空壳页面
+    if (!token()) return;
     enterApp();
     onReady();
   }
@@ -181,7 +199,14 @@ function enterApp() {
   $('app').hidden = false;
   const who = $('whoName');
   if (who) who.textContent = sessionStorage.getItem(NAME_KEY) || 'admin';
+  if (!MOXI_ROLE.guardPage()) return;
+  MOXI_ROLE.applyNav();
 }
+
+/* 角色判断都放在 role-guard.js：老页面不走这个文件，权限表得共享 */
+const role = () => MOXI_ROLE.role();
+const canSeeMoney = () => MOXI_ROLE.canSeeMoney();
+const canEdit = () => MOXI_ROLE.canEdit();
 
 /* 防抖：搜索框用 */
 function debounce(fn, ms) {

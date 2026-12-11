@@ -6,6 +6,7 @@
 <title>消息中心 · 艾灸养生</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/app.css">
+<script src="/role-guard.js"></script>
 </head>
 <body>
 
@@ -180,7 +181,7 @@ async function loadStats() {
       { lbl: '待发送', val: String(num(s.pending)), sub: types || '队列里没有积压', lead: true },
       { lbl: '已发送', val: String(num(s.sent)), sub: '含会员已读的' },
       { lbl: '发送失败', val: String(num(s.failed)),
-        sub: num(s.failed) > 0 ? '可点「重新排队」再试' : '没有失败的消息' },
+        sub: num(s.failed) > 0 ? (MOXI_ROLE.canEdit() ? '可点「重新排队」再试' : '等待前台处理') : '没有失败的消息' },
       { lbl: '今日新增', val: String(num(s.todayCreated)), sub: '今天入队的提醒' }
     ];
     $('kpis').innerHTML = cards.map(c => `
@@ -258,7 +259,7 @@ function renderList() {
         <div class="card-foot">
           ${statusTag(status)}
           <span class="acts">
-            ${status === 2 ? '<button class="link-btn" data-requeue="' + esc(n.id) + '">重新排队</button>' : ''}
+            ${status === 2 && MOXI_ROLE.canEdit() ? '<button class="link-btn" data-requeue="' + esc(n.id) + '">重新排队</button>' : ''}
             <button class="link-btn" data-detail="${esc(n.id)}">详情</button>
           </span>
         </div>
@@ -371,7 +372,14 @@ $('reloadBtn').addEventListener('click', refresh);
 $('generateBtn').addEventListener('click', generate);
 $('dispatchBtn').addEventListener('click', dispatch);
 
-bootPage(refresh);
+// 发消息就是代店里对顾客说话，技师只能看
+bootPage(() => {
+  if (!MOXI_ROLE.canEdit()) {
+    $('generateBtn').hidden = true;
+    $('dispatchBtn').hidden = true;
+  }
+  refresh();
+});
 </script>
 </body>
 </html>

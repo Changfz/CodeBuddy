@@ -15,6 +15,14 @@ public interface SysUserService extends UserDetailsService {
     SysUser findById(Long id);
 
     /**
+     * 按账号查未删除的员工，不校验状态。
+     *
+     * <p>登录校验走 {@link #loadUserByUsername}，那里会过滤掉停用账号；
+     * 而 JWT 过滤器需要「查得到但可能是停用」的原始记录，好判断这个 token 还算不算数。
+     */
+    SysUser findByUsername(String username);
+
+    /**
      * 员工账号列表。keyword 同时匹配账号与姓名，roleCode / status 为空表示不限。
      *
      * <p>排班页的技师下拉、提成的员工归属都读 sys_user，所以账号必须先能建出来，

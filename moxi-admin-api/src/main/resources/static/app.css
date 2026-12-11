@@ -252,6 +252,9 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-body)}
 .kv{display:grid;grid-template-columns:88px 1fr;gap:8px 12px;font-size:var(--fs-body)}
 .kv dt{color:var(--muted);font-size:var(--fs-meta)}
 .kv dd{font-variant-numeric:tabular-nums}
+/* 只读时把输入框换成同高度的纯文本，行高不跳 */
+.kv-static{font-size:var(--fs-body);color:var(--ink-2);padding:9px 0;
+  font-variant-numeric:tabular-nums;border-bottom:1px solid var(--hair-3)}
 
 /* ---------- 表单 ---------- */
 .field{display:grid;gap:6px}

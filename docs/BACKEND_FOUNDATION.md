@@ -1343,10 +1343,95 @@ netAmount=176.00 appointmentCount=2 memberCount=6`，趋势七天里只有 12-10
 停用/删除 `admin` 均被拒。删除后列表不再出现，库里是 `deleted=1` 而非物理删除。
 全仓 `mvn -o test` 140 个测试通过。
 
+## 十二期：角色权限
+
+十一期把员工账号补齐之后，`sys_user.role_code` 只是列表里一个标签：技师登录进去
+照样能重置店长密码、能看全店报表、能改提成规则。这一期把它变成真正的权限。
+
+### 三档角色
+
+| 角色 | 能做什么 | 不能做什么 |
+| --- | --- | --- |
+| `THERAPIST` 技师 | 看预约、自己的班表、会员档案、项目说明、消息列表 | 收银退款、开卡充值、改价上下架、改排班、发消息、看报表提成 |
+| `CASHIER` 收银员 | 收银、订单、会员、充值、核销、库存盘点、日报表、代客预约 | 员工账号、门店资料、提成明细、会员等级与充值规则、人工调积分 |
+| `ADMIN` / `STORE_MANAGER` | 全部 | — |
+
+配置在 `SecurityConfig` 里，两个常量 `MANAGERS`、`FRONT_DESK` 撑起全部规则。
+**为什么硬编码而不做成数据驱动**：`sys_role_permission` 表还没有页面去维护，
+读一张空表只会把所有人挡在门外。等权限维护页做出来再迁。
+
+### 容易漏的几处
+
+- **`/admin/commission/**` 只写一条。** 原先拆成 `/rules/**` 与 `/settlements/**` 两条，
+  结果明细 `/records` 与业绩 `/performance` 落在最后那条 `anyRequest().authenticated()`，
+  收银员能看到别人的提成。`requestMatchers` 是顺序敏感的，第一条命中即生效，
+  所以整段一条 `MANAGERS` 最稳。
+- **人工调积分归店长。** 积分能换东西，调积分等于凭空发权益，
+  和充值一样是钱的事，不能给收银员。
+- **开卡与余额扣减也算钱。** `POST /admin/member-cards/members/*/open`、
+  `*/deposit`、`*/consume` 三条要显式列进 `FRONT_DESK`——它们不在 `/admin/cashier/**`
+  下面，只写路径前缀会漏。
+- **消息的写操作归前台。** 发出去就是给顾客发短信，代表门店说话。
+  `POST /admin/notices`、`/generate`、`/dispatch`、`/*/requeue` 全部 `FRONT_DESK`，
+  `GET` 保持登录即可（技师要知道自己明天有几单提醒）。
+- **预约的「确认」「到店」留给技师。** 代客预约（`POST /admin/appointments`）、
+  取消、爽约归前台；但顾客到店技师自己知道，让他能点「到店」比让他去找收银员更快。
+
+### 页面侧
+
+`static/role-guard.js`（约 120 行，16 个页面都在 `<head>` 里引入）：
+
+| 接口 | 作用 |
+| --- | --- |
+| `MOXI_ROLE.role()` | 当前角色码，读 `sessionStorage['moxi.cashier.role']` |
+| `MOXI_ROLE.pageAllowed(path)` | 该角色能否打开这个页面 |
+| `MOXI_ROLE.canEdit()` | 非技师；控制按钮显隐 |
+| `MOXI_ROLE.canSeeMoney()` | 非技师；控制金额块 |
+| `MOXI_ROLE.applyNav()` | 按角色收起导航项 |
+| `MOXI_ROLE.guardPage()` | 越权访问直接跳回 `/index.html` |
+
+`applyNav()` 每次先**还原**所有导航项的 `hidden` 再收起：同一台收银机上换账号登录时，
+上一位留下的 `hidden` 不会自己消失，不还原就会越用越少。
+
+登录成功时把 `roleCode` 写进 `sessionStorage`；`bootPage()` 每次进页面还会再拉一次
+`/admin/profile/me` 用服务端现值覆盖本地缓存——店长改了某人的角色，那人刷新就生效，
+不用等 token 过期。这个接口在用户记录被删时返回 `roleCode: null` 而不是 500，
+页面按默认角色显示菜单，不至于登录后首页直接白屏。
+
+页面级只读化只做了三处需要区分的地方，其余页面靠导航收起即可：
+
+- `schedule.html`：技师看不到「新增班次」「批量排班」，空格子不加点击（`cursor:default`），
+  图例第三项从「可加排班」改成「休息」。
+- `catalog.html`：项目详情抽屉对技师只展示单价与耗材项数，底部一句
+  「价格与耗材由店长维护」，没有编辑与删除。
+- `appointments.html`：技师只有「确认」「到店」，没有「代客预约 / 取消 / 爽约 / 核销」。
+- `notices.html`：技师隐藏「生成提醒」「立即推送」，失败消息也没有「重新排队」。
+
+### 验证
+
+技师登录：`GET /admin/staff` 403、`GET /admin/report/daily` 403、
+`GET /admin/commission/records` 403、`POST /admin/schedules` 403、
+`POST /admin/points/1/adjust` 403、`POST /admin/notices` 403、
+`POST /admin/appointments` 403、`POST /admin/appointments/1/cancel` 403；
+`GET /admin/appointments`、`GET /admin/points/1`、`POST /admin/appointments/1/arrive` 200。
+收银员：`GET /admin/staff` 403、`GET /admin/commission/records` 403、
+`POST /admin/points/1/adjust` 403，`GET /admin/report/daily` 200、
+`POST /admin/appointments` 200（业务校验报「会员不能为空」）。
+未登录 `GET /admin/staff` 401。
+
+浏览器实测：技师导航只剩「概览 预约 排班 会员 项目 消息」六项；
+直接敲 `/staff.html`、`/report.html`、`/commission.html`、`/cashier.html` 均被弹回 `/index.html`；
+收银员十项、含报表不含提成；店长十五项全开。403 不会清 token，页面留在原地。
+
+`mvn -o test` 全仓 348 个测试通过（新增 `SysUserServiceTest` 8 个、
+`ProfileControllerTest` 2 个）。
+
 ## 下一步
 
+- 权限维护页：现在角色规则硬编码在 `SecurityConfig`，加角色要改代码。
+  `sys_role_permission` 表已建但空着，做出维护页之后可以把规则迁进去
 - 微信支付对接（`moxi-pay` 的微信通道仍是桩实现）—— 门店暂时只用支付宝，
-  优先级低于下面两项
+  优先级低于上面一项
 - 微信订阅消息：实现 `NoticeSender` 的 WECHAT 通道即可接入；通道没接入时
   `dispatchDue` 会跳过该条并保持待发送，实现上线后自动补发
 - 小程序前端（当前仅有后端接口）
