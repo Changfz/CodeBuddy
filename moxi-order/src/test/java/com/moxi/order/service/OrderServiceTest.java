@@ -12,11 +12,13 @@ import com.moxi.goods.service.CardService;
 import com.moxi.goods.service.ProjectService;
 import com.moxi.marketing.service.CommissionService;
 import com.moxi.order.dto.CreateOrderRequest;
+import com.moxi.order.dto.OrderView;
 import com.moxi.order.entity.Order;
 import com.moxi.order.entity.OrderItem;
 import com.moxi.order.enums.OrderStatus;
 import com.moxi.order.mapper.OrderItemMapper;
 import com.moxi.order.mapper.OrderMapper;
+import com.moxi.order.mapper.OrderQueryMapper;
 import com.moxi.order.service.impl.OrderServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -53,6 +55,8 @@ class OrderServiceTest {
     private PointsService pointsService;
     @Mock
     private MemberLevelService memberLevelService;
+    @Mock
+    private OrderQueryMapper orderQueryMapper;
 
     private OrderServiceImpl service;
 
@@ -60,7 +64,7 @@ class OrderServiceTest {
     void setUp() {
         service = spy(new OrderServiceImpl(orderItemMapper, projectService, cardService,
                 skuMapper, commissionService, memberCardService,
-                pointsService, memberLevelService));
+                pointsService, memberLevelService, orderQueryMapper));
         lenient().doReturn(orderMapper).when(service).getBaseMapper();
         lenient().doReturn(true).when(service).save(any(Order.class));
         lenient().doReturn(true).when(service).updateById(any(Order.class));
@@ -282,5 +286,71 @@ class OrderServiceTest {
     void refundRejectsNonPositiveAmount() {
         assertThrows(BusinessException.class,
                 () -> service.refund(1L, BigDecimal.ZERO, "空退"));
+    }
+
+    @Test
+    void listViewsCapsLimit() {
+        when(orderQueryMapper.selectViews(any(OrderView.Query.class), anyInt()))
+                .thenReturn(List.of());
+        OrderView.Query q = new OrderView.Query();
+        q.setLimit(9999);
+        service.listViews(q);
+        // 一次拉太多会拖垮页面，硬顶 200
+        verify(orderQueryMapper).selectViews(any(OrderView.Query.class), eq(200));
+    }
+
+    @Test
+    void listViewsDefaultsToFifty() {
+        when(orderQueryMapper.selectViews(any(OrderView.Query.class), anyInt()))
+                .thenReturn(List.of());
+        service.listViews(null);
+        verify(orderQueryMapper).selectViews(any(OrderView.Query.class), eq(50));
+    }
+
+    @Test
+    void detailFillsItemsAndPhone() {
+        Order order = new Order();
+        order.setId(7L);
+        order.setOrderNo("MO202612110001");
+        order.setStatus(OrderStatus.PAID.getCode());
+        order.setMemberId(9L);
+        order.setPaidAmount(new BigDecimal("128.00"));
+        doReturn(order).when(service).findById(7L);
+        when(orderQueryMapper.selectMemberPhone(9L)).thenReturn("13700003333");
+
+        OrderItem item = new OrderItem();
+        item.setItemType("PROJECT");
+        item.setItemName("艾灸调理");
+        item.setPrice(new BigDecimal("128.00"));
+        item.setQuantity(1);
+        item.setAmount(new BigDecimal("128.00"));
+        when(orderItemMapper.selectList(any())).thenReturn(List.of(item));
+
+        OrderView view = service.detail(7L);
+        assertNotNull(view);
+        assertEquals("MO202612110001", view.getOrderNo());
+        assertEquals("13700003333", view.getMemberPhone());
+        assertEquals(1, view.getItems().size());
+        assertEquals("艾灸调理", view.getItems().get(0).getItemName());
+    }
+
+    @Test
+    void detailReturnsNullWhenMissing() {
+        doReturn(null).when(service).findById(404L);
+        assertNull(service.detail(404L));
+        verifyNoInteractions(orderQueryMapper);
+    }
+
+    @Test
+    void summaryFillsZeroWhenNoPaidOrders() {
+        when(orderQueryMapper.countPaidBetween(any(), any())).thenReturn(0);
+        when(orderQueryMapper.sumPaidBetween(any(), any())).thenReturn(null);
+        when(orderQueryMapper.countUnpaid()).thenReturn(3);
+
+        OrderView.Summary s = service.summary();
+        assertEquals(0, s.getTodayCount());
+        // SUM 在没有数据时返回 null，页面不能显示「¥NaN」
+        assertEquals(BigDecimal.ZERO, s.getTodayPaid());
+        assertEquals(3, s.getUnpaidCount());
     }
 }

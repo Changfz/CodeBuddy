@@ -1071,7 +1071,7 @@ TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguratio
 右上角等级标签，卡身三列（积分 / 账户余额 / 建档），卡脚显示折扣提示 + 详情按钮。
 会员抽屉在「最近流水」后新增「积分记录」区块，展示类型 / 变动 / 结余三列。
 
-十一个页面的导航在「充值规则」之后插入「会员等级」，`class="sys"` 与充值规则同组——
+十二个页面的导航在「充值规则」之后插入「会员等级」，`class="sys"` 与充值规则同组——
 等级和充值规则都是低频配置，和日常业务页在视觉上要分开。
 
 ### 本轮修掉的三个缺陷
@@ -1086,13 +1086,60 @@ TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguratio
    但测试构造的 `Member` 没 set 这个字段。字段本身该返回（卡片要显示建档日期），
    断言不该加——删断言，保留 `row.put("createTime", ...)`。
 
+## 八期：订单列表与订单页
+
+收银台只会「开单收款」，事后想翻一笔单只能靠单号猜。这一期补上订单查询：
+一个列表接口、一个详情接口、一个概览接口，加一个 `orders.html`。
+
+### 接口清单
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/admin/orders` | 列表，支持 `orderNo` 模糊、`phone` 精确、`status`、`orderType`、`from`/`to`、`limit` |
+| GET | `/admin/orders/summary` | 今日成交笔数、今日实收、全店待支付笔数 |
+| GET | `/admin/orders/{id}` | 详情，带明细行与会员手机号 |
+
+### 两个设计取舍
+
+1. **手机号走 join，不跨模块依赖。** `mbr_member` 的实体在 `moxi-member`，
+   订单模块不依赖会员模块，所以 `OrderQueryMapper` 里直接
+   `LEFT JOIN mbr_member m ON m.id = o.member_id AND m.deleted = 0` 取 `phone`，
+   与 `MemberPointsMapper` 裸操作 `mbr_member` 是同一套做法。列表页要显示「谁买的」，
+   只给 `memberId` 收银员认不出来。
+2. **日期按自然日闭区间。** 前端传 `to=2026-12-11`，controller 里转成
+   `to.plusDays(1).atStartOfDay()`，SQL 用 `<`。这样传同一天当起止也能查到当天全部单据，
+   不会漏掉 23:59 那一单。
+3. **`limit` 硬顶 200。** 列表一次拉太多会拖慢页面，`OrderServiceImpl.listViews` 里
+   `Math.min(Math.max(limit,1),200)`，不传默认 50。
+
+### 页面
+
+`static/orders.html`：三个 KPI（今日成交 / 今日实收 / 待支付）+ 订单卡列表
+（单号、客户手机号脱敏或「散客」、建单时间，卡身三列应收·实收·已退或优惠，
+卡脚类型标签 + 状态标签 + 详情按钮）。点「详情」开右侧抽屉，上半是 `dl.kv` 字段表，
+下半是明细表 `table.tbl`。
+
+一个输入框同时认单号和手机号：`/^\d{6,}$/` 判定为手机号走 `phone`，其余走 `orderNo`。
+收款方式在库里是英文枚举（`CASH`/`ALIPAY`/`QRCODE`…），页面用 `PAY_LABEL` 映射成中文，
+界面上不出现英文。
+
+十三个页面的导航在「收银台」之后插入「订单」，位置紧跟收银台——
+开单和查单是同一件事的两头。
+
+### 本轮修掉的一个缺陷
+
+`OrderServiceTest` 的 `setUp()` 用 8 个参数构造 `OrderServiceImpl`，
+新增 `OrderQueryMapper` 后编译失败。补一个 `@Mock OrderQueryMapper` 传进去即可。
+另外给新代码补了 4 个测试：`limit` 顶到 200、不传默认 50、详情填明细与手机号、
+`SUM` 无数据返回 `null` 时概览要显示 0 而不是 `NaN`。
+
 ## 下一步
 
 - 微信支付对接（`moxi-pay` 的微信通道仍是桩实现）—— 门店暂时只用支付宝，
   优先级低于下面两项
 - 微信订阅消息：实现 `NoticeSender` 的 WECHAT 通道即可接入
 - 小程序前端（当前仅有后端接口）
-- 管理端十二个页面已覆盖收银、预约、排班、会员、充值、项目、库存、报表、提成、
+- 管理端十三个页面已覆盖收银、订单、预约、排班、会员、充值、项目、库存、报表、提成、
   充值规则、会员等级、门店资料
 - 门店静态收款码（`payType=QRCODE`）已在收银台闭环：付款方式第五个按钮「门店码」，
   点收款直接走 `confirm-offline?payType=QRCODE`，收银员核对顾客到账后人工确认，

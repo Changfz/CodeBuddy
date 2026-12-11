@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>订单 · 艾灸养生</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+
+<div class="gate" id="gate">
+  <form class="gate-card" id="loginForm">
+    <div class="gate-brand">
+      <span class="seal" aria-hidden="true">艾</span>
+      <div><b>艾灸养生</b><span class="sub">订 单</span></div>
+    </div>
+    <div class="gate-field">
+      <label for="username">账号</label>
+      <input id="username" name="username" type="text" autocomplete="username" required>
+    </div>
+    <div class="gate-field">
+      <label for="password">密码</label>
+      <input id="password" type="password" autocomplete="current-password" required>
+    </div>
+    <p class="gate-err" id="loginErr" role="alert"></p>
+    <button class="btn" type="submit" id="loginBtn" style="width:100%;height:46px">登录</button>
+  </form>
+</div>
+
+<div class="app" id="app" hidden>
+  <header class="topbar">
+    <span class="seal" aria-hidden="true">艾</span>
+    <h1>订单</h1>
+    <span class="sep" aria-hidden="true"></span>
+    <span class="sub">艾灸养生店</span>
+    <nav class="topnav" aria-label="主导航">
+      <a href="/cashier.html">收银台</a>
+      <a href="/orders.html" aria-current="page">订单</a>
+      <a href="/appointments.html">预约</a>
+      <a href="/schedule.html">排班</a>
+      <a href="/members.html">会员</a>
+      <a href="/recharge.html">充值</a>
+      <a href="/catalog.html">项目</a>
+      <a href="/inventory.html">库存</a>
+      <a href="/report.html">报表</a>
+      <a href="/commission.html">提成</a>
+      <a class="sys" href="/recharge-rules.html">充值规则</a>
+      <a class="sys" href="/member-levels.html">会员等级</a>
+      <a class="sys" href="/store.html">门店资料</a>
+    </nav>
+    <div class="right">
+      <span class="who">当前 <b id="whoName">—</b></span>
+      <button class="btn quiet" id="logoutBtn">退出</button>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <span class="range-label" id="countLabel">—</span>
+    <div class="spacer"></div>
+    <button class="btn quiet" id="reloadBtn">刷新</button>
+    <button class="btn" id="gotoCashier">去收银台开单</button>
+  </div>
+
+  <div class="board">
+    <div class="wrap">
+      <section class="kpis" id="kpis" aria-label="今日订单概览"></section>
+
+      <div class="notice">
+        <span class="mark" aria-hidden="true">·</span>
+        <span>这里只查不改：收款、退款在收银台完成，本页用于事后核对单号、金额与经手人。</span>
+      </div>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>订单记录</h2>
+          <span class="note" id="listNote"></span>
+        </div>
+
+        <form class="filters" id="filters" novalidate>
+          <div class="field grow">
+            <label for="filterKeyword">订单号或手机号</label>
+            <input type="text" id="filterKeyword" placeholder="输入订单号片段或完整手机号" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="filterType">订单类型</label>
+            <select id="filterType">
+              <option value="">全部</option>
+              <option value="PROJECT">项目</option>
+              <option value="CARD">卡项</option>
+              <option value="GOODS">商品</option>
+              <option value="RECHARGE">充值</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="filterStatus">状态</label>
+            <select id="filterStatus">
+              <option value="">全部</option>
+              <option value="0">待支付</option>
+              <option value="1">已支付</option>
+              <option value="2">部分退款</option>
+              <option value="3">已退款</option>
+              <option value="4">已取消</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="filterFrom">开始日期</label>
+            <input type="date" id="filterFrom">
+          </div>
+          <div class="field">
+            <label for="filterTo">结束日期</label>
+            <input type="date" id="filterTo">
+          </div>
+          <div class="acts">
+            <button class="btn quiet" type="button" id="resetBtn">重置</button>
+            <button class="btn" type="submit">查询</button>
+          </div>
+        </form>
+
+        <div class="panel-body">
+          <div class="cards" id="orderList">
+            <div class="skeleton">正在读取…</div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div class="drawer-mask" id="drawerMask"></div>
+<aside class="drawer" id="drawer" aria-label="订单详情">
+  <div class="drawer-head">
+    <h3 id="drawerTitle">订单详情</h3>
+    <button class="close" id="drawerClose" aria-label="关闭">×</button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+</aside>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="/app.js"></script>
+<script>
+'use strict';
+
+const state = {
+  orders: [],
+  filters: { keyword: '', orderType: '', status: '', from: '', to: '' },
+  loading: false
+};
+
+/* 状态码 → 文案与颜色，与库里的 status 注释一一对应 */
+const STATUS = {
+  0: ['待支付', 'warn'],
+  1: ['已支付', 'ok'],
+  2: ['部分退款', 'info'],
+  3: ['已退款', 'bad'],
+  4: ['已取消', 'bad']
+};
+const TYPE_LABEL = { PROJECT: '项目', CARD: '卡项', GOODS: '商品', RECHARGE: '充值' };
+/* 库里的收款方式是英文枚举，页面上一律显示中文 */
+const PAY_LABEL = {
+  WECHAT: '微信', ALIPAY: '支付宝', CASH: '现金',
+  BALANCE: '账户余额', CARD: '储值卡', QRCODE: '扫码'
+};
+
+function statusTag(s) {
+  const [label, cls] = STATUS[num(s)] || ['未知', ''];
+  return '<span class="tag ' + cls + '">' + esc(label) + '</span>';
+}
+
+function typeLabel(t) {
+  return TYPE_LABEL[t] || t || '—';
+}
+
+function payLabel(t) {
+  return PAY_LABEL[t] || t || '—';
+}
+
+/* 手机号只留首尾，卡片上不铺满一整串数字 */
+function maskPhone(p) {
+  const s = String(p || '');
+  return s.length >= 7 ? s.slice(0, 3) + '****' + s.slice(-4) : s;
+}
+
+/* ===================== 取数 ===================== */
+async function loadStats() {
+  try {
+    const s = await api('/admin/orders/summary');
+    const cards = [
+      { lbl: '今日成交', val: String(num(s.todayCount)), sub: '已支付与已退款的单量', lead: true },
+      { lbl: '今日实收', val: money(s.todayPaid), sub: '不含待支付与已取消' },
+      { lbl: '待支付', val: String(num(s.unpaidCount)), sub: '挂单未收款，全店口径' }
+    ];
+    $('kpis').innerHTML = cards.map(c => `
+      <div class="kpi${c.lead ? ' lead' : ''}">
+        <div class="lbl">${esc(c.lbl)}</div>
+        <div class="val">${esc(c.val)}</div>
+        <div class="sub">${esc(c.sub)}</div>
+      </div>`).join('');
+  } catch (e) {
+    toast(e.message, true);
+  }
+}
+
+async function loadOrders() {
+  if (state.loading) return;
+  state.loading = true;
+  $('reloadBtn').disabled = true;
+
+  const f = state.filters;
+  const qs = [];
+  // 输入框一个，但后端分两个参数：纯数字当手机号，其余当单号
+  if (f.keyword) {
+    if (/^\d{6,}$/.test(f.keyword)) qs.push('phone=' + encodeURIComponent(f.keyword));
+    else qs.push('orderNo=' + encodeURIComponent(f.keyword));
+  }
+  if (f.orderType) qs.push('orderType=' + encodeURIComponent(f.orderType));
+  if (f.status) qs.push('status=' + encodeURIComponent(f.status));
+  if (f.from) qs.push('from=' + encodeURIComponent(f.from));
+  if (f.to) qs.push('to=' + encodeURIComponent(f.to));
+
+  try {
+    const rows = await api('/admin/orders' + (qs.length ? '?' + qs.join('&') : '')) || [];
+    state.orders = rows;
+    renderList();
+    $('countLabel').innerHTML = '共 <b>' + rows.length + '</b> 单';
+    $('listNote').textContent = rows.length ? '点「详情」看明细' : '';
+  } catch (e) {
+    toast(e.message, true);
+    $('orderList').innerHTML = '<div class="empty"><span class="mark">·</span>' + esc(e.message) + '</div>';
+  } finally {
+    state.loading = false;
+    $('reloadBtn').disabled = false;
+  }
+}
+
+function refresh() {
+  loadStats();
+  loadOrders();
+}
+
+/* ===================== 渲染 ===================== */
+function renderList() {
+  const rows = state.orders;
+  if (!rows.length) {
+    const f = state.filters;
+    const filtered = f.keyword || f.orderType || f.status || f.from || f.to;
+    $('orderList').innerHTML = filtered
+      ? '<div class="empty"><span class="mark">·</span>没有匹配的订单<br>换个单号或放宽日期再试</div>'
+      : '<div class="empty"><span class="mark">·</span>还没有订单<br>在收银台开单收款后，这里会按时间倒序列出</div>';
+    return;
+  }
+
+  $('orderList').innerHTML = rows.map(o => {
+    const status = num(o.status);
+    const paid = num(o.paidAmount);
+    const refunded = num(o.refundAmount);
+    return `
+      <article class="card">
+        <div class="card-head">
+          <span class="avatar" aria-hidden="true">单</span>
+          <div class="who-line">
+            <b>${esc(o.orderNo || '')}</b>
+            <span>${esc(o.memberPhone ? maskPhone(o.memberPhone) : '散客')}</span>
+          </div>
+          <span class="time">${esc(dateTime(o.createTime))}</span>
+        </div>
+        <div class="card-body">
+          <div class="metric"><small>应收</small><strong>${esc(money(o.payAmount))}</strong></div>
+          <div class="metric actual"><small>实收</small><strong>${esc(money(paid))}</strong></div>
+          <div class="metric"><small>${refunded > 0 ? '已退' : '优惠'}</small><strong>${esc(money(refunded > 0 ? refunded : o.discountAmount))}</strong></div>
+        </div>
+        <div class="card-foot">
+          <span class="tag">${esc(typeLabel(o.orderType))}</span>
+          ${statusTag(status)}
+          <span class="acts">
+            <button class="link-btn" data-detail="${esc(o.id)}">详情</button>
+          </span>
+        </div>
+      </article>`;
+  }).join('');
+
+  $('orderList').querySelectorAll('[data-detail]').forEach(btn => {
+    btn.addEventListener('click', () => openDetail(btn.dataset.detail));
+  });
+}
+
+/* ===================== 详情 ===================== */
+async function openDetail(id) {
+  openDrawer('订单详情', '<div class="skeleton">正在读取…</div>');
+  try {
+    const o = await api('/admin/orders/' + id);
+    if (!o) {
+      $('drawerBody').innerHTML = '<div class="empty"><span class="mark">·</span>订单不存在</div>';
+      return;
+    }
+    $('drawerTitle').textContent = '订单 ' + (o.orderNo || '');
+    const items = o.items || [];
+    const rows = items.map(it => `
+      <tr>
+        <td class="nm">${esc(it.itemName || '')}</td>
+        <td class="r">${esc(money(it.price))}</td>
+        <td class="r">×${esc(num(it.quantity))}</td>
+        <td class="r">${esc(money(it.amount))}</td>
+      </tr>`).join('');
+
+    $('drawerBody').innerHTML = `
+      <dl class="kv">
+        <dt>订单号</dt><dd>${esc(o.orderNo || '—')}</dd>
+        <dt>状态</dt><dd>${statusTag(o.status)}</dd>
+        <dt>类型</dt><dd>${esc(typeLabel(o.orderType))}</dd>
+        <dt>客户</dt><dd>${esc(o.memberPhone ? maskPhone(o.memberPhone) : '散客')}</dd>
+        <dt>应收</dt><dd>${esc(money(o.payAmount))}</dd>
+        <dt>优惠</dt><dd>${esc(money(o.discountAmount))}</dd>
+        <dt>实收</dt><dd>${esc(money(o.paidAmount))}</dd>
+        <dt>已退</dt><dd>${esc(money(o.refundAmount))}</dd>
+        <dt>收款方式</dt><dd>${esc(payLabel(o.payType))}</dd>
+        <dt>收银员</dt><dd>${esc(o.cashier || '—')}</dd>
+        <dt>销售员</dt><dd>${esc(o.sellerName || '—')}</dd>
+        <dt>收款时间</dt><dd>${esc(o.payTime ? dateTime(o.payTime) : '未收款')}</dd>
+        <dt>建单时间</dt><dd>${esc(dateTime(o.createTime))}</dd>
+        ${o.remark ? '<dt>备注</dt><dd>' + esc(o.remark) + '</dd>' : ''}
+      </dl>
+
+      <div>
+        <div class="panel-head" style="padding:0 0 8px">
+          <h2>明细</h2><span class="note">${items.length} 项</span>
+        </div>
+        ${items.length ? `
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead><tr><th>项目</th><th class="r">单价</th><th class="r">数量</th><th class="r">金额</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>` : '<div class="empty"><span class="mark">·</span>这单没有明细</div>'}
+      </div>
+    `;
+  } catch (e) {
+    $('drawerBody').innerHTML = '<div class="empty"><span class="mark">·</span>' + esc(e.message) + '</div>';
+  }
+}
+
+/* ===================== 事件 ===================== */
+$('filters').addEventListener('submit', (e) => {
+  e.preventDefault();
+  state.filters = {
+    keyword: $('filterKeyword').value.trim(),
+    orderType: $('filterType').value,
+    status: $('filterStatus').value,
+    from: $('filterFrom').value,
+    to: $('filterTo').value
+  };
+  loadOrders();
+});
+
+$('resetBtn').addEventListener('click', () => {
+  $('filterKeyword').value = '';
+  $('filterType').value = '';
+  $('filterStatus').value = '';
+  $('filterFrom').value = '';
+  $('filterTo').value = '';
+  state.filters = { keyword: '', orderType: '', status: '', from: '', to: '' };
+  loadOrders();
+});
+
+$('reloadBtn').addEventListener('click', refresh);
+$('gotoCashier').addEventListener('click', () => { location.href = '/cashier.html'; });
+
+bootPage(refresh);
+</script>
+</body>
+</html>

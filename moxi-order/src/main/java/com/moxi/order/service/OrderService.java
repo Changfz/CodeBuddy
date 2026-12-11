@@ -1,9 +1,11 @@
 package com.moxi.order.service;
 
 import com.moxi.order.dto.CreateOrderRequest;
+import com.moxi.order.dto.OrderView;
 import com.moxi.order.entity.Order;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 public interface OrderService {
 
@@ -29,4 +31,16 @@ public interface OrderService {
 
     /** 退款：累加退款金额，全额退完则状态置为已退款。 */
     Order refund(Long orderId, BigDecimal amount, String remark);
+
+    /**
+     * 订单列表：带会员手机号，支持单号模糊、手机号精确、状态、类型、日期区间。
+     * 只返回订单主体，不带明细——列表要的是「哪一单、多少钱、什么状态」。
+     */
+    List<OrderView> listViews(OrderView.Query query);
+
+    /** 订单详情：带明细，供收银小票与核对。订单不存在时返回 null。 */
+    OrderView detail(Long orderId);
+
+    /** 列表页顶部概览：今日成交、今日实收、待支付笔数、今日退款。 */
+    OrderView.Summary summary();
 }

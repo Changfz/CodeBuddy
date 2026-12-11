@@ -32,6 +32,8 @@ public class Order {
     private String sellerName;
     private String remark;
     private LocalDateTime payTime;
+    /** 建单时间，由数据库默认值填充，Java 侧不设值。 */
+    private LocalDateTime createTime;
     private Integer version;
     private Integer deleted;
 }

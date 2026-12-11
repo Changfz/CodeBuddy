@@ -15,11 +15,13 @@ import com.moxi.goods.service.CardService;
 import com.moxi.goods.service.ProjectService;
 import com.moxi.marketing.service.CommissionService;
 import com.moxi.order.dto.CreateOrderRequest;
+import com.moxi.order.dto.OrderView;
 import com.moxi.order.entity.Order;
 import com.moxi.order.entity.OrderItem;
 import com.moxi.order.enums.OrderStatus;
 import com.moxi.order.mapper.OrderItemMapper;
 import com.moxi.order.mapper.OrderMapper;
+import com.moxi.order.mapper.OrderQueryMapper;
 import com.moxi.order.service.OrderService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,6 +48,7 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
     private final MemberCardService memberCardService;
     private final PointsService pointsService;
     private final MemberLevelService memberLevelService;
+    private final OrderQueryMapper orderQueryMapper;
 
     public OrderServiceImpl(OrderItemMapper orderItemMapper,
                             ProjectService projectService,
@@ -54,7 +57,8 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
                             CommissionService commissionService,
                             MemberCardService memberCardService,
                             PointsService pointsService,
-                            MemberLevelService memberLevelService) {
+                            MemberLevelService memberLevelService,
+                            OrderQueryMapper orderQueryMapper) {
         this.orderItemMapper = orderItemMapper;
         this.projectService = projectService;
         this.cardService = cardService;
@@ -63,6 +67,7 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         this.memberCardService = memberCardService;
         this.pointsService = pointsService;
         this.memberLevelService = memberLevelService;
+        this.orderQueryMapper = orderQueryMapper;
     }
 
     @Override
@@ -315,6 +320,63 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
     private String generateOrderNo() {
         return "MO" + LocalDateTime.now().format(NO_FMT)
                 + String.format("%04d", ThreadLocalRandom.current().nextInt(10000));
+    }
+
+    @Override
+    public List<OrderView> listViews(OrderView.Query query) {
+        OrderView.Query q = query == null ? new OrderView.Query() : query;
+        int limit = q.getLimit() == null ? 50 : Math.min(Math.max(q.getLimit(), 1), 200);
+        return orderQueryMapper.selectViews(q, limit);
+    }
+
+    @Override
+    public OrderView detail(Long orderId) {
+        Order order = findById(orderId);
+        if (order == null) {
+            return null;
+        }
+        OrderView view = new OrderView();
+        view.setId(order.getId());
+        view.setOrderNo(order.getOrderNo());
+        view.setOrderType(order.getOrderType());
+        view.setStatus(order.getStatus());
+        view.setPayType(order.getPayType());
+        view.setCashier(order.getCashier());
+        view.setSellerName(order.getSellerName());
+        view.setRemark(order.getRemark());
+        view.setTotalAmount(order.getTotalAmount());
+        view.setDiscountAmount(order.getDiscountAmount());
+        view.setPayAmount(order.getPayAmount());
+        view.setPaidAmount(order.getPaidAmount());
+        view.setRefundAmount(order.getRefundAmount());
+        view.setMemberId(order.getMemberId());
+        if (order.getMemberId() != null && order.getMemberId() > 0) {
+            view.setMemberPhone(orderQueryMapper.selectMemberPhone(order.getMemberId()));
+        }
+        view.setPayTime(order.getPayTime());
+        view.setCreateTime(order.getCreateTime());
+        view.setItems(listItems(orderId).stream().map(item -> {
+            OrderView.Item vi = new OrderView.Item();
+            vi.setItemType(item.getItemType());
+            vi.setItemName(item.getItemName());
+            vi.setPrice(item.getPrice());
+            vi.setQuantity(item.getQuantity());
+            vi.setAmount(item.getAmount());
+            return vi;
+        }).toList());
+        return view;
+    }
+
+    @Override
+    public OrderView.Summary summary() {
+        LocalDateTime todayStart = LocalDateTime.now().toLocalDate().atStartOfDay();
+        LocalDateTime tomorrowStart = todayStart.plusDays(1);
+        OrderView.Summary s = new OrderView.Summary();
+        s.setTodayCount(orderQueryMapper.countPaidBetween(todayStart, tomorrowStart));
+        BigDecimal paid = orderQueryMapper.sumPaidBetween(todayStart, tomorrowStart);
+        s.setTodayPaid(paid == null ? BigDecimal.ZERO : paid);
+        s.setUnpaidCount(orderQueryMapper.countUnpaid());
+        return s;
     }
 
     /** 查询订单明细，供收银小票与核销使用。 */
