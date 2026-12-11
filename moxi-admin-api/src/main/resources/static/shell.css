@@ -1,0 +1,114 @@
+/* 左侧导航外壳。所有页面共用：原型就是左栏竖排，
+   之前做成顶部横排是走偏了，这里改回来。
+   外壳只在这里定义一次，页面内联样式不再复制 .app/.topbar。 */
+
+/* 老页面在自己的 <style> 里写过 grid-template-rows:64px auto ...，
+   现在顶栏已经挪进 .main，行数对不上了，这里显式压成单行。 */
+.app{display:grid;grid-template-columns:236px minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr);height:100vh}
+.app[hidden]{display:none}
+
+/* ---------- 侧栏 ---------- */
+/* 侧栏底色比主区深一档，靠一条竖线分开；原型就是这个关系 */
+.sidebar{
+  display:flex;flex-direction:column;
+  background:#f5f0e8;border-right:1px solid var(--hair);
+  padding:20px 12px 14px;height:100vh;overflow-y:auto;
+  scrollbar-width:thin;
+}
+/* 图标用 currentColor 描边，没有这两行 <use> 会填成黑块 */
+.sidenav svg,.pagebar svg,.sidebar-foot svg{
+  fill:none;stroke:currentColor;stroke-width:1.7;
+  stroke-linecap:round;stroke-linejoin:round;
+}
+.brand{display:flex;align-items:center;gap:10px;padding:0 10px 20px}
+.brand .seal{width:30px;height:30px;font-size:15px;flex:0 0 30px;border-radius:3px}
+.brand b{font-family:"Songti SC",Georgia,serif;font-size:14px;letter-spacing:.1em;display:block;line-height:1.25}
+.brand .sub{font-size:11px;color:var(--muted);letter-spacing:.16em}
+
+.sidenav{display:flex;flex-direction:column;gap:1px}
+.nav-group{
+  font-size:11px;color:var(--muted);letter-spacing:.1em;
+  padding:14px 10px 5px;
+}
+.nav-group:first-child{padding-top:0}
+.nav-item{
+  display:flex;align-items:center;gap:10px;
+  padding:8px 10px;border-radius:8px;
+  color:var(--ink-2);font-size:var(--fs-body);text-decoration:none;
+  transition:background var(--dur) var(--ease),color var(--dur) var(--ease);
+}
+.nav-item svg{width:17px;height:17px;flex:0 0 17px;stroke-width:1.7}.nav-item:hover{background:var(--gold-soft);color:var(--accent-deep)}
+.nav-item[aria-current="page"]{background:var(--gold-soft);color:var(--accent-deep);font-weight:600}
+.nav-item[hidden]{display:none}
+
+.sidebar-foot{
+  margin-top:auto;display:flex;align-items:center;gap:9px;
+  padding:12px 10px 2px;border-top:1px solid var(--hair);
+}
+.sidebar-foot .dot{width:7px;height:7px;border-radius:50%;background:var(--ok);flex:0 0 7px;
+  box-shadow:0 0 0 3px oklch(60% 0.09 155 / .14)}
+.sidebar-foot strong{display:block;font-size:11px;color:var(--ink-2);font-weight:600}
+.sidebar-foot span{font-size:10px;color:var(--muted)}
+
+/* ---------- 右侧主区 ---------- */
+.main{display:flex;flex-direction:column;min-width:0;min-height:0;height:100%}
+
+.pagebar{
+  display:flex;align-items:center;gap:12px;flex:0 0 64px;
+  padding:0 26px;background:oklch(99% 0.008 75 / .9);
+  border-bottom:1px solid var(--hair);position:relative;z-index:5;
+}
+.pagebar h1{font-family:"Songti SC",Georgia,serif;font-size:17px;font-weight:600;letter-spacing:.08em}
+.pagebar .sep{width:1px;height:17px;background:var(--hair-3)}
+.pagebar .sub{font-size:var(--fs-meta);color:var(--muted);letter-spacing:.16em}
+.pagebar .right{margin-left:auto;display:flex;align-items:center;gap:14px}
+.pagebar .who{font-size:var(--fs-meta);color:var(--muted)}
+.pagebar .who b{color:var(--ink);font-weight:600}
+
+.mobile-menu-btn{
+  display:none;width:34px;height:34px;place-items:center;border-radius:8px;
+  border:1px solid var(--hair-2);background:var(--surface);color:var(--ink-2);flex:0 0 34px;
+}
+.mobile-menu-btn:hover{color:var(--accent-deep);border-color:var(--gold);background:var(--gold-soft)}
+.mobile-menu-btn svg{width:18px;height:18px}
+
+.sidebar-mask{
+  display:none;position:fixed;inset:0;z-index:39;
+  background:oklch(28% 0.02 60 / .34);backdrop-filter:blur(1.5px);
+}
+.sidebar-mask.show{display:block}
+
+/* 笔记本 720 高时 16 项导航加四个分组会顶出屏幕，底部账号卡被挤到滚动区外。
+   这里按视口高度收一档间距，别让侧栏一进来就要滚。 */
+@media(max-height:800px){
+  .sidebar{padding:12px 10px 8px}
+  .brand{padding:0 8px 12px}
+  .brand .seal{width:26px;height:26px;font-size:13px;flex:0 0 26px}
+  .nav-group{padding:7px 10px 2px}
+  .nav-item{padding:5px 10px}
+  .nav-item svg{width:16px;height:16px;flex:0 0 16px}
+  .sidebar-foot{padding:8px 10px 0}
+}
+
+/* 主区里各页原有的工具栏/看板靠 flex 撑开，不再依赖 grid-template-rows */
+.main>.toolbar,.main>.filters,.main>.tabs{flex:0 0 auto}
+.main>.board,.main>.workspace,.main>.store-wrap{flex:1;min-height:0}
+.main>.board{overflow:auto}
+
+@media(max-width:900px){
+  .app{grid-template-columns:minmax(0,1fr);height:auto;min-height:100vh}
+  .main{height:auto}
+  .sidebar{
+    position:fixed;left:0;top:0;bottom:0;z-index:40;width:236px;
+    transform:translateX(-100%);transition:transform .22s var(--ease);
+    box-shadow:var(--shadow-3);
+  }
+  .sidebar.open{transform:none}
+  .mobile-menu-btn{display:grid}
+  .pagebar{padding:0 16px;flex-wrap:wrap;flex-basis:auto;min-height:60px;padding-top:9px;padding-bottom:9px;gap:10px}
+  .pagebar .sub{display:none}
+  .pagebar h1{white-space:nowrap}
+  .main>.board{padding:14px 16px 36px}
+  .main>.toolbar{padding-left:16px;padding-right:16px}
+}

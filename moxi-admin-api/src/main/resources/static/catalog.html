@@ -14,8 +14,6 @@
   .tabs button:hover{color:var(--accent-deep)}
   .tabs button[aria-selected="true"]{color:var(--accent-deep);font-weight:600;border-bottom-color:var(--accent)}
   .tabs .cnt{font-size:11px;color:var(--muted);margin-left:5px;font-variant-numeric:tabular-nums}
-  /* 行数本页特有，但只在大屏生效：窄屏要交给 app.css 的内容高度排版 */
-  @media(min-width:861px){.app{grid-template-rows:64px auto auto minmax(0,1fr)}}
 
   .mat{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px dashed var(--hair);
     font-size:var(--fs-body)}
@@ -38,6 +36,7 @@
   .toggle[aria-checked="true"]::after{transform:translateX(16px)}
 </style>
 <script src="/role-guard.js"></script>
+<link rel="stylesheet" href="/shell.css">
 </head>
 <body>
 
@@ -61,34 +60,49 @@
 </div>
 
 <div class="app" id="app" hidden>
-  <header class="topbar">
-    <span class="seal" aria-hidden="true">艾</span>
-    <h1>项目</h1>
-    <span class="sep" aria-hidden="true"></span>
-    <span class="sub">艾灸养生店</span>
-    <nav class="topnav" aria-label="主导航">
-      <a href="/index.html">概览</a>
-      <a href="/cashier.html">收银台</a>
-      <a href="/orders.html">订单</a>
-      <a href="/appointments.html">预约</a>
-      <a href="/schedule.html">排班</a>
-      <a href="/members.html">会员</a>
-      <a href="/recharge.html">充值</a>
-      <a href="/catalog.html" aria-current="page">项目</a>
-      <a href="/inventory.html">库存</a>
-      <a href="/report.html">报表</a>
-      <a href="/commission.html">提成</a>
-      <a href="/notices.html">消息</a>
-      <a class="sys" href="/recharge-rules.html">充值规则</a>
-      <a class="sys" href="/member-levels.html">会员等级</a>
-      <a class="sys" href="/staff.html">员工账号</a>
-      <a class="sys" href="/store.html">门店资料</a>
-    </nav>
-    <div class="right">
-      <span class="who">当前 <b id="whoName">—</b></span>
-      <button class="btn quiet" id="logoutBtn">退出</button>
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <span class="seal" aria-hidden="true">艾</span>
+      <div><b>艾灸养生店</b><span class="sub">门 店 管 理</span></div>
     </div>
-  </header>
+    <nav class="sidenav" aria-label="主导航">
+      <p class="nav-group">门店</p>
+      <a class="nav-item" href="/index.html"><svg aria-hidden="true"><use href="/icons.svg#i-grid"/></svg><span>概览</span></a>
+      <a class="nav-item" href="/cashier.html"><svg aria-hidden="true"><use href="/icons.svg#i-cash"/></svg><span>收银台</span></a>
+      <a class="nav-item" href="/orders.html"><svg aria-hidden="true"><use href="/icons.svg#i-list"/></svg><span>订单</span></a>
+      <a class="nav-item" href="/appointments.html"><svg aria-hidden="true"><use href="/icons.svg#i-calendar"/></svg><span>预约</span></a>
+      <a class="nav-item" href="/schedule.html"><svg aria-hidden="true"><use href="/icons.svg#i-book"/></svg><span>排班</span></a>
+      <a class="nav-item" href="/notices.html"><svg aria-hidden="true"><use href="/icons.svg#i-bell"/></svg><span>消息</span></a>
+      <p class="nav-group">客户</p>
+      <a class="nav-item" href="/members.html"><svg aria-hidden="true"><use href="/icons.svg#i-users"/></svg><span>会员</span></a>
+      <a class="nav-item" href="/recharge.html"><svg aria-hidden="true"><use href="/icons.svg#i-wallet"/></svg><span>充值</span></a>
+      <a class="nav-item" href="/catalog.html" aria-current="page"><svg aria-hidden="true"><use href="/icons.svg#i-box"/></svg><span>项目</span></a>
+      <a class="nav-item" href="/inventory.html"><svg aria-hidden="true"><use href="/icons.svg#i-box"/></svg><span>库存</span></a>
+      <p class="nav-group">经营</p>
+      <a class="nav-item" href="/report.html"><svg aria-hidden="true"><use href="/icons.svg#i-chart"/></svg><span>报表</span></a>
+      <a class="nav-item" href="/commission.html"><svg aria-hidden="true"><use href="/icons.svg#i-chart"/></svg><span>提成</span></a>
+      <p class="nav-group">系统</p>
+      <a class="nav-item" href="/recharge-rules.html"><svg aria-hidden="true"><use href="/icons.svg#i-wallet"/></svg><span>充值规则</span></a>
+      <a class="nav-item" href="/member-levels.html"><svg aria-hidden="true"><use href="/icons.svg#i-users"/></svg><span>会员等级</span></a>
+      <a class="nav-item" href="/staff.html"><svg aria-hidden="true"><use href="/icons.svg#i-users"/></svg><span>员工账号</span></a>
+      <a class="nav-item" href="/store.html"><svg aria-hidden="true"><use href="/icons.svg#i-book"/></svg><span>门店资料</span></a>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="dot" aria-hidden="true"></div>
+      <div><strong id="footUser">—</strong><span id="footRole">—</span></div>
+    </div>
+  </aside>
+  <div class="sidebar-mask" id="sidebarMask"></div>
+  <div class="main">
+    <header class="pagebar">
+      <button class="mobile-menu-btn" id="menuBtn" aria-label="打开导航" aria-expanded="false"><svg aria-hidden="true"><use href="/icons.svg#i-menu"/></svg></button>
+      <h1>项目</h1>
+      <span class="sep" aria-hidden="true"></span>
+      <span class="sub">艾灸养生店</span>
+      <div class="right">
+              <button class="btn quiet" id="logoutBtn">退出</button>
+      </div>
+    </header>
 
   <div class="tabs" role="tablist">
     <button role="tab" aria-selected="true" data-tab="projects">服务项目<span class="cnt" id="cntProjects"></span></button>
@@ -127,6 +141,7 @@
         </div>
       </section>
     </div>
+  </div>
   </div>
 </div>
 
@@ -473,5 +488,6 @@ $('reloadBtn').addEventListener('click', loadAll);
 
 bootPage(loadAll);
 </script>
+<script src="/shell.js"></script>
 </body>
 </html>

@@ -53,21 +53,6 @@
 
   /* ---------- shell ---------- */
   .app{display:grid;grid-template-rows:64px auto minmax(0,1fr);height:100vh}
-  .app[hidden]{display:none}
-  .topbar{display:flex;align-items:center;gap:14px;padding:0 24px;background:oklch(99% 0.008 75 / .9);
-    border-bottom:1px solid var(--hair);position:relative;z-index:5}
-  .topbar .seal{width:30px;height:30px;font-size:15px;flex:0 0 30px;border-radius:3px}
-  .topbar h1{font-family:"Songti SC",Georgia,serif;font-size:16px;font-weight:600;letter-spacing:.08em}
-  .topbar .sep{width:1px;height:18px;background:var(--hair-3)}
-  .topbar .sub{font-size:var(--fs-meta);color:var(--muted);letter-spacing:.16em}
-  .topbar .right{margin-left:auto;display:flex;align-items:center;gap:14px}
-  .who{font-size:var(--fs-meta);color:var(--muted)}
-  .who b{color:var(--ink);font-weight:600}
-  .topnav{display:flex;align-items:center;gap:2px}
-  .topnav a{font-size:var(--fs-meta);color:var(--muted);text-decoration:none;padding:7px 11px;border-radius:7px;
-    transition:color var(--dur) var(--ease),background var(--dur) var(--ease)}
-  .topnav a:hover{color:var(--accent-deep);background:var(--gold-soft)}
-  .topnav a[aria-current="page"]{color:var(--accent-deep);font-weight:600;background:var(--gold-soft)}
 
   /* ---------- toolbar ---------- */
   .toolbar{display:flex;align-items:center;gap:12px;padding:14px 24px;border-bottom:1px solid var(--hair);
@@ -202,27 +187,16 @@
   .toast.err{background:var(--bad)}
 
   @media(max-width:860px){
-    .app{height:auto;min-height:100vh}
     .board{overflow-x:auto;padding:0 16px 32px}
     .toolbar{padding:12px 16px}
-    .topbar{padding:0 16px}
-    .topbar .sub{display:none}
-    /* 窄屏：导航单独占一行横向滚动，标题不许折成两行 */
-    /* 行数各页不同（有的多一条筛选栏），一律按内容高度排 */
-    .app{grid-template-rows:none;grid-template-columns:minmax(0,1fr);align-content:start}
     .tbl th,.tbl td{white-space:nowrap}
     .tbl-wrap{-webkit-overflow-scrolling:touch}
-    .topbar,.toolbar,.board{min-width:0;max-width:100%}
-    .topbar{flex-wrap:wrap;min-height:60px;padding-top:9px;padding-bottom:9px;gap:10px}
-    .topbar h1{white-space:nowrap}
-    .topbar .right{margin-left:auto}
-    .topnav{order:10;flex:1 1 100%;margin-left:0;overflow-x:auto;max-width:100%;
       padding-bottom:2px;-webkit-overflow-scrolling:touch}
-    .topnav a{white-space:nowrap;padding:6px 9px}
   }
   @media(prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01ms!important}}
 </style>
 <script src="/role-guard.js"></script>
+<link rel="stylesheet" href="/shell.css">
 </head>
 <body>
 
@@ -248,34 +222,49 @@
 
 <!-- ============ 排班 ============ -->
 <div class="app" id="app" hidden>
-  <header class="topbar">
-    <span class="seal" aria-hidden="true">艾</span>
-    <h1>排班</h1>
-    <span class="sep" aria-hidden="true"></span>
-    <span class="sub">艾灸养生店</span>
-    <nav class="topnav" aria-label="主导航">
-      <a href="/index.html">概览</a>
-      <a href="/cashier.html">收银台</a>
-      <a href="/orders.html">订单</a>
-      <a href="/appointments.html">预约</a>
-      <a href="/schedule.html" aria-current="page">排班</a>
-      <a href="/members.html">会员</a>
-      <a href="/recharge.html">充值</a>
-      <a href="/catalog.html">项目</a>
-      <a href="/inventory.html">库存</a>
-      <a href="/report.html">报表</a>
-      <a href="/commission.html">提成</a>
-      <a href="/notices.html">消息</a>
-      <a class="sys" href="/recharge-rules.html">充值规则</a>
-      <a class="sys" href="/member-levels.html">会员等级</a>
-      <a class="sys" href="/staff.html">员工账号</a>
-      <a class="sys" href="/store.html">门店资料</a>
-    </nav>
-    <div class="right">
-      <span class="who">当前 <b id="whoName">—</b></span>
-      <button class="btn quiet" id="logoutBtn">退出</button>
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <span class="seal" aria-hidden="true">艾</span>
+      <div><b>艾灸养生店</b><span class="sub">门 店 管 理</span></div>
     </div>
-  </header>
+    <nav class="sidenav" aria-label="主导航">
+      <p class="nav-group">门店</p>
+      <a class="nav-item" href="/index.html"><svg aria-hidden="true"><use href="/icons.svg#i-grid"/></svg><span>概览</span></a>
+      <a class="nav-item" href="/cashier.html"><svg aria-hidden="true"><use href="/icons.svg#i-cash"/></svg><span>收银台</span></a>
+      <a class="nav-item" href="/orders.html"><svg aria-hidden="true"><use href="/icons.svg#i-list"/></svg><span>订单</span></a>
+      <a class="nav-item" href="/appointments.html"><svg aria-hidden="true"><use href="/icons.svg#i-calendar"/></svg><span>预约</span></a>
+      <a class="nav-item" href="/schedule.html" aria-current="page"><svg aria-hidden="true"><use href="/icons.svg#i-book"/></svg><span>排班</span></a>
+      <a class="nav-item" href="/notices.html"><svg aria-hidden="true"><use href="/icons.svg#i-bell"/></svg><span>消息</span></a>
+      <p class="nav-group">客户</p>
+      <a class="nav-item" href="/members.html"><svg aria-hidden="true"><use href="/icons.svg#i-users"/></svg><span>会员</span></a>
+      <a class="nav-item" href="/recharge.html"><svg aria-hidden="true"><use href="/icons.svg#i-wallet"/></svg><span>充值</span></a>
+      <a class="nav-item" href="/catalog.html"><svg aria-hidden="true"><use href="/icons.svg#i-box"/></svg><span>项目</span></a>
+      <a class="nav-item" href="/inventory.html"><svg aria-hidden="true"><use href="/icons.svg#i-box"/></svg><span>库存</span></a>
+      <p class="nav-group">经营</p>
+      <a class="nav-item" href="/report.html"><svg aria-hidden="true"><use href="/icons.svg#i-chart"/></svg><span>报表</span></a>
+      <a class="nav-item" href="/commission.html"><svg aria-hidden="true"><use href="/icons.svg#i-chart"/></svg><span>提成</span></a>
+      <p class="nav-group">系统</p>
+      <a class="nav-item" href="/recharge-rules.html"><svg aria-hidden="true"><use href="/icons.svg#i-wallet"/></svg><span>充值规则</span></a>
+      <a class="nav-item" href="/member-levels.html"><svg aria-hidden="true"><use href="/icons.svg#i-users"/></svg><span>会员等级</span></a>
+      <a class="nav-item" href="/staff.html"><svg aria-hidden="true"><use href="/icons.svg#i-users"/></svg><span>员工账号</span></a>
+      <a class="nav-item" href="/store.html"><svg aria-hidden="true"><use href="/icons.svg#i-book"/></svg><span>门店资料</span></a>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="dot" aria-hidden="true"></div>
+      <div><strong id="footUser">—</strong><span id="footRole">—</span></div>
+    </div>
+  </aside>
+  <div class="sidebar-mask" id="sidebarMask"></div>
+  <div class="main">
+    <header class="pagebar">
+      <button class="mobile-menu-btn" id="menuBtn" aria-label="打开导航" aria-expanded="false"><svg aria-hidden="true"><use href="/icons.svg#i-menu"/></svg></button>
+      <h1>排班</h1>
+      <span class="sep" aria-hidden="true"></span>
+      <span class="sub">艾灸养生店</span>
+      <div class="right">
+              <button class="btn quiet" id="logoutBtn">退出</button>
+      </div>
+    </header>
 
   <div class="toolbar">
     <div class="wk-nav">
@@ -296,6 +285,7 @@
       <span><i class="k2"></i>当天有预约</span>
       <span><i class="k3"></i><span id="legendRest">休息（点格子可排班）</span></span>
     </div>
+  </div>
   </div>
 </div>
 
@@ -541,7 +531,7 @@
   function enterApp() {
     $('gate').hidden = true;
     $('app').hidden = false;
-    $('whoName').textContent = sessionStorage.getItem(NAME_KEY) || '—';
+    if (window.MOXI_SHELL) MOXI_SHELL.syncFoot();
     if (!MOXI_ROLE.guardPage()) return;
     MOXI_ROLE.applyNav();
     // 技师只能看班：把「新增 / 批量」收起来，免得点开一个填完必失败的弹窗
@@ -951,5 +941,6 @@
     $('gate').hidden = false;
   }
 </script>
+<script src="/shell.js"></script>
 </body>
 </html>

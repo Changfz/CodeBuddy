@@ -47,29 +47,8 @@ button{cursor:pointer;background:none;border:0}
 .gate-err{font-size:var(--fs-meta);color:var(--bad);min-height:18px;margin-bottom:10px}
 
 /* ---------- 外壳 ---------- */
-.app{display:grid;grid-template-rows:64px auto minmax(0,1fr);height:100vh}
-.app[hidden]{display:none}
-.topbar{display:flex;align-items:center;gap:14px;padding:0 24px;background:oklch(99% 0.008 75 / .9);
-  border-bottom:1px solid var(--hair);position:relative;z-index:5}
-.topbar .seal{width:30px;height:30px;font-size:15px;flex:0 0 30px;border-radius:3px}
-.topbar h1{font-family:"Songti SC",Georgia,serif;font-size:16px;font-weight:600;letter-spacing:.08em}
-.topbar .sep{width:1px;height:18px;background:var(--hair-3)}
-.topbar .sub{font-size:var(--fs-meta);color:var(--muted);letter-spacing:.16em}
-.topbar .right{margin-left:auto;display:flex;align-items:center;gap:14px}
-.who{font-size:var(--fs-meta);color:var(--muted)}
-.who b{color:var(--ink);font-weight:600}
-/* 16 项导航在 1280 宽下会折成两行，把「当前用户」挤下去；宁可横向滚动也不换行 */
-.topnav{display:flex;align-items:center;gap:2px;margin-left:4px;
-  flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
-.topnav::-webkit-scrollbar{display:none}
-.topnav a{font-size:var(--fs-meta);color:var(--muted);text-decoration:none;padding:7px 9px;border-radius:7px;
-  white-space:nowrap;flex:0 0 auto;
-  transition:color var(--dur) var(--ease),background var(--dur) var(--ease)}
-.topnav a:hover{color:var(--accent-deep);background:var(--gold-soft)}
-.topnav a[aria-current="page"]{color:var(--accent-deep);font-weight:600;background:var(--gold-soft)}
-/* 充值规则属于系统维护类，和日常经营页隔一条竖线 */
-.topnav a.sys{margin-left:6px;padding-left:14px;border-left:1px solid var(--hair-3)}
-
+/* 外壳（侧栏 + 顶栏）现在由 shell.css 统一定义，这里不再重复。
+   留着旧规则会和 shell.css 抢同一个 .app，改动一处漏一处。 */
 .toolbar{display:flex;align-items:center;gap:12px;padding:12px 24px;border-bottom:1px solid var(--hair);
   background:var(--surface);flex-wrap:wrap}
 .seg{display:flex;border:1px solid var(--hair-2);border-radius:9px;overflow:hidden;background:var(--surface-2)}
@@ -279,21 +258,11 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-body)}
 .skeleton{padding:28px;text-align:center;color:var(--muted);font-size:var(--fs-meta)}
 
 @media(max-width:860px){
-  .app{height:auto;min-height:100vh}
+  /* 外壳的窄屏规则统一在 shell.css：侧栏变抽屉，主区单列。
+     这里只管内容区自己的间距。 */
   .board{padding:14px 16px 36px}
-  .toolbar,.topbar{padding-left:16px;padding-right:16px}
-  .topbar .sub{display:none}
-  /* 窄屏：导航单独占一行横向滚动，标题不许折成两行 */
-  /* grid 单列默认按 max-content 撑宽，导航 nowrap 会把整页顶出屏幕 */
-  /* 行数各页不同（有的多一条筛选栏），一律按内容高度排 */
-  .app{grid-template-rows:none;grid-template-columns:minmax(0,1fr);align-content:start}
-  .topbar,.toolbar,.board{min-width:0;max-width:100%}
-  .topbar{flex-wrap:wrap;min-height:60px;padding-top:9px;padding-bottom:9px;gap:10px}
-  .topbar h1{white-space:nowrap}
-  .topbar .right{margin-left:auto}
-  .topnav{order:10;flex:1 1 100%;margin-left:0;overflow-x:auto;max-width:100%;
-    padding-bottom:2px;-webkit-overflow-scrolling:touch}
-  .topnav a{white-space:nowrap;padding:6px 9px}
+  .toolbar{padding-left:16px;padding-right:16px}
+  .toolbar,.board{min-width:0;max-width:100%}
   .kpi .val{font-size:22px}
   .kpis{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
   .search{min-width:0;flex:1 1 100%}

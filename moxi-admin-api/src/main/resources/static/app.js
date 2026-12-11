@@ -39,6 +39,7 @@ function logout(silent) {
   if (!silent) toast('已退出');
   $('app').hidden = true;
   $('gate').hidden = false;
+  if (window.MOXI_SHELL) MOXI_SHELL.syncFoot();
   const u = $('username');
   if (u) u.focus();
 }
@@ -197,8 +198,8 @@ async function bootPage(onReady) {
 function enterApp() {
   $('gate').hidden = true;
   $('app').hidden = false;
-  const who = $('whoName');
-  if (who) who.textContent = sessionStorage.getItem(NAME_KEY) || 'admin';
+  // 登录人显示在侧栏底部，由 shell.js 统一渲染，页面不再各写一遍
+  if (window.MOXI_SHELL) MOXI_SHELL.syncFoot();
   if (!MOXI_ROLE.guardPage()) return;
   MOXI_ROLE.applyNav();
 }

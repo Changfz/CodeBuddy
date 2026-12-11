@@ -42,26 +42,42 @@
      导航里本来没有的项不会被加回来，所以页面自己改菜单仍然有效。 */
   function applyNav() {
     var links = Array.prototype.slice.call(
-      document.querySelectorAll('nav.topnav a[href]'));
+      document.querySelectorAll('nav.sidenav a[href]'));
 
     var list = allowedPages();
     /* 先全部还原再按角色收起：同一个人退出后换账号登录，
        上一位留下的 hidden 不会自己消失 */
     links.forEach(function (a) { a.hidden = false; });
-    if (!list) {
-      links.forEach(function (a) { a.style.borderLeft = ''; });
-      return;
+    if (list) {
+      links.forEach(function (a) {
+        if (list.indexOf(a.getAttribute('href')) < 0) a.hidden = true;
+      });
     }
-
-    links.forEach(function (a) {
-      if (list.indexOf(a.getAttribute('href')) < 0) a.hidden = true;
-    });
 
     /* 分组竖线是画在 a.sys 的左边框上的：第一个可见的 sys 项不该顶一条竖线 */
     var sys = links.filter(function (a) {
       return a.classList.contains('sys') && !a.hidden;
     });
     sys.forEach(function (a, i) { a.style.borderLeft = i === 0 ? '0' : ''; });
+
+    hideEmptyGroups();
+  }
+
+  /* 侧栏按「门店/客户/经营/系统」分组。整组都被收起时，
+     留着一个小标题会让人以为下面漏了东西，所以标题跟着走。 */
+  function hideEmptyGroups() {
+    var nav = document.querySelector('nav.sidenav');
+    if (!nav) return;
+    var nodes = Array.prototype.slice.call(nav.children);
+    nodes.forEach(function (el, i) {
+      if (!el.classList || !el.classList.contains('nav-group')) return;
+      var j = i + 1, any = false;
+      while (j < nodes.length && !nodes[j].classList.contains('nav-group')) {
+        if (nodes[j].classList.contains('nav-item') && !nodes[j].hidden) { any = true; break; }
+        j++;
+      }
+      el.hidden = !any;
+    });
   }
 
   /* 直接敲地址进来的：与其给一个全是 403 的空页面，不如送回概览 */
