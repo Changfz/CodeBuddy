@@ -992,14 +992,108 @@ TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguratio
 `function`，因为它在 app.js 里），就能定位到内联脚本没执行。
 教训：`app.js` 已经声明的常量，页面里不要再声明一次。
 
+## 七期：会员等级与积分
+
+会员此前只有「积分」一个数字（`mbr_member.points`），没有等级，也没有任何一笔
+积分是怎么来的记录：收银时送不送分、送多少，全靠人工拍脑袋。本期把等级与积分
+做成两条独立规则，并在收款/退款时自动执行。
+
+### 数据表（复用 2 张，无新增）
+
+七期后仍是 32 张表——`mbr_level` 与 `mbr_points_log` 一期就建好了，一直空着。
+
+`mbr_level`：`level_no`（档位序号，同店唯一）、`upgrade_amount`（累计消费门槛）、
+`discount_rate`（折扣率，1.00 为不打折）、`points_rate`（积分倍率）、`status`。
+`db/schema.sql:634` 播种四档：普通 0 元 1.00 倍 / 银卡 1000 元 0.95 折 1.2 倍 /
+金卡 3000 元 0.90 折 1.5 倍 / 黑卡 8000 元 0.85 折 2.0 倍。
+
+`mbr_points_log`：`change_points`（正负）、`before_points` / `after_points`（变动前后快照）、
+`biz_type`、`biz_no`（关联订单号）、`remark`。记 before/after 是为了对账时能一眼看出
+「这 100 分是从 1280 扣到 1180」，而不是只有个孤零零的 `-100`。
+
+### 四条口径
+
+- **等级只升不降**：按 `SUM(paid_amount - refund_amount)` 算累计消费，
+  退款后即使跌破门槛也不降档。降档会让老顾客觉得「越退越亏」，而且门店没有
+  任何手段补偿；真要清理等级，用页面上的「停用」按钮，那是明确动作。
+- **折扣只作用整单**：`discountFor` 返回 `total × (1 - rate)`，`HALF_UP` 到分，
+  上限不超过整单金额。不做单品级折扣——同一单里项目与卡项的折扣叠加规则
+  说不清，门店也解释不了给顾客听。
+- **积分向下取整**：`pointsFor` 用 `RoundingMode.DOWN`。128.99 元 × 1.2 倍 = 154.788，
+  送 154 不送 155。多送的那一分是门店白给，日积月累对不上账。
+- **部分退款不动积分**：只有全额退款才 `revokeByBizNo` 收回该单积分。部分退款
+  按比例扣分会让「退了 10 元结果扣了 100 分」这种账算不明白，宁可不动。
+  收回时若会员已把积分花掉，只扣到 0 为止（`Math.min(want, before)`），不打成负数。
+
+### 收款与退款怎么接入
+
+`OrderServiceImpl.markPaid` 在开卡、计提成之后调 `grantPoints(orderId)`：
+先 `pointsService.gainOnConsume(...)` 写一条 `CONSUME_GAIN` 流水，
+再 `memberLevelService.upgradeIfHigher(memberId, sumPaidByMember(memberId))` 升档。
+整段包在 try/catch 里只 `log.warn`——**积分失败不能让已收的钱回滚**，
+钱是真的进来了，积分是附加权益，两者不能绑死。
+
+`refund` 在全额退款分支里、作废提成之后调 `pointsService.revokeByBizNo(memberId, orderNo, remark)`，
+写一条 `CONSUME_GAIN_REVOKE`。幂等靠查 `biz_no + biz_type` 是否已有撤销记录，
+重复调用返回 0 不再扣。
+
+### 接口清单
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/admin/member-levels?status=` | 等级列表，按档位升序 |
+| GET | `/admin/member-levels/stats` | 档位总数 / 启用数 / 最高折扣档 |
+| GET | `/admin/member-levels/match?amount=` | 试算某累计消费落在哪一档 |
+| GET | `/admin/member-levels/of/{memberId}` | 某会员当前等级与折扣/倍率 |
+| POST | `/admin/member-levels` | 新建档位 |
+| PUT | `/admin/member-levels/{id}` | 修改档位 |
+| PUT | `/admin/member-levels/{id}/status?status=` | 启停，只认 0 / 1 |
+| DELETE | `/admin/member-levels/{id}` | 删除档位（有会员挂着时拒绝） |
+| GET | `/admin/points/stats` | 会员总数 / 积分总量 / 本月送出 |
+| GET | `/admin/points/{memberId}` | 某会员当前积分 |
+| GET | `/admin/points/{memberId}/logs?limit=` | 积分流水，默认 50 条 |
+| POST | `/admin/points/{memberId}/adjust` | 人工加减分，`remark` 必填理由 |
+
+删除档位前会 `countByLevel` 查有没有会员挂着，有就报「还有 N 位会员在这一档」。
+档位不是配置项，删掉会让挂着它的会员失去等级，所以宁可不给删。
+
+人工调整必须写原因：`remark` 为空直接 `PARAM_ERROR`。积分是真金白银换来的权益，
+「谁在什么时候因为什么给人加了 100 分」是事后唯一能查的东西。
+
+### 页面
+
+`static/member-levels.html`：三个 KPI 卡（档位总数 / 启用中 / 最高折扣）+ 全部·启用中·已停用
+分段 + 档位卡列表（「满 3,000 元」大字 + 「整单 9 折 · 1.5 倍积分」+ 启用开关）。
+骨架照抄 `recharge-rules.html`，折扣文案由 `discountText(rate)` 统一转换
+（0.88 → 「8.8 折」，1 → 「不打折」），避免各页面自己拼字符串拼出「0.88折」。
+
+`members.html` 由表格改卡片：`.card.member-card` 左侧头像取手机号后两位，
+右上角等级标签，卡身三列（积分 / 账户余额 / 建档），卡脚显示折扣提示 + 详情按钮。
+会员抽屉在「最近流水」后新增「积分记录」区块，展示类型 / 变动 / 结余三列。
+
+十一个页面的导航在「充值规则」之后插入「会员等级」，`class="sys"` 与充值规则同组——
+等级和充值规则都是低频配置，和日常业务页在视觉上要分开。
+
+### 本轮修掉的三个缺陷
+
+1. `PointsServiceTest.revokeTakesBackConsumedPoints` 误 `verify(pointsLogMapper.insert)`，
+   实际实现走的是 MyBatis-Plus 的 `this.save(...)`，mock 不到 mapper。改为
+   `verify(service).save(argThat(...))`。
+2. `MemberLevelServiceTest.createRejectsDiscountOutOfRange` 多了一个
+   `doReturn(0L).when(service).count(any())`，该分支在校验折扣时就抛了，走不到重名检查，
+   Mockito 报 `UnnecessaryStubbing`。删掉这条 stub。
+3. `MemberControllerTest.mapsOnlySafeFields` 加了 `assertNotNull(createTime)`，
+   但测试构造的 `Member` 没 set 这个字段。字段本身该返回（卡片要显示建档日期），
+   断言不该加——删断言，保留 `row.put("createTime", ...)`。
+
 ## 下一步
 
 - 微信支付对接（`moxi-pay` 的微信通道仍是桩实现）—— 门店暂时只用支付宝，
   优先级低于下面两项
 - 微信订阅消息：实现 `NoticeSender` 的 WECHAT 通道即可接入
 - 小程序前端（当前仅有后端接口）
-- 管理端十一个页面已覆盖收银、预约、排班、会员、充值、项目、库存、报表、提成、
-  充值规则、门店资料
+- 管理端十二个页面已覆盖收银、预约、排班、会员、充值、项目、库存、报表、提成、
+  充值规则、会员等级、门店资料
 - 门店静态收款码（`payType=QRCODE`）已在收银台闭环：付款方式第五个按钮「门店码」，
   点收款直接走 `confirm-offline?payType=QRCODE`，收银员核对顾客到账后人工确认，
   日结按 `qrCodeAmount` 单独对账。它和支付宝的区别是**没有第三方回调**，全靠人眼确认，

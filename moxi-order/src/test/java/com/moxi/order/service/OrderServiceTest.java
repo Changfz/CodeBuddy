@@ -6,6 +6,8 @@ import com.moxi.goods.entity.Project;
 import com.moxi.goods.entity.Sku;
 import com.moxi.goods.mapper.SkuMapper;
 import com.moxi.account.service.MemberCardService;
+import com.moxi.account.service.MemberLevelService;
+import com.moxi.account.service.PointsService;
 import com.moxi.goods.service.CardService;
 import com.moxi.goods.service.ProjectService;
 import com.moxi.marketing.service.CommissionService;
@@ -47,13 +49,18 @@ class OrderServiceTest {
     private CommissionService commissionService;
     @Mock
     private MemberCardService memberCardService;
+    @Mock
+    private PointsService pointsService;
+    @Mock
+    private MemberLevelService memberLevelService;
 
     private OrderServiceImpl service;
 
     @BeforeEach
     void setUp() {
         service = spy(new OrderServiceImpl(orderItemMapper, projectService, cardService,
-                skuMapper, commissionService, memberCardService));
+                skuMapper, commissionService, memberCardService,
+                pointsService, memberLevelService));
         lenient().doReturn(orderMapper).when(service).getBaseMapper();
         lenient().doReturn(true).when(service).save(any(Order.class));
         lenient().doReturn(true).when(service).updateById(any(Order.class));

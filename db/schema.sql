@@ -630,3 +630,10 @@ INSERT IGNORE INTO acc_recharge_rule (id, store_id, threshold_amount, gift_amoun
     (1, 1, 1000.00, 150.00, '全店通用', '常规储值档', 1),
     (2, 1, 2000.00, 400.00, '全店通用', '中额储值档', 1),
     (3, 1, 5000.00, 1200.00, '全店通用', '高额储值档', 1);
+
+-- 示例会员等级：按累计消费自动升档，只升不降
+INSERT IGNORE INTO mbr_level (id, store_id, name, level_no, upgrade_amount, discount_rate, points_rate, status) VALUES
+    (1, 1, '普通会员', 1, 0.00, 1.00, 1.00, 1),
+    (2, 1, '银卡会员', 2, 1000.00, 0.95, 1.20, 1),
+    (3, 1, '金卡会员', 3, 3000.00, 0.90, 1.50, 1),
+    (4, 1, '黑卡会员', 4, 8000.00, 0.85, 2.00, 1);

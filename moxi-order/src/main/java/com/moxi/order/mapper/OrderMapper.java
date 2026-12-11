@@ -32,4 +32,13 @@ public interface OrderMapper extends BaseMapper<Order> {
     @Update("UPDATE ord_order SET status = 4, version = version + 1, update_time = CURRENT_TIMESTAMP "
             + "WHERE id = #{id} AND status = 0")
     int cancel(@Param("id") Long id);
+
+    /**
+     * 会员累计消费：已支付订单的实付减掉已退，用于会员升档。
+     * 待支付(0)与已取消(4)不算，全额退完的(3)自然归零。
+     */
+    @org.apache.ibatis.annotations.Select(
+            "SELECT COALESCE(SUM(paid_amount - refund_amount), 0) FROM ord_order "
+                    + "WHERE member_id = #{memberId} AND deleted = 0 AND status IN (1, 2, 3)")
+    BigDecimal sumPaidByMember(@Param("memberId") Long memberId);
 }

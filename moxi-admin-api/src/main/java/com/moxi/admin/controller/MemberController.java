@@ -59,6 +59,7 @@ public class MemberController {
             row.put("levelId", m.getLevelId());
             row.put("points", m.getPoints());
             row.put("balance", m.getBalance());
+            row.put("createTime", m.getCreateTime());
             return row;
         }).toList();
         return Result.ok(data);

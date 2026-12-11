@@ -45,6 +45,7 @@
       <a href="/report.html">报表</a>
       <a href="/commission.html">提成</a>
       <a class="sys" href="/recharge-rules.html">充值规则</a>
+      <a class="sys" href="/member-levels.html">会员等级</a>
       <a class="sys" href="/store.html">门店资料</a>
     </nav>
     <div class="right">
@@ -104,10 +105,26 @@
 /* ===================== 状态 ===================== */
 const state = {
   members: [],
+  levels: [],
   keyword: '',
   selectedId: null,
   loading: false
 };
+
+function levelTag(levelId) {
+  const l = state.levels.find(x => String(x.id) === String(levelId));
+  if (!l) return '<span class="tag">普通会员</span>';
+  return '<span class="tag gold">' + esc(l.name) + '</span>';
+}
+
+/* 卡片脚上放折扣，比再写一遍等级名有用 */
+function levelHint(levelId) {
+  const l = state.levels.find(x => String(x.id) === String(levelId));
+  if (!l) return '整单不打折';
+  const r = num(l.discountRate);
+  if (r <= 0 || r >= 1) return '整单不打折';
+  return '整单 ' + (Math.round(r * 100) / 10) + ' 折';
+}
 
 /* 会员号后 6 位就够认人；本身不足 6 位的不加省略号，否则会显示成 #…1 */
 function shortId(id) {
@@ -116,6 +133,13 @@ function shortId(id) {
 }
 
 const CARD_STATUS = { 1: ['生效', 'ok'], 2: ['已用完', ''], 3: ['已过期', 'warn'], 4: ['已退款', 'bad'] };
+const POINTS_TYPE = {
+  CONSUME_GAIN: '消费送分',
+  CONSUME_GAIN_REVOKE: '退款收回',
+  ADJUST: '人工调整',
+  EXCHANGE: '积分兑换',
+  EXPIRE: '过期清零'
+};
 const BIZ_TYPE = {
   CARD_CONSUME: '扣次',
   DEPOSIT: '充值',
@@ -132,12 +156,16 @@ async function loadMembers() {
 
   try {
     const qs = state.keyword ? '?keyword=' + encodeURIComponent(state.keyword) : '';
-    const rows = await api('/admin/members' + qs) || [];
-    state.members = rows;
+    const [rows, levels] = await Promise.all([
+      api('/admin/members' + qs),
+      state.levels.length ? Promise.resolve(state.levels) : api('/admin/member-levels')
+    ]);
+    state.levels = levels || [];
+    state.members = rows || [];
     renderKpis();
     renderList();
-    $('countLabel').innerHTML = '共 <b>' + rows.length + '</b> 位';
-    $('listNote').textContent = rows.length ? '点任一行查看持卡与流水' : '';
+    $('countLabel').innerHTML = '共 <b>' + (rows || []).length + '</b> 位';
+    $('listNote').textContent = (rows || []).length ? '点任一张卡查看持卡与流水' : '';
   } catch (e) {
     toast(e.message, true);
     $('memberList').innerHTML = '<div class="empty"><span class="mark">·</span>' + esc(e.message) + '</div>';
@@ -152,12 +180,13 @@ async function loadDetail(memberId) {
   state.selectedId = memberId;
   openDrawer('会员详情', '<div class="skeleton">正在读取…</div>');
   try {
-    const [archive, cards, txs] = await Promise.all([
+    const [archive, cards, txs, pts] = await Promise.all([
       api('/admin/member-archive/' + memberId),
       api('/admin/member-archive/' + memberId + '/cards'),
-      api('/admin/member-archive/' + memberId + '/transactions?limit=50')
+      api('/admin/member-archive/' + memberId + '/transactions?limit=50'),
+      api('/admin/points/' + memberId + '/logs?limit=30')
     ]);
-    renderDetail(archive, cards || [], txs || []);
+    renderDetail(archive, cards || [], txs || [], pts || []);
   } catch (e) {
     $('drawerBody').innerHTML = '<div class="empty"><span class="mark">·</span>' + esc(e.message) + '</div>';
   }
@@ -195,28 +224,46 @@ function renderList() {
   }
 
   $('memberList').innerHTML = `
-    <table class="tbl">
-      <thead><tr>
-        <th>手机号</th><th>会员号</th><th class="r">积分</th><th class="r">余额</th><th></th>
-      </tr></thead>
-      <tbody>
-        ${rows.map(m => `
-          <tr class="clickable" data-id="${esc(m.id)}">
-            <td class="${m.phone ? 'nm' : ''}">${m.phone ? esc(m.phone) : '<span class="muted-text">未绑手机</span>'}</td>
-            <td class="muted-text" title="${esc(m.id)}">#${esc(shortId(m.id))}</td>
-            <td class="r">${esc(num(m.points))}</td>
-            <td class="r">${esc(money(m.balance))}</td>
-            <td class="r"><button class="btn quiet sm" data-open="${esc(m.id)}">详情</button></td>
-          </tr>`).join('')}
-      </tbody>
-    </table>`;
+    <div class="cards">
+      ${rows.map(m => `
+        <article class="card member-card" data-id="${esc(m.id)}">
+          <div class="card-head">
+            <span class="avatar" aria-hidden="true">${esc((m.phone || '').slice(-2) || '会')}</span>
+            <div class="who-line">
+              <b>${m.phone ? esc(m.phone) : '未绑手机'}</b>
+              <span>会员号 #${esc(shortId(m.id))}</span>
+            </div>
+            ${levelTag(m.levelId)}
+          </div>
+          <div class="card-body">
+            <div class="metric">
+              <small>积分</small>
+              <strong>${esc(num(m.points))}</strong>
+            </div>
+            <div class="metric">
+              <small>账户余额</small>
+              <strong>${esc(money(m.balance))}</strong>
+            </div>
+            <div class="metric">
+              <small>建档</small>
+              <strong>${m.createTime ? esc(dateOnly(m.createTime)) : '—'}</strong>
+            </div>
+          </div>
+          <div class="card-foot">
+            <span class="note" style="font-size:11px;color:var(--muted)">${esc(levelHint(m.levelId))}</span>
+            <span class="acts">
+              <button class="link-btn" data-open="${esc(m.id)}">详情</button>
+            </span>
+          </div>
+        </article>`).join('')}
+    </div>`;
 
-  $('memberList').querySelectorAll('tr[data-id]').forEach(tr => {
-    tr.addEventListener('click', () => loadDetail(tr.dataset.id));
+  $('memberList').querySelectorAll('[data-id]').forEach(el => {
+    el.addEventListener('click', () => loadDetail(el.dataset.id));
   });
 }
 
-function renderDetail(a, cards, txs) {
+function renderDetail(a, cards, txs, pts) {
   $('drawerTitle').textContent = a.phone ? '会员 ' + a.phone : '会员 #' + a.id;
 
   const cardRows = cards.length ? cards.map(c => {
@@ -282,6 +329,27 @@ function renderDetail(a, cards, txs) {
         <table class="tbl">
           <thead><tr><th>类型</th><th class="r">变动</th><th class="r">操作人</th></tr></thead>
           <tbody>${txRows}</tbody>
+        </table>
+      </div>
+    </div>
+
+    <div>
+      <div class="panel-head" style="padding:0 0 8px">
+        <h2>积分记录</h2><span class="note">${pts.length} 条</span>
+      </div>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>类型</th><th class="r">变动</th><th class="r">结余</th></tr></thead>
+          <tbody>${pts.length ? pts.map(p => {
+            const d = num(p.changePoints);
+            return `
+              <tr>
+                <td><span class="tag">${esc(POINTS_TYPE[p.bizType] || p.bizType)}</span>
+                  ${p.bizNo ? '<span class="dim">' + esc(p.bizNo) + '</span>' : ''}</td>
+                <td class="r ${d > 0 ? 'ok-text' : d < 0 ? 'bad-text' : 'muted-text'}">${esc((d > 0 ? '+' : '') + d)}</td>
+                <td class="r muted-text">${esc(num(p.afterPoints))}</td>
+              </tr>`;
+          }).join('') : '<tr><td colspan="3" class="muted-text">暂无积分记录</td></tr>'}</tbody>
         </table>
       </div>
     </div>`;

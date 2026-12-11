@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>会员等级 · 艾灸养生</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+
+<div class="gate" id="gate">
+  <form class="gate-card" id="loginForm">
+    <div class="gate-brand">
+      <span class="seal" aria-hidden="true">艾</span>
+      <div><b>艾灸养生</b><span class="sub">会 员 等 级</span></div>
+    </div>
+    <div class="gate-field">
+      <label for="username">账号</label>
+      <input id="username" name="username" type="text" autocomplete="username" required>
+    </div>
+    <div class="gate-field">
+      <label for="password">密码</label>
+      <input id="password" type="password" autocomplete="current-password" required>
+    </div>
+    <p class="gate-err" id="loginErr" role="alert"></p>
+    <button class="btn" type="submit" id="loginBtn" style="width:100%;height:46px">登录</button>
+  </form>
+</div>
+
+<div class="app" id="app" hidden>
+  <header class="topbar">
+    <span class="seal" aria-hidden="true">艾</span>
+    <h1>会员等级</h1>
+    <span class="sep" aria-hidden="true"></span>
+    <span class="sub">艾灸养生店</span>
+    <nav class="topnav" aria-label="主导航">
+      <a href="/cashier.html">收银台</a>
+      <a href="/appointments.html">预约</a>
+      <a href="/schedule.html">排班</a>
+      <a href="/members.html">会员</a>
+      <a href="/recharge.html">充值</a>
+      <a href="/catalog.html">项目</a>
+      <a href="/inventory.html">库存</a>
+      <a href="/report.html">报表</a>
+      <a href="/commission.html">提成</a>
+      <a class="sys" href="/recharge-rules.html">充值规则</a>
+      <a class="sys" href="/member-levels.html" aria-current="page">会员等级</a>
+      <a class="sys" href="/store.html">门店资料</a>
+    </nav>
+    <div class="right">
+      <span class="who">当前 <b id="whoName">—</b></span>
+      <button class="btn quiet" id="logoutBtn">退出</button>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div class="seg" id="statusSeg" role="group" aria-label="等级状态">
+      <button type="button" data-status="" aria-pressed="true">全部</button>
+      <button type="button" data-status="1" aria-pressed="false">启用中</button>
+      <button type="button" data-status="0" aria-pressed="false">已停用</button>
+    </div>
+    <span class="range-label" id="countLabel">—</span>
+    <div class="spacer"></div>
+    <button class="btn quiet" id="reloadBtn">刷新</button>
+    <button class="btn" id="addBtn">新增等级</button>
+  </div>
+
+  <div class="board">
+    <div class="wrap">
+      <section class="kpis" id="kpis" aria-label="等级概览"></section>
+
+      <div class="notice">
+        <span class="mark" aria-hidden="true">·</span>
+        <span>会员按累计消费金额自动升档，只升不降。折扣作用在整单，积分倍率作用在消费送分；停用某一档后，这一档的会员按普通会员对待。</span>
+        <button class="link-btn" id="gotoMembers">查看会员</button>
+      </div>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>等级档位</h2>
+          <span class="note" id="listNote"></span>
+        </div>
+        <div class="panel-body">
+          <div class="cards" id="levelList">
+            <div class="skeleton">正在读取…</div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div class="drawer-mask" id="drawerMask"></div>
+<aside class="drawer" id="drawer" aria-label="等级编辑">
+  <div class="drawer-head">
+    <h3 id="drawerTitle">新增等级</h3>
+    <button class="close" id="drawerClose" aria-label="关闭">×</button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+</aside>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="/app.js"></script>
+<script>
+'use strict';
+
+const state = {
+  levels: [],
+  status: '',
+  loading: false
+};
+
+/* 折扣率 0.88 显示成「8.8 折」，1 显示成「不打折」 */
+function discountText(rate) {
+  const r = num(rate);
+  if (r <= 0) return '—';
+  if (r >= 1) return '不打折';
+  const zhe = Math.round(r * 100) / 10;
+  return zhe + ' 折';
+}
+
+/* ===================== 取数 ===================== */
+async function loadStats() {
+  try {
+    const s = await api('/admin/member-levels/stats');
+    const cards = [
+      { lbl: '等级档数', val: String(num(s.total)), sub: '含启用与停用' },
+      { lbl: '启用中', val: String(num(s.active)), sub: '参与自动升档', lead: true },
+      { lbl: '最高折扣档',
+        val: s.topName ? String(s.topName) : '—',
+        sub: s.topName ? discountText(s.topDiscount) : '还没有打折的等级' }
+    ];
+    $('kpis').innerHTML = cards.map(c => `
+      <div class="kpi${c.lead ? ' lead' : ''}">
+        <div class="lbl">${esc(c.lbl)}</div>
+        <div class="val">${esc(c.val)}</div>
+        <div class="sub">${esc(c.sub)}</div>
+      </div>`).join('');
+  } catch (e) {
+    toast(e.message, true);
+  }
+}
+
+async function loadLevels() {
+  if (state.loading) return;
+  state.loading = true;
+  $('reloadBtn').disabled = true;
+  try {
+    const qs = state.status === '' ? '' : '?status=' + state.status;
+    const rows = await api('/admin/member-levels' + qs) || [];
+    state.levels = rows;
+    renderList();
+    $('countLabel').innerHTML = '共 <b>' + rows.length + '</b> 档';
+    $('listNote').textContent = rows.length ? '改动即时生效' : '';
+  } catch (e) {
+    toast(e.message, true);
+    $('levelList').innerHTML = '<div class="empty"><span class="mark">·</span>' + esc(e.message) + '</div>';
+  } finally {
+    state.loading = false;
+    $('reloadBtn').disabled = false;
+  }
+}
+
+function refresh() {
+  loadStats();
+  loadLevels();
+}
+
+/* ===================== 渲染 ===================== */
+function renderList() {
+  const rows = state.levels;
+  if (!rows.length) {
+    $('levelList').innerHTML = state.status === ''
+      ? '<div class="empty"><span class="mark">·</span>还没有会员等级<br>点右上角「新增等级」建第一档，例如银卡 8.8 折</div>'
+      : '<div class="empty"><span class="mark">·</span>这个状态下没有等级<br>切到「全部」看看</div>';
+    return;
+  }
+
+  $('levelList').innerHTML = rows.map(l => {
+    const on = num(l.status) === 1;
+    return `
+      <article class="card rule-card${on ? '' : ' off'}">
+        <div class="card-head" style="border-bottom:0;padding-bottom:0">
+          <div style="flex:1;min-width:0">
+            <div class="rule-title">${esc(l.name)}
+              <span class="tag gold">第 ${esc(num(l.levelNo))} 档</span></div>
+            <div class="rule-scope">累计消费满 ${esc(amt(l.upgradeAmount))} 元自动升档</div>
+          </div>
+          <button class="switch" role="switch" aria-checked="${on}"
+                  aria-label="启用或停用这个等级" data-toggle="${esc(l.id)}">
+            <span class="knob"></span>
+          </button>
+        </div>
+
+        <div class="rule-amounts">
+          <div class="amount">
+            <small>整单折扣</small>
+            <strong>${esc(discountText(l.discountRate))}</strong>
+          </div>
+          <span class="rule-arrow" aria-hidden="true">→</span>
+          <div class="amount gift">
+            <small>积分倍率</small>
+            <strong>${esc(num(l.pointsRate) > 0 ? num(l.pointsRate) + ' 倍' : '—')}</strong>
+          </div>
+        </div>
+
+        <div class="card-foot">
+          <div class="rule-note">
+            <span>${esc(on ? '启用中' : '已停用')}</span>
+          </div>
+          <span class="acts">
+            <button class="link-btn" data-edit="${esc(l.id)}">编辑</button>
+            <button class="link-btn bad" data-del="${esc(l.id)}">删除</button>
+          </span>
+        </div>
+      </article>`;
+  }).join('');
+
+  $('levelList').querySelectorAll('[data-toggle]').forEach(btn => {
+    btn.addEventListener('click', () => toggle(btn.dataset.toggle, btn.getAttribute('aria-checked') === 'true'));
+  });
+  $('levelList').querySelectorAll('[data-edit]').forEach(btn => {
+    btn.addEventListener('click', () => openEditor(btn.dataset.edit));
+  });
+  $('levelList').querySelectorAll('[data-del]').forEach(btn => {
+    btn.addEventListener('click', () => remove(btn.dataset.del));
+  });
+}
+
+/* ===================== 操作 ===================== */
+async function toggle(id, currentlyOn) {
+  try {
+    await api('/admin/member-levels/' + id + '/status?status=' + (currentlyOn ? 0 : 1),
+      { method: 'PUT' });
+    toast(currentlyOn ? '已停用' : '已启用');
+    refresh();
+  } catch (e) {
+    toast(e.message, true);
+  }
+}
+
+async function remove(id) {
+  const level = state.levels.find(l => String(l.id) === String(id));
+  const label = level ? level.name : '这个等级';
+  if (!window.confirm('删除「' + label + '」？还有会员挂在这一档时不能删，需要先把他们调到别的等级。')) return;
+  try {
+    await api('/admin/member-levels/' + id, { method: 'DELETE' });
+    toast('已删除');
+    refresh();
+  } catch (e) {
+    toast(e.message, true);
+  }
+}
+
+function openEditor(id) {
+  const level = id ? state.levels.find(l => String(l.id) === String(id)) : null;
+  const isEdit = !!level;
+
+  openDrawer(isEdit ? '编辑会员等级' : '新增会员等级', `
+    <div class="field">
+      <label for="lName">等级名称</label>
+      <input id="lName" type="text" maxlength="12"
+             value="${isEdit ? esc(level.name) : ''}" placeholder="例如 银卡 / 金卡">
+    </div>
+    <div class="field">
+      <label for="lNo">档位序号</label>
+      <input id="lNo" type="number" min="1" step="1"
+             value="${isEdit ? esc(num(level.levelNo)) : ''}" placeholder="1 为最低档，数字越大档位越高">
+    </div>
+    <div class="field">
+      <label for="lUpgrade">升级门槛（累计消费元）</label>
+      <input id="lUpgrade" type="number" min="0" step="0.01"
+             value="${isEdit ? esc(num(level.upgradeAmount)) : ''}" placeholder="例如 2000">
+    </div>
+    <div class="field">
+      <label for="lDiscount">整单折扣（0.88 即 8.8 折，1 为不打折）</label>
+      <input id="lDiscount" type="number" min="0.01" max="1" step="0.01"
+             value="${isEdit ? esc(num(level.discountRate)) : '1'}" placeholder="0.88">
+    </div>
+    <div class="field">
+      <label for="lPoints">积分倍率</label>
+      <input id="lPoints" type="number" min="0" step="0.1"
+             value="${isEdit ? esc(num(level.pointsRate)) : '1'}" placeholder="1.5">
+    </div>
+    <div class="field">
+      <label for="lStatus">状态</label>
+      <select id="lStatus">
+        <option value="1"${!isEdit || num(level.status) === 1 ? ' selected' : ''}>启用</option>
+        <option value="0"${isEdit && num(level.status) === 0 ? ' selected' : ''}>停用</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <button class="btn" id="levelOk">${isEdit ? '保存修改' : '创建等级'}</button>
+      <button class="btn quiet" id="levelCancel">取消</button>
+    </div>`);
+
+  $('levelCancel').addEventListener('click', closeDrawer);
+  $('levelOk').addEventListener('click', async () => {
+    const name = $('lName').value.trim();
+    const levelNo = Number($('lNo').value);
+    const upgrade = num($('lUpgrade').value);
+    const discount = num($('lDiscount').value);
+    const points = num($('lPoints').value);
+
+    if (!name) {
+      toast('请填写等级名称', true);
+      return;
+    }
+    if (!Number.isInteger(levelNo) || levelNo <= 0) {
+      toast('档位序号必须是大于 0 的整数', true);
+      return;
+    }
+    if (upgrade < 0) {
+      toast('升级门槛不能小于 0', true);
+      return;
+    }
+    if (discount <= 0 || discount > 1) {
+      toast('折扣率必须在 0 到 1 之间，1 为不打折', true);
+      return;
+    }
+    if (points < 0) {
+      toast('积分倍率不能小于 0', true);
+      return;
+    }
+
+    const body = {
+      name: name,
+      levelNo: levelNo,
+      upgradeAmount: upgrade,
+      discountRate: discount,
+      pointsRate: points,
+      status: Number($('lStatus').value)
+    };
+
+    const ok = $('levelOk');
+    ok.disabled = true;
+    ok.textContent = '保存中…';
+    try {
+      if (isEdit) {
+        await api('/admin/member-levels/' + level.id, { method: 'PUT', body: JSON.stringify(body) });
+      } else {
+        await api('/admin/member-levels', { method: 'POST', body: JSON.stringify(body) });
+      }
+      closeDrawer();
+      toast(isEdit ? '已保存' : '已创建');
+      refresh();
+    } catch (e) {
+      toast(e.message, true);
+      ok.disabled = false;
+      ok.textContent = isEdit ? '保存修改' : '创建等级';
+    }
+  });
+}
+
+/* ===================== 事件 ===================== */
+$('statusSeg').querySelectorAll('button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    $('statusSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', 'false'));
+    btn.setAttribute('aria-pressed', 'true');
+    state.status = btn.dataset.status;
+    loadLevels();
+  });
+});
+
+$('reloadBtn').addEventListener('click', refresh);
+$('addBtn').addEventListener('click', () => openEditor(null));
+$('gotoMembers').addEventListener('click', () => { location.href = '/members.html'; });
+
+bootPage(refresh);
+</script>
+</body>
+</html>

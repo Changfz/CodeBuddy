@@ -58,8 +58,8 @@ class MemberControllerTest {
 
         assertEquals(1, rows.size());
         assertEquals("13800000001", rows.get(0).get("phone"));
-        // 不把整个实体丢给前端，只挑 id/phone/levelId/points/balance 五个字段
-        assertEquals(5, rows.get(0).size());
+        // 不把整个实体丢给前端，只挑 id/phone/levelId/points/balance/createTime 六个字段
+        assertEquals(6, rows.get(0).size());
     }
 
     /** lastSql 没有公开 getter，只能读字段。 */

@@ -3,6 +3,8 @@ package com.moxi.order.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.moxi.account.service.MemberCardService;
+import com.moxi.account.service.MemberLevelService;
+import com.moxi.account.service.PointsService;
 import com.moxi.common.BusinessException;
 import com.moxi.common.ErrorCode;
 import com.moxi.goods.entity.Card;
@@ -31,6 +33,9 @@ import java.util.concurrent.ThreadLocalRandom;
 @Service
 public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements OrderService {
 
+    private static final org.slf4j.Logger log =
+            org.slf4j.LoggerFactory.getLogger(OrderServiceImpl.class);
+
     private static final DateTimeFormatter NO_FMT = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
 
     private final OrderItemMapper orderItemMapper;
@@ -39,19 +44,25 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
     private final SkuMapper skuMapper;
     private final CommissionService commissionService;
     private final MemberCardService memberCardService;
+    private final PointsService pointsService;
+    private final MemberLevelService memberLevelService;
 
     public OrderServiceImpl(OrderItemMapper orderItemMapper,
                             ProjectService projectService,
                             CardService cardService,
                             SkuMapper skuMapper,
                             CommissionService commissionService,
-                            MemberCardService memberCardService) {
+                            MemberCardService memberCardService,
+                            PointsService pointsService,
+                            MemberLevelService memberLevelService) {
         this.orderItemMapper = orderItemMapper;
         this.projectService = projectService;
         this.cardService = cardService;
         this.skuMapper = skuMapper;
         this.commissionService = commissionService;
         this.memberCardService = memberCardService;
+        this.pointsService = pointsService;
+        this.memberLevelService = memberLevelService;
     }
 
     @Override
@@ -177,6 +188,7 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         }
         openCards(orderId);
         accrueCommission(orderId);
+        grantPoints(orderId);
         return true;
     }
 
@@ -232,6 +244,27 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         }
     }
 
+    /**
+     * 收款即送积分并按累计消费升档。
+     * 与提成一样放在 markPaid 里，靠状态机的幂等性防重复送分。
+     * 送分出任何问题都不该让收款失败，所以只记录不抛。
+     */
+    private void grantPoints(Long orderId) {
+        Order order = findById(orderId);
+        if (order == null || order.getMemberId() == null || order.getMemberId() <= 0) {
+            return;
+        }
+        try {
+            pointsService.gainOnConsume(order.getMemberId(), order.getPaidAmount(),
+                    order.getOrderNo(), "消费送积分", order.getCashier());
+            BigDecimal cumulative = getBaseMapper().sumPaidByMember(order.getMemberId());
+            memberLevelService.upgradeIfHigher(order.getMemberId(), cumulative);
+        } catch (RuntimeException e) {
+            // 积分是增值服务，失败不回滚收款；由对账或人工补录
+            log.warn("订单 {} 送积分/升档失败：{}", order.getOrderNo(), e.getMessage());
+        }
+    }
+
     @Override
     public boolean cancel(Long orderId) {
         return getBaseMapper().cancel(orderId) > 0;
@@ -265,6 +298,15 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         // 全额退款：提成整单作废；部分退款保留（提成基数已按实收计提，不重复调整）
         if (updated.getStatus() != null && updated.getStatus() == OrderStatus.REFUNDED.getCode()) {
             commissionService.voidByBiz("ORDER", updated.getOrderNo(), remark);
+            // 全额退款把这一单送的积分收回，部分退款不动
+            if (updated.getMemberId() != null && updated.getMemberId() > 0) {
+                try {
+                    pointsService.revokeByBizNo(updated.getMemberId(),
+                            updated.getOrderNo(), remark);
+                } catch (RuntimeException e) {
+                    log.warn("订单 {} 收回积分失败：{}", updated.getOrderNo(), e.getMessage());
+                }
+            }
         }
         return updated;
     }
