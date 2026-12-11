@@ -487,6 +487,8 @@
     sessionStorage.removeItem(TOKEN_KEY);
     sessionStorage.removeItem(NAME_KEY);
     sessionStorage.removeItem(MOXI_ROLE.KEY);
+    // 登录框要重新出现：<html> 上的 authed 不摘掉，CSS 会一直把它藏着
+    if (window.MOXI_ROLE) MOXI_ROLE.markAuthed();
     $('app').hidden = true;
     $('gate').hidden = false;
     if (!silent) toast('已退出');
@@ -519,6 +521,7 @@
   function enterApp() {
     $('gate').hidden = true;
     $('app').hidden = false;
+    if (window.MOXI_ROLE) MOXI_ROLE.markAuthed();
     if (window.MOXI_SHELL) MOXI_SHELL.syncFoot();
     if (window.MOXI_SHELL) MOXI_SHELL.syncAccount();
     if (!MOXI_ROLE.guardPage()) return;

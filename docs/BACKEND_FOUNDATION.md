@@ -1529,6 +1529,54 @@ netAmount=176.00 appointmentCount=2 memberCount=6`，趋势七天里只有 12-10
 技师角色下塞进去的 `/report.html` 标签会被过滤掉；430px 窄屏下标签条换行正常。
 十六页都有 `.pagebar`，都能注入。
 
+## 十五期：跳页顿挫修复
+
+点侧栏换页时会先闪一下登录卡片，再被主界面盖掉。原因是 HTML 里 `#gate` 默认可见、
+`#app` 默认隐藏，两者要等页面脚本跑完才互换；而 `app.js` 的 `bootPage()` 在互换之前
+先 `await` 了一次 `/admin/profile/me`，网络往返这段时间登录框就一直亮着。
+
+另外标签开到十几个时，「经营报表」这种四字标题会被挤成竖排两行，页头从 64px 跳到 87px，
+整页内容跟着往下弹一次——这是 CLS 的主要来源。
+
+### 做法
+
+**首帧前标记登录态。** `role-guard.js` 是唯一写在 `<head>` 里的脚本，赶在首帧之前给
+`<html>` 打 `authed` 类（只看 `sessionStorage` 里有没有 token，不请求后端）：
+
+```js
+function markAuthed() {
+  var t = '';
+  try { t = sessionStorage.getItem('moxi.cashier.token') || ''; } catch (e) { t = ''; }
+  document.documentElement.classList[t ? 'add' : 'remove']('authed');
+}
+markAuthed();   // 脚本在 <head>，比 <body> 先跑
+```
+
+`shell.css` 补两条规则，写在 `.app[hidden]` 之后，同权重靠顺序压过它：
+
+```css
+.authed .gate{display:none}
+.authed .app{display:grid}
+```
+
+标错了也不会露出别人的数据：token 是假的，首个接口就 401，`logout(true)` 会把 `authed`
+摘掉、登录框重新出现。所以 `logout()` 和 `enterApp()` 里都要补一句
+`if (window.MOXI_ROLE) MOXI_ROLE.markAuthed();`——`app.js` 一处、五个老页面各一处
+（收银台、报表、排班、预约、提成，它们不走 `app.js`，各自复制过一份 `logout`）。
+
+**页头只让标签条收缩。** `.pagebar h1` 和 `.pagebar .sub` 都改成
+`white-space:nowrap;flex:0 0 auto`，`.sep` 加 `flex:0 0 1px`。标签条本来就是
+`flex:1 1 auto;min-width:0;overflow-x:auto`，让它去挤、去滚，页头高度就稳在 64px。
+
+### 验证
+
+浏览器实测：拦掉 `/app.js` 和 `/shell.js` 后打开 `report.html`，首帧就是
+`authed=true / gate:none / app:grid`——不再依赖任何脚本执行完才不闪。
+退出登录后 `authed=false / gate:grid`；重新登录后恢复。
+开满 12 个标签时 `.pagebar` 高度 64px、`h1` 单行 43px（改之前是 87px 两行）；
+16 个页面逐个量过，页头都是 64px。430px 窄屏标签条换行成第二行，高度 97px，符合预期。
+379 个后端测试全通过（纯前端改动，未触碰 Java）。
+
 ## 下一步
 
 - 权限维护页：现在角色规则硬编码在 `SecurityConfig`，加角色要改代码。

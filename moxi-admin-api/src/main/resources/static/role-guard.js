@@ -80,6 +80,16 @@
     });
   }
 
+  /* 首帧前把「有没有登录」标到 <html> 上。
+     页面脚本要等 app.js 跑完才互换 #gate/#app，那之前浏览器已经画出登录卡片了，
+     所以每次跳页都会闪一下登录框。这里只看本地有没有 token：准不准由后端接口说了算，
+     标错了最坏是多显示一下空壳，登录表单仍然会被 401 换回来。 */
+  function markAuthed() {
+    var t = '';
+    try { t = sessionStorage.getItem('moxi.cashier.token') || ''; } catch (e) { t = ''; }
+    document.documentElement.classList[t ? 'add' : 'remove']('authed');
+  }
+
   /* 直接敲地址进来的：与其给一个全是 403 的空页面，不如送回概览 */
   function guardPage() {
     if (!pageAllowed()) {
@@ -96,8 +106,12 @@
     canEdit: canEdit,
     applyNav: applyNav,
     guardPage: guardPage,
+    markAuthed: markAuthed,
     KEY: ROLE_KEY
   };
+
+  /* 这个脚本在 <head> 里，比 <body> 先跑：标记赶在首帧之前落下 */
+  markAuthed();
 
   /* 老页面不会自己调 applyNav，这里替它们做。
      导航在登录前就存在于 DOM 里（只是被 #app 藏着），所以现在就过滤没问题。 */

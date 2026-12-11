@@ -15,6 +15,12 @@
   grid-template-rows:minmax(0,1fr);height:100vh}
 .app[hidden]{display:none}
 
+/* 首帧就按「已登录」画：role-guard.js 在 <head> 里给 <html> 打 authed，
+   不必等 app.js 跑完再互换 #gate/#app，跳页时登录框就不会闪一下。
+   这两条必须写在 .app[hidden] 之后，同权重靠顺序压过它。 */
+.authed .gate{display:none}
+.authed .app{display:grid}
+
 /* ---------- 侧栏 ---------- */
 /* 侧栏底色比主区深一档，靠一条竖线分开；原型就是这个关系 */
 .sidebar{
@@ -58,9 +64,15 @@
   padding:0 26px;background:oklch(99% 0.008 75 / .9);
   border-bottom:1px solid var(--hair);position:relative;z-index:5;
 }
-.pagebar h1{font-family:var(--font-sans);font-size:var(--fs-metric);font-weight:650;letter-spacing:-.01em}
-.pagebar .sep{width:1px;height:17px;background:var(--hair-3)}
-.pagebar .sub{font-size:var(--fs-meta);color:var(--muted);letter-spacing:.04em}
+/* 标题不换行、不参与收缩：标签条才是该被挤的那个（它自己横向滚动）。
+   否则开满标签后「经营报表」会被压成竖排两行，页头高度跟着跳。 */
+.pagebar h1{font-family:var(--font-sans);font-size:var(--fs-metric);font-weight:650;
+  letter-spacing:-.01em;white-space:nowrap;flex:0 0 auto}
+.pagebar .sep{width:1px;height:17px;background:var(--hair-3);flex:0 0 1px}
+/* 副标题也不许换行：它一折成两行，页头就比 64px 高，整页跟着往下挪。
+   标签多到放不下时该让标签条自己横向滚动，不是挤副标题。 */
+.pagebar .sub{font-size:var(--fs-meta);color:var(--muted);letter-spacing:.04em;
+  white-space:nowrap;flex:0 0 auto}
 .pagebar .right{margin-left:auto;display:flex;align-items:center;gap:14px}
 .pagebar .who{font-size:var(--fs-meta);color:var(--muted)}
 .pagebar .who b{color:var(--ink);font-weight:600}

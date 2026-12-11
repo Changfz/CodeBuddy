@@ -36,6 +36,8 @@ function logout(silent) {
   sessionStorage.removeItem(TOKEN_KEY);
   sessionStorage.removeItem(NAME_KEY);
   sessionStorage.removeItem(ROLE_KEY);
+  // 登录框要重新出现：<html> 上的 authed 不摘掉，CSS 会一直把它藏着
+  if (window.MOXI_ROLE) MOXI_ROLE.markAuthed();
   if (!silent) toast('已退出');
   $('app').hidden = true;
   $('gate').hidden = false;
@@ -199,6 +201,7 @@ async function bootPage(onReady) {
 function enterApp() {
   $('gate').hidden = true;
   $('app').hidden = false;
+  if (window.MOXI_ROLE) MOXI_ROLE.markAuthed();
   // 登录人显示在侧栏底部，由 shell.js 统一渲染，页面不再各写一遍
   if (window.MOXI_SHELL) MOXI_SHELL.syncFoot();
   if (window.MOXI_SHELL) MOXI_SHELL.syncAccount();
