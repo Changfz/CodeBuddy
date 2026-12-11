@@ -65,6 +65,41 @@
 .pagebar .who{font-size:var(--fs-meta);color:var(--muted)}
 .pagebar .who b{color:var(--ink);font-weight:600}
 
+/* ---------- 页头标签 ---------- */
+/* 左侧导航一点就整页重载，来回看两页只能靠浏览器后退。
+   开过的页面在这里排成一排，点着换、关掉。 */
+.tabstrip{
+  display:flex;align-items:center;gap:2px;
+  flex:1 1 auto;min-width:0;height:100%;margin-left:6px;
+  overflow-x:auto;overflow-y:hidden;
+  /* 横向滚动条在 64px 的页头里会把文字挤歪，藏掉靠滚轮/拖拽 */
+  scrollbar-width:none;
+}
+.tabstrip::-webkit-scrollbar{display:none}
+.tabstrip:empty{display:none}
+
+.tab{
+  display:flex;align-items:center;gap:2px;flex:0 0 auto;
+  height:30px;padding:0 4px 0 11px;border-radius:8px;
+  color:var(--muted);font-size:var(--fs-meta);
+  border:1px solid transparent;
+  transition:background var(--dur) var(--ease),color var(--dur) var(--ease),
+             border-color var(--dur) var(--ease);
+}
+.tab:hover{background:var(--gold-soft);color:var(--accent-deep)}
+.tab.on{background:var(--surface);border-color:var(--hair-2);color:var(--ink);font-weight:600}
+.tab-label{
+  color:inherit;text-decoration:none;max-width:150px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.tab-close{
+  display:grid;place-items:center;width:17px;height:17px;flex:0 0 17px;
+  border:0;border-radius:5px;background:transparent;color:var(--muted);
+  font-size:var(--fs-sub);line-height:1;cursor:pointer;
+}
+.tab-close:hover{background:var(--hair-2);color:var(--ink)}
+.tab.on .tab-close{color:var(--muted)}
+
 /* ---------- 右上角账号 ---------- */
 /* 登录人放页头右侧：点开是头像、姓名和菜单，页面不再各放一个「退出」按钮。
    菜单用绝对定位贴着按钮，不改页头高度。 */
@@ -169,6 +204,10 @@
   .pagebar h1{white-space:nowrap}
   .main>.board{padding:14px 16px 36px}
   .main>.toolbar{padding-left:16px;padding-right:16px}
+  /* 窄屏页头本来就挤：标题与标签各占一行，标签条贴到下面 */
+  .pagebar{flex-wrap:wrap;padding-bottom:8px}
+  .tabstrip{order:10;flex-basis:100%;height:auto;margin:0 -4px}
+  .tab{height:26px}
 }
 
 /* 手机宽度：账号只留头像，姓名让给页面标题 */

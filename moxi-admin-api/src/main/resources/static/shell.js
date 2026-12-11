@@ -155,7 +155,7 @@
      统一从这里走才不会漏掉某个 key。 */
   function signOut(message) {
     ['moxi.cashier.token', 'moxi.cashier.name', 'moxi.cashier.role',
-      'moxi.cashier.avatar', 'moxi.cashier.store'].forEach(function (k) {
+      'moxi.cashier.avatar', 'moxi.cashier.store', 'moxi.tabs'].forEach(function (k) {
       try { sessionStorage.removeItem(k); } catch (e) { /* 忽略 */ }
     });
     try { sessionStorage.setItem('moxi.flash', message); } catch (e) { /* 忽略 */ }
@@ -261,6 +261,124 @@
     syncAccount();
   }
 
+  /* ===================== 顶部标签 ===================== */
+
+  /* 左侧导航点一次就整页重载，来回对比两页只能靠浏览器后退。
+     这里把开过的页面记在 sessionStorage 里，页头排成一排可以点着换。 */
+  var TAB_KEY = 'moxi.tabs';
+  var HOME = '/index.html';
+
+  function readTabs() {
+    try {
+      var raw = sessionStorage.getItem(TAB_KEY);
+      var list = raw ? JSON.parse(raw) : [];
+      return Array.isArray(list) ? list : [];
+    } catch (e) { return []; }
+  }
+
+  function writeTabs(list) {
+    try { sessionStorage.setItem(TAB_KEY, JSON.stringify(list)); } catch (e) { /* 忽略 */ }
+  }
+
+  function here() {
+    var p = location.pathname;
+    return (!p || p === '/') ? HOME : p;
+  }
+
+  /* 标签文字直接取页面自己的标题，省得再维护一张「路径→名称」表 */
+  function pageTitle() {
+    var h1 = document.querySelector('.pagebar h1');
+    var t = h1 ? h1.textContent.trim() : '';
+    return t || '页面';
+  }
+
+  function tabAllowed(href) {
+    return !window.MOXI_ROLE || MOXI_ROLE.pageAllowed(href);
+  }
+
+  /* 进页面就把自己记上：从别处跳进来的页面同样会出现在标签里 */
+  function rememberCurrent() {
+    var now = here();
+    var list = readTabs().filter(function (t) { return t && t.href; });
+    var found = false;
+    list.forEach(function (t) {
+      if (t.href === now) { t.title = pageTitle(); found = true; }
+    });
+    if (!found) list.push({ href: now, title: pageTitle() });
+    /* 概览固定第一位，且不给关闭按钮：标签关光了总得有个落脚处 */
+    var homeTitle = '概览';
+    list.forEach(function (t) { if (t.href === HOME && t.title) homeTitle = t.title; });
+    list = list.filter(function (t) { return t.href !== HOME; });
+    list.unshift({ href: HOME, title: homeTitle });
+    writeTabs(list);
+    return list;
+  }
+
+  function closeTab(href) {
+    var list = readTabs();
+    var idx = -1;
+    list.forEach(function (t, i) { if (t.href === href) idx = i; });
+    if (idx < 0) return;
+    /* 关掉当前页就退回左边那一页；没有左边就回概览 */
+    var left = list[idx - 1] ? list[idx - 1].href : HOME;
+    list.splice(idx, 1);
+    writeTabs(list);
+    if (href === here()) { location.href = left; return; }
+    renderTabs();
+  }
+
+  function renderTabs() {
+    var strip = document.getElementById('tabStrip');
+    if (!strip) return;
+    var now = here();
+    /* 换账号登录后，上一位留下的、当前角色进不去的标签要跟着消失 */
+    var list = rememberCurrent().filter(function (t) { return tabAllowed(t.href); });
+
+    strip.innerHTML = '';
+    list.forEach(function (t) {
+      var tab = document.createElement('span');
+      tab.className = 'tab' + (t.href === now ? ' on' : '');
+
+      var label = document.createElement('a');
+      label.className = 'tab-label';
+      label.href = t.href;
+      label.textContent = t.title || t.href;
+      if (t.href === now) label.setAttribute('aria-current', 'page');
+      tab.appendChild(label);
+
+      if (t.href !== HOME) {
+        var x = document.createElement('button');
+        x.type = 'button';
+        x.className = 'tab-close';
+        x.setAttribute('aria-label', '关闭「' + (t.title || '') + '」');
+        x.textContent = '×';
+        x.addEventListener('click', function (ev) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          closeTab(t.href);
+        });
+        tab.appendChild(x);
+      }
+      strip.appendChild(tab);
+    });
+
+    /* 标签开多了会横向溢出，当前那个得自己滚进来，否则点开看不见 */
+    var on = strip.querySelector('.tab.on');
+    if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+
+  function initTabs() {
+    var bar = document.querySelector('.pagebar');
+    if (!bar) return;
+    var strip = document.createElement('nav');
+    strip.className = 'tabstrip';
+    strip.id = 'tabStrip';
+    strip.setAttribute('aria-label', '已打开的页面');
+    var right = document.getElementById('pagebarRight');
+    if (right) bar.insertBefore(strip, right); else bar.appendChild(strip);
+    renderTabs();
+  }
+
   /* ===================== 窄屏抽屉 ===================== */
 
   function openDrawer(open) {
@@ -294,6 +412,7 @@
     }
     syncFoot();
     initAccount();
+    initTabs();
     flushFlash();
   }
 
