@@ -1564,18 +1564,24 @@ markAuthed();   // 脚本在 <head>，比 <body> 先跑
 `if (window.MOXI_ROLE) MOXI_ROLE.markAuthed();`——`app.js` 一处、五个老页面各一处
 （收银台、报表、排班、预约、提成，它们不走 `app.js`，各自复制过一份 `logout`）。
 
-**页头只让标签条收缩。** `.pagebar h1` 和 `.pagebar .sub` 都改成
-`white-space:nowrap;flex:0 0 auto`，`.sep` 加 `flex:0 0 1px`。标签条本来就是
-`flex:1 1 auto;min-width:0;overflow-x:auto`，让它去挤、去滚，页头高度就稳在 64px。
+**页头拆成两排，标题固定。** 挤在一排时标签一多就把右上角账号顶出屏幕，标题也被
+压着换行。现在 `.pagebar` 是 `flex-wrap:wrap`，第一排只放标题、店名、账号
+（`h1` 和 `.sub` 都是 `white-space:nowrap;flex:0 0 auto`，永远不换行不收缩），
+标签条用 `order:10;flex:1 0 100%` 独占第二排，溢出只在它自己那行里横向滚动。
+页头高度写死 `min-height:69px`：标签条是 `shell.js` 跑起来才插进 DOM 的，
+不预留这一行的话页头会从 42px 突然长到 69px，内容又跳一次。
+标签高 24px、头像 26px，比原来各收 4px/2px，两排压下来总共 69px。
 
 ### 验证
 
 浏览器实测：拦掉 `/app.js` 和 `/shell.js` 后打开 `report.html`，首帧就是
 `authed=true / gate:none / app:grid`——不再依赖任何脚本执行完才不闪。
 退出登录后 `authed=false / gate:grid`；重新登录后恢复。
-开满 12 个标签时 `.pagebar` 高度 64px、`h1` 单行 43px（改之前是 87px 两行）；
-16 个页面逐个量过，页头都是 64px。430px 窄屏标签条换行成第二行，高度 97px，符合预期。
-379 个后端测试全通过（纯前端改动，未触碰 Java）。
+页头拆成两排后：第一排 `h1` 高 28px（`--fs-title` 22px），第二排标签条高 26px、
+标签 24px，页头总高 69px；16 个页面逐个量过都是 69px，第一排与第二排左边缘都在
+x=262，对齐。开满 13 个标签时标签条 `scrollWidth` 928 > 可视宽度，只在自己那行滚动，
+标题和账号纹丝不动。拦掉 `/shell.js`（标签条不注入）页头仍是 69px，不再有那一下跳动。
+430px 窄屏页头 73px，两排结构不变。379 个后端测试全通过（纯前端改动，未触碰 Java）。
 
 ## 下一步
 

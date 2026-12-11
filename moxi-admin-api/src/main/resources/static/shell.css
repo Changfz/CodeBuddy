@@ -59,18 +59,21 @@
 /* ---------- 右侧主区 ---------- */
 .main{display:flex;flex-direction:column;min-width:0;min-height:0;height:100%}
 
+/* 页头分两排：第一排标题+店名+账号，第二排标签条。
+   挤在一排时标签一多就把账号顶出屏幕，标题也被压着换行；
+   拆成两排后标签条独占一整行，只在它自己那行里横向滚动，标题和账号都不动。 */
 .pagebar{
-  display:flex;align-items:center;gap:12px;flex:0 0 64px;
-  padding:0 26px;background:oklch(99% 0.008 75 / .9);
+  display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;
+  /* 高度写死两排：标签条是 shell.js 跑起来才插进来的，
+     不预留这一行的话，页头会从 42px 突然长到 69px，内容跟着往下跳一次。 */
+  flex:0 0 auto;min-height:69px;padding:4px 26px 3px;
+  background:oklch(99% 0.008 75 / .9);
   border-bottom:1px solid var(--hair);position:relative;z-index:5;
 }
-/* 标题不换行、不参与收缩：标签条才是该被挤的那个（它自己横向滚动）。
-   否则开满标签后「经营报表」会被压成竖排两行，页头高度跟着跳。 */
-.pagebar h1{font-family:var(--font-sans);font-size:var(--fs-metric);font-weight:650;
-  letter-spacing:-.01em;white-space:nowrap;flex:0 0 auto}
-.pagebar .sep{width:1px;height:17px;background:var(--hair-3);flex:0 0 1px}
-/* 副标题也不许换行：它一折成两行，页头就比 64px 高，整页跟着往下挪。
-   标签多到放不下时该让标签条自己横向滚动，不是挤副标题。 */
+/* 标题固定：不换行、不参与收缩，永远待在左上角 */
+.pagebar h1{font-family:var(--font-sans);font-size:var(--fs-title);font-weight:650;
+  line-height:1.25;letter-spacing:-.01em;white-space:nowrap;flex:0 0 auto}
+.pagebar .sep{width:1px;height:15px;background:var(--hair-3);flex:0 0 1px}
 .pagebar .sub{font-size:var(--fs-meta);color:var(--muted);letter-spacing:.04em;
   white-space:nowrap;flex:0 0 auto}
 .pagebar .right{margin-left:auto;display:flex;align-items:center;gap:14px}
@@ -82,9 +85,11 @@
    开过的页面在这里排成一排，点着换、关掉。 */
 .tabstrip{
   display:flex;align-items:center;gap:2px;
-  flex:1 1 auto;min-width:0;height:100%;margin-left:6px;
+  /* 独占第二排：order 让它永远排在标题行之后，flex-basis:100% 逼它换行。
+     左边缘和标题对齐，第一个标签的底框正好压在「排班」下面，两排左起一条线。 */
+  order:10;flex:1 0 100%;min-width:0;height:26px;margin:0 0 1px;
   overflow-x:auto;overflow-y:hidden;
-  /* 横向滚动条在 64px 的页头里会把文字挤歪，藏掉靠滚轮/拖拽 */
+  /* 横向滚动条在页头里会把文字挤歪，藏掉靠滚轮/拖拽 */
   scrollbar-width:none;
 }
 .tabstrip::-webkit-scrollbar{display:none}
@@ -92,7 +97,7 @@
 
 .tab{
   display:flex;align-items:center;gap:2px;flex:0 0 auto;
-  height:30px;padding:0 4px 0 11px;border-radius:8px;
+  height:24px;padding:0 4px 0 10px;border-radius:7px;
   color:var(--muted);font-size:var(--fs-meta);
   border:1px solid transparent;
   transition:background var(--dur) var(--ease),color var(--dur) var(--ease),
@@ -118,7 +123,7 @@
 .account{position:relative}
 .account-btn{
   display:flex;align-items:center;gap:8px;
-  padding:4px 8px 4px 4px;border-radius:999px;
+  padding:3px 8px 3px 3px;border-radius:999px;
   border:1px solid transparent;background:transparent;color:var(--ink-2);
   transition:background var(--dur) var(--ease),border-color var(--dur) var(--ease);
 }
@@ -134,7 +139,7 @@
 
 /* 头像是圆的：有图时显示图，没图时显示姓名首字 */
 .avatar{
-  position:relative;width:28px;height:28px;flex:0 0 28px;border-radius:50%;
+  position:relative;width:26px;height:26px;flex:0 0 26px;border-radius:50%;
   display:grid;place-items:center;overflow:hidden;
   background:var(--gold-soft);color:var(--accent-deep);
   border:1px solid var(--hair-2);
@@ -209,17 +214,14 @@
   }
   .sidebar.open{transform:none}
   .mobile-menu-btn{display:grid}
-  .pagebar{padding:0 16px;flex-wrap:wrap;flex-basis:auto;min-height:60px;padding-top:9px;padding-bottom:9px;gap:10px}
+  /* 页头本来就是两排，窄屏只收边距，别再改结构 */
+  .pagebar{padding:5px 16px 4px;gap:0 10px}
   .pagebar .sub{display:none}
   /* 副标题收起来后，它前面那道竖线就成了标题尾巴上的一根刺 */
   .pagebar .sep{display:none}
-  .pagebar h1{white-space:nowrap}
   .main>.board{padding:14px 16px 36px}
   .main>.toolbar{padding-left:16px;padding-right:16px}
-  /* 窄屏页头本来就挤：标题与标签各占一行，标签条贴到下面 */
-  .pagebar{flex-wrap:wrap;padding-bottom:8px}
-  .tabstrip{order:10;flex-basis:100%;height:auto;margin:0 -4px}
-  .tab{height:26px}
+  .tabstrip{margin:0 0 1px}
 }
 
 /* 手机宽度：账号只留头像，姓名让给页面标题 */
