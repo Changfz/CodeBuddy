@@ -211,9 +211,6 @@ form.filters .field{min-width:0}
 form.filters .field>span:first-child{font-size:var(--fs-meta);font-weight:600;color:var(--ink-2)}
 form.filters .field input,form.filters .field select{height:38px}
 form.filters .field>input[type="text"],form.filters .field>input[type="tel"]{flex:1}
-.date-range{display:flex;align-items:center;gap:6px;min-width:0}
-.date-range input{flex:1 1 0;min-width:0}
-.range-dash{color:var(--muted);font-size:var(--fs-meta);flex:0 0 auto}
 .filter-actions{display:flex;gap:8px;align-items:center}
 .filters .acts{display:flex;gap:8px;margin-left:auto}
 

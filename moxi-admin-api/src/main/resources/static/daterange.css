@@ -1,0 +1,79 @@
+/* 日期区间选择器：触发器 + 带快捷选项的日历弹层。
+   结构照搬原型 prototypes/admin/index.html 的 .daterange / .dr-pop，
+   颜色与圆角改用 app.css 里的设计令牌，字号沿用 --fs-meta。 */
+
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
+  clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* ---------- 触发器 ---------- */
+.daterange{display:flex;align-items:center;gap:9px;width:100%;min-width:0;height:38px;
+  padding:0 12px;border:1px solid var(--hair-2);border-radius:var(--r);background:var(--surface);
+  color:var(--ink);font-family:inherit;font-size:var(--fs-meta);cursor:pointer;text-align:left;
+  transition:border-color var(--dur) var(--ease),box-shadow var(--dur) var(--ease)}
+.daterange:hover{border-color:var(--gold)}
+.daterange:focus-visible{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(180,85,47,.12)}
+.daterange.is-open{border-color:var(--accent);box-shadow:0 0 0 3px rgba(180,85,47,.1)}
+.dr-cal{width:15px;height:15px;flex:0 0 15px;color:var(--muted);fill:none;stroke:currentColor;
+  stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.dr-start,.dr-end{flex:1 1 0;min-width:0;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.daterange.has-value .dr-start,.daterange.has-value .dr-end{color:var(--ink);font-weight:500;
+  font-variant-numeric:tabular-nums}
+.dr-dash{color:var(--hair-3);flex:0 0 auto}
+.dr-chevron{width:12px;height:12px;flex:0 0 12px;color:var(--muted);fill:none;stroke:currentColor;
+  stroke-width:2;stroke-linecap:round;stroke-linejoin:round;
+  transition:transform var(--dur) var(--ease)}
+.daterange.is-open .dr-chevron{transform:rotate(180deg)}
+
+/* ---------- 弹层 ---------- */
+.dr-pop{position:fixed;z-index:120;width:520px;padding:14px;display:flex;gap:14px;
+  border:1px solid var(--hair-2);border-radius:var(--r-md);background:var(--surface);
+  box-shadow:0 26px 60px -26px rgba(74,52,36,.45)}
+.dr-pop[hidden]{display:none}
+
+/* 左列快捷区间 */
+.dr-presets{width:92px;flex:0 0 92px;display:flex;flex-direction:column;gap:2px;
+  border-right:1px solid var(--hair);padding-right:12px}
+.dr-presets button{text-align:left;border:0;background:none;padding:8px 9px;border-radius:7px;
+  font-family:inherit;font-size:var(--fs-meta);color:var(--ink-2);cursor:pointer;
+  transition:background var(--dur) var(--ease),color var(--dur) var(--ease)}
+.dr-presets button:hover{background:var(--surface-3);color:var(--accent-deep)}
+.dr-presets button.active{background:var(--surface-3);color:var(--accent-deep);font-weight:600}
+
+/* 右侧日历 */
+.dr-main{flex:1;min-width:0}
+.dr-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.dr-title{font-size:var(--fs-meta);font-weight:600;color:var(--ink);
+  font-variant-numeric:tabular-nums}
+.dr-nav{display:flex;gap:5px}
+.dr-nav button{width:26px;height:26px;border:1px solid var(--hair);background:var(--surface);
+  border-radius:7px;color:var(--ink-2);cursor:pointer;font-size:15px;line-height:1;
+  display:grid;place-items:center;font-family:inherit}
+.dr-nav button:hover{border-color:var(--gold);color:var(--accent-deep)}
+.dr-week,.dr-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.dr-week span{text-align:center;font-size:var(--fs-meta);color:var(--muted);padding:5px 0}
+.dr-day{position:relative;height:34px;border:0;background:none;border-radius:7px;
+  font-family:inherit;font-size:var(--fs-meta);color:var(--ink);cursor:pointer;
+  font-variant-numeric:tabular-nums;
+  transition:background var(--dur) var(--ease),color var(--dur) var(--ease)}
+.dr-day:hover{background:var(--surface-3)}
+.dr-day.today::after{content:"";position:absolute;bottom:5px;left:50%;transform:translateX(-50%);
+  width:3px;height:3px;border-radius:50%;background:var(--accent)}
+.dr-day.in-range{background:#f6e7d6;border-radius:0;color:var(--accent-deep)}
+.dr-day.range-start,.dr-day.range-end{background:var(--accent);color:#fff;font-weight:600}
+.dr-day.range-start{border-radius:7px 0 0 7px}
+.dr-day.range-end{border-radius:0 7px 7px 0}
+.dr-day.range-start.range-end{border-radius:7px}
+
+/* 底部 */
+.dr-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  margin-top:12px;padding-top:12px;border-top:1px solid var(--hair)}
+.dr-summary{font-size:var(--fs-meta);color:var(--muted);font-variant-numeric:tabular-nums;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dr-actions{display:flex;gap:8px;flex:0 0 auto}
+.dr-actions .btn{padding:7px 14px;font-size:var(--fs-meta)}
+
+@media(max-width:720px){
+  .dr-pop{width:calc(100vw - 24px);flex-direction:column}
+  .dr-presets{width:auto;flex:none;flex-direction:row;flex-wrap:wrap;
+    border-right:0;border-bottom:1px solid var(--hair);padding:0 0 10px}
+}
