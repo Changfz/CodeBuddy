@@ -201,10 +201,20 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-body)}
 .notice .mark{color:var(--gold);font-weight:700;flex:0 0 auto}
 .notice .link-btn{margin-left:auto;flex:0 0 auto}
 
-/* 筛选行 */
-.filters{display:flex;gap:10px;align-items:end;flex-wrap:wrap;padding:14px 18px 0}
-.filters .field{min-width:132px}
-.filters .field.grow{flex:1 1 200px;min-width:180px}
+/* 筛选行：整块浅底卡片，字段等宽排开，日期合并成一个区间控件。
+   只作用于表单型筛选条；预约页的状态胶囊是另一套，不受影响。 */
+form.filters{display:grid;grid-template-columns:1.4fr 1fr 1fr 1.8fr auto;gap:14px;align-items:end;
+  background:var(--surface-2);border:1px solid var(--hair-2);border-radius:var(--r);
+  padding:18px;margin:14px 18px 0}
+form.filters.cols-4{grid-template-columns:1.6fr 1fr 1fr auto}
+form.filters .field{min-width:0}
+form.filters .field>span:first-child{font-size:var(--fs-meta);font-weight:600;color:var(--ink-2)}
+form.filters .field input,form.filters .field select{height:38px}
+form.filters .field>input[type="text"],form.filters .field>input[type="tel"]{flex:1}
+.date-range{display:flex;align-items:center;gap:6px;min-width:0}
+.date-range input{flex:1 1 0;min-width:0}
+.range-dash{color:var(--muted);font-size:var(--fs-meta);flex:0 0 auto}
+.filter-actions{display:flex;gap:8px;align-items:center}
 .filters .acts{display:flex;gap:8px;margin-left:auto}
 
 /* ---------- 空状态 ---------- */
@@ -266,6 +276,14 @@ table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-body)}
   .kpi .val{font-size:22px}
   .kpis{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
   .search{min-width:0;flex:1 1 100%}
+  /* 筛选条窄屏改两列，按钮行整行右对齐 */
+  form.filters,form.filters.cols-4{grid-template-columns:repeat(2,minmax(0,1fr));padding:14px;margin:12px 14px 0}
+  .filter-actions{grid-column:1/-1;justify-content:flex-end}
+}
+@media(max-width:640px){
+  form.filters,form.filters.cols-4{grid-template-columns:minmax(0,1fr)}
+  .filter-actions{justify-content:stretch}
+  .filter-actions .btn{flex:1}
 }
 /* 消息中心：消息全文（详情抽屉里用） */
 .msg-title{font-family:"Songti SC",Georgia,serif;font-size:var(--fs-sub);font-weight:600;

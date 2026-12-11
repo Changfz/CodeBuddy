@@ -99,39 +99,39 @@
         </div>
 
         <form class="filters" id="filters" novalidate>
-          <div class="field grow">
-            <label for="filterPhone">客户手机号</label>
+          <label class="field" for="filterPhone">
+            <span>客户手机号</span>
             <input type="tel" id="filterPhone" placeholder="输入手机号搜索" autocomplete="off">
-          </div>
-          <div class="field">
-            <label for="filterMethod">付款方式</label>
+          </label>
+          <label class="field" for="filterMethod">
+            <span>付款方式</span>
             <select id="filterMethod">
               <option value="">全部</option>
               <option value="扫码">扫码</option>
               <option value="手动">手动</option>
               <option value="现金">现金</option>
             </select>
-          </div>
-          <div class="field">
-            <label for="filterStatus">状态</label>
+          </label>
+          <label class="field" for="filterStatus">
+            <span>状态</span>
             <select id="filterStatus">
               <option value="">全部</option>
               <option value="已完成">已完成</option>
               <option value="待确认">待确认</option>
               <option value="已作废">已作废</option>
             </select>
-          </div>
-          <div class="field">
-            <label for="filterFrom">开始日期</label>
-            <input type="date" id="filterFrom">
-          </div>
-          <div class="field">
-            <label for="filterTo">结束日期</label>
-            <input type="date" id="filterTo">
-          </div>
-          <div class="acts">
-            <button class="btn quiet" type="button" id="resetBtn">重置</button>
+          </label>
+          <label class="field field-dates">
+            <span>日期区间</span>
+            <span class="date-range">
+              <input type="date" id="filterFrom" aria-label="开始日期">
+              <span class="range-dash" aria-hidden="true">—</span>
+              <input type="date" id="filterTo" aria-label="结束日期">
+            </span>
+          </label>
+          <div class="filter-actions">
             <button class="btn" type="submit">查询</button>
+            <button class="btn quiet" type="button" id="resetBtn">重置</button>
           </div>
         </form>
 

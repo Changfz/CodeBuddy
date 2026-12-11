@@ -98,22 +98,22 @@
           <span class="note" id="listNote"></span>
         </div>
 
-        <form class="filters" id="filters" novalidate>
-          <div class="field grow">
-            <label for="filterPhone">会员手机号</label>
+        <form class="filters cols-4" id="filters" novalidate>
+          <label class="field" for="filterPhone">
+            <span>会员手机号</span>
             <input type="tel" id="filterPhone" placeholder="输入完整手机号" autocomplete="off">
-          </div>
-          <div class="field">
-            <label for="filterType">消息类型</label>
+          </label>
+          <label class="field" for="filterType">
+            <span>消息类型</span>
             <select id="filterType">
               <option value="">全部</option>
               <option value="APPOINT_REMIND">预约提醒</option>
               <option value="CARD_EXPIRE">次卡到期</option>
               <option value="CARD_EXHAUST">次数用尽</option>
             </select>
-          </div>
-          <div class="field">
-            <label for="filterStatus">状态</label>
+          </label>
+          <label class="field" for="filterStatus">
+            <span>状态</span>
             <select id="filterStatus">
               <option value="">全部</option>
               <option value="-1">未发出</option>
@@ -122,10 +122,10 @@
               <option value="2">发送失败</option>
               <option value="3">已读</option>
             </select>
-          </div>
-          <div class="acts">
-            <button class="btn quiet" type="button" id="resetBtn">重置</button>
+          </label>
+          <div class="filter-actions">
             <button class="btn" type="submit">查询</button>
+            <button class="btn quiet" type="button" id="resetBtn">重置</button>
           </div>
         </form>
 
