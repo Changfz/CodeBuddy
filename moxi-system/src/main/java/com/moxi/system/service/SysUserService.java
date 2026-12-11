@@ -4,6 +4,7 @@ import com.moxi.system.dto.StaffRequest;
 import com.moxi.system.entity.SysRole;
 import com.moxi.system.entity.SysUser;
 import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -46,6 +47,28 @@ public interface SysUserService extends UserDetailsService {
 
     /** 逻辑删除。 */
     void deleteStaff(Long id);
+
+    /**
+     * 上传/替换头像。
+     *
+     * <p>换头像只换自己的那张，所以入参是登录人而不是任意员工 id：
+     * 收银员不该能改别人的头像。旧图会被删掉，同一人只会留一张。
+     */
+    SysUser saveAvatar(Long userId, MultipartFile file);
+
+    /**
+     * 读头像图片的原始字节。
+     *
+     * <p>一起带回 Content-Type：允许传 JPG/WEBP，全按 image/png 发出去
+     * 会让浏览器按错的格式解码（Safari 直接显示破图）。
+     *
+     * @return 图片内容；没设置或文件已丢失返回 null
+     */
+    AvatarImage readAvatar(Long userId);
+
+    /** 头像图片内容与它真实的媒体类型。 */
+    record AvatarImage(byte[] bytes, String contentType) {
+    }
 
     /** 概览：总人数 / 在岗 / 技师 / 停用。 */
     StaffStats stats(Long storeId);

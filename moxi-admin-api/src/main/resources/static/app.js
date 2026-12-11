@@ -40,9 +40,13 @@ function logout(silent) {
   $('app').hidden = true;
   $('gate').hidden = false;
   if (window.MOXI_SHELL) MOXI_SHELL.syncFoot();
+  if (window.MOXI_SHELL) MOXI_SHELL.syncAccount();
   const u = $('username');
   if (u) u.focus();
 }
+
+/* 页面自己的脚本里也有叫 logout 的，统一挂到 window 上让外壳调用 */
+window.logout = logout;
 
 /* ===================== 请求 ===================== */
 /* 19 位雪花 ID 超出安全整数，parse 前转字符串，否则 id 会静默改值 */
@@ -168,9 +172,6 @@ async function bootPage(onReady) {
     });
   }
 
-  const out = $('logoutBtn');
-  if (out) out.addEventListener('click', () => logout());
-
   const mask = $('drawerMask');
   if (mask) mask.addEventListener('click', closeDrawer);
   const close = $('drawerClose');
@@ -200,6 +201,7 @@ function enterApp() {
   $('app').hidden = false;
   // 登录人显示在侧栏底部，由 shell.js 统一渲染，页面不再各写一遍
   if (window.MOXI_SHELL) MOXI_SHELL.syncFoot();
+  if (window.MOXI_SHELL) MOXI_SHELL.syncAccount();
   if (!MOXI_ROLE.guardPage()) return;
   MOXI_ROLE.applyNav();
 }

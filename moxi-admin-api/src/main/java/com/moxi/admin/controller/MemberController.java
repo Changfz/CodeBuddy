@@ -1,6 +1,8 @@
 package com.moxi.admin.controller;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.moxi.account.entity.MemberCard;
+import com.moxi.account.mapper.MemberCardMapper;
 import com.moxi.common.Result;
 import com.moxi.member.entity.Member;
 import com.moxi.member.mapper.MemberMapper;
@@ -10,9 +12,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * 会员检索：收银台开单前要先认人。
@@ -25,9 +29,11 @@ import java.util.Map;
 public class MemberController {
 
     private final MemberMapper memberMapper;
+    private final MemberCardMapper memberCardMapper;
 
-    public MemberController(MemberMapper memberMapper) {
+    public MemberController(MemberMapper memberMapper, MemberCardMapper memberCardMapper) {
         this.memberMapper = memberMapper;
+        this.memberCardMapper = memberCardMapper;
     }
 
     /**
@@ -52,17 +58,42 @@ public class MemberController {
         }
         query.orderByDesc(Member::getId).last("limit " + size);
 
-        List<Map<String, Object>> data = memberMapper.selectList(query).stream().map(m -> {
+        List<Member> members = memberMapper.selectList(query);
+        Map<Long, BigDecimal> cardBalance = sumCardBalance(members);
+
+        List<Map<String, Object>> data = members.stream().map(m -> {
             Map<String, Object> row = new HashMap<>();
             row.put("id", m.getId());
             row.put("phone", m.getPhone());
             row.put("levelId", m.getLevelId());
             row.put("points", m.getPoints());
             row.put("balance", m.getBalance());
+            // 钱实际躺在储值卡上，mbr_member.balance 从来没被写过。
+            // 页面要显示的是「这人卡里还有多少钱」，所以另外给一个 cardBalance。
+            row.put("cardBalance", cardBalance.getOrDefault(m.getId(), BigDecimal.ZERO));
             row.put("createTime", m.getCreateTime());
             return row;
         }).toList();
         return Result.ok(data);
+    }
+
+    /**
+     * 一次查出这批会员的储值卡余额合计，避免逐个会员查卡（N+1）。
+     * 只算生效状态且是储值卡的那部分——次卡的 balance 字段没有意义。
+     */
+    private Map<Long, BigDecimal> sumCardBalance(List<Member> members) {
+        if (members.isEmpty()) {
+            return Map.of();
+        }
+        List<Long> ids = members.stream().map(Member::getId).toList();
+        List<MemberCard> cards = memberCardMapper.selectList(new LambdaQueryWrapper<MemberCard>()
+                .in(MemberCard::getMemberId, ids)
+                .eq(MemberCard::getCardType, "STORED")
+                .eq(MemberCard::getStatus, 1));
+        return cards.stream().collect(Collectors.toMap(
+                MemberCard::getMemberId,
+                c -> c.getBalance() == null ? BigDecimal.ZERO : c.getBalance(),
+                BigDecimal::add));
     }
 
     /**

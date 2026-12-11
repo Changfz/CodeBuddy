@@ -234,10 +234,6 @@
       <a class="nav-item" href="/staff.html"><svg aria-hidden="true"><use href="/icons.svg#i-users"/></svg><span>员工账号</span></a>
       <a class="nav-item" href="/store.html"><svg aria-hidden="true"><use href="/icons.svg#i-book"/></svg><span>门店资料</span></a>
     </nav>
-    <div class="sidebar-foot">
-      <div class="dot" aria-hidden="true"></div>
-      <div><strong id="footUser">—</strong><span id="footRole">—</span></div>
-    </div>
   </aside>
   <div class="sidebar-mask" id="sidebarMask"></div>
   <div class="main">
@@ -246,9 +242,7 @@
       <h1>提成</h1>
       <span class="sep" aria-hidden="true"></span>
       <span class="sub">艾灸养生店</span>
-      <div class="right">
-              <button class="btn quiet" id="logoutBtn">退出</button>
-      </div>
+      <div class="right" id="pagebarRight"></div>
     </header>
 
   <div class="tabs" role="tablist" aria-label="提成视图">
@@ -997,12 +991,11 @@
     }
   });
 
-  $('logoutBtn').addEventListener('click', () => logout(false));
-
   function enterApp() {
     $('gate').hidden = true;
     $('app').hidden = false;
     if (window.MOXI_SHELL) MOXI_SHELL.syncFoot();
+    if (window.MOXI_SHELL) MOXI_SHELL.syncAccount();
     if (!MOXI_ROLE.guardPage()) return;
     MOXI_ROLE.applyNav();
     syncSeg();

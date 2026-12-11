@@ -58,10 +58,6 @@
       <a class="nav-item" href="/staff.html"><svg aria-hidden="true"><use href="/icons.svg#i-users"/></svg><span>员工账号</span></a>
       <a class="nav-item" href="/store.html"><svg aria-hidden="true"><use href="/icons.svg#i-book"/></svg><span>门店资料</span></a>
     </nav>
-    <div class="sidebar-foot">
-      <div class="dot" aria-hidden="true"></div>
-      <div><strong id="footUser">—</strong><span id="footRole">—</span></div>
-    </div>
   </aside>
   <div class="sidebar-mask" id="sidebarMask"></div>
   <div class="main">
@@ -70,9 +66,7 @@
       <h1>会员</h1>
       <span class="sep" aria-hidden="true"></span>
       <span class="sub">艾灸养生店</span>
-      <div class="right">
-              <button class="btn quiet" id="logoutBtn">退出</button>
-      </div>
+      <div class="right" id="pagebarRight"></div>
     </header>
 
   <div class="toolbar">
@@ -220,12 +214,12 @@ function renderKpis() {
   let balance = 0;
   let points = 0;
   for (const m of rows) {
-    balance += num(m.balance);
+    balance += num(m.cardBalance);
     points += num(m.points);
   }
   const cards = [
     { lbl: '会员总数', val: String(rows.length), sub: state.keyword ? '匹配「' + state.keyword + '」' : '最近建档', lead: true },
-    { lbl: '账户余额合计', val: '¥' + plainMoney(balance), sub: '会员卡外余额' },
+    { lbl: '卡内余额合计', val: '¥' + plainMoney(balance), sub: '储值卡可用余额' },
     { lbl: '积分合计', val: String(points), sub: '可用于兑换' }
   ];
   $('kpis').innerHTML = cards.map(c => `
@@ -263,8 +257,8 @@ function renderList() {
               <strong>${esc(num(m.points))}</strong>
             </div>
             <div class="metric">
-              <small>账户余额</small>
-              <strong>${esc(money(m.balance))}</strong>
+              <small>卡内余额</small>
+              <strong>${esc(money(m.cardBalance))}</strong>
             </div>
             <div class="metric">
               <small>建档</small>
@@ -325,7 +319,6 @@ function renderDetail(a, cards, txs, pts) {
       <dt>手机号</dt><dd>${a.phone ? esc(a.phone) : '—'}</dd>
       <dt>等级</dt><dd>${esc(a.levelName)}</dd>
       <dt>积分</dt><dd>${esc(num(a.points))}</dd>
-      <dt>账户余额</dt><dd>${esc(money(a.balance))}</dd>
       <dt>持卡</dt><dd>${esc(num(a.activeCards) + ' 张生效 / 共 ' + num(a.cardCount) + ' 张')}</dd>
       <dt>剩余次数</dt><dd>${esc(num(a.remainTimes))} 次</dd>
       <dt>卡内余额</dt><dd>${esc(money(a.cardBalance))}</dd>

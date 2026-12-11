@@ -1,15 +1,18 @@
 package com.moxi.system.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.moxi.common.BusinessException;
 import com.moxi.common.ErrorCode;
+import com.moxi.system.config.UploadProperties;
 import com.moxi.system.dto.StaffRequest;
 import com.moxi.system.entity.SysRole;
 import com.moxi.system.entity.SysUser;
 import com.moxi.system.mapper.SysRoleMapper;
 import com.moxi.system.mapper.SysUserMapper;
 import com.moxi.system.service.SysUserService;
+import com.moxi.system.support.ImageFiles;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -18,6 +21,7 @@ import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Collections;
 import java.util.List;
@@ -29,6 +33,8 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser>
     private static final Long DEFAULT_STORE = 1L;
     private static final int MIN_PASSWORD = 6;
     private static final int MAX_PASSWORD = 32;
+    /** 头像单独一个目录，和门店收款码分开放。 */
+    private static final String AVATAR_SUB_DIR = "avatar";
 
     /**
      * 自己 new 一个编码器，不从 Spring 取 bean。
@@ -40,9 +46,11 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser>
     private final PasswordEncoder passwordEncoder = PasswordEncoderFactories.createDelegatingPasswordEncoder();
 
     private final SysRoleMapper sysRoleMapper;
+    private final UploadProperties uploadProperties;
 
-    public SysUserServiceImpl(SysRoleMapper sysRoleMapper) {
+    public SysUserServiceImpl(SysRoleMapper sysRoleMapper, UploadProperties uploadProperties) {
         this.sysRoleMapper = sysRoleMapper;
+        this.uploadProperties = uploadProperties;
     }
 
     @Override
@@ -225,6 +233,37 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser>
         }
         exist.setDeleted(1);
         this.updateById(exist);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public SysUser saveAvatar(Long userId, MultipartFile file) {
+        SysUser user = findById(userId);
+        if (user == null) {
+            throw new BusinessException(ErrorCode.NOT_FOUND, "账号不存在");
+        }
+        String relative = ImageFiles.store(uploadProperties, AVATAR_SUB_DIR, "avatar-" + userId,
+                file, "请选择头像图片");
+        String old = user.getAvatarPath();
+        user.setAvatarPath(relative);
+        // 置空语义用显式 set，updateById 会把 null 当「不改」
+        this.update(new UpdateWrapper<SysUser>()
+                .eq("id", userId)
+                .set("avatar_path", relative));
+        if (!relative.equals(old)) {
+            ImageFiles.deleteQuietly(uploadProperties, old);
+        }
+        return user;
+    }
+
+    @Override
+    public AvatarImage readAvatar(Long userId) {
+        SysUser user = findById(userId);
+        if (user == null) {
+            return null;
+        }
+        ImageFiles.Image image = ImageFiles.read(uploadProperties, user.getAvatarPath());
+        return image == null ? null : new AvatarImage(image.bytes(), image.contentType());
     }
 
     @Override

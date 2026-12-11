@@ -24,7 +24,7 @@
   scrollbar-width:thin;
 }
 /* 图标用 currentColor 描边，没有这两行 <use> 会填成黑块 */
-.sidenav svg,.pagebar svg,.sidebar-foot svg{
+.sidenav svg,.pagebar svg,.account svg{
   fill:none;stroke:currentColor;stroke-width:1.7;
   stroke-linecap:round;stroke-linejoin:round;
 }
@@ -49,14 +49,6 @@
 .nav-item[aria-current="page"]{background:var(--gold-soft);color:var(--accent-deep);font-weight:600}
 .nav-item[hidden]{display:none}
 
-.sidebar-foot{
-  margin-top:auto;display:flex;align-items:center;gap:9px;
-  padding:12px 10px 2px;border-top:1px solid var(--hair);
-}
-.sidebar-foot .dot{width:7px;height:7px;border-radius:50%;background:var(--ok);flex:0 0 7px;
-  box-shadow:0 0 0 3px oklch(60% 0.09 155 / .14)}
-.sidebar-foot strong{display:block;font-size:var(--fs-meta);color:var(--ink-2);font-weight:600}
-.sidebar-foot span{font-size:var(--fs-meta);color:var(--muted)}
 
 /* ---------- 右侧主区 ---------- */
 .main{display:flex;flex-direction:column;min-width:0;min-height:0;height:100%}
@@ -72,6 +64,64 @@
 .pagebar .right{margin-left:auto;display:flex;align-items:center;gap:14px}
 .pagebar .who{font-size:var(--fs-meta);color:var(--muted)}
 .pagebar .who b{color:var(--ink);font-weight:600}
+
+/* ---------- 右上角账号 ---------- */
+/* 登录人放页头右侧：点开是头像、姓名和菜单，页面不再各放一个「退出」按钮。
+   菜单用绝对定位贴着按钮，不改页头高度。 */
+.account{position:relative}
+.account-btn{
+  display:flex;align-items:center;gap:8px;
+  padding:4px 8px 4px 4px;border-radius:999px;
+  border:1px solid transparent;background:transparent;color:var(--ink-2);
+  transition:background var(--dur) var(--ease),border-color var(--dur) var(--ease);
+}
+.account-btn:hover,.account-btn[aria-expanded="true"]{
+  background:var(--gold-soft);border-color:var(--hair-2);color:var(--accent-deep)
+}
+.account-name{font-size:var(--fs-meta);color:var(--ink-2);max-width:110px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.account-btn[aria-expanded="true"] .account-name{color:var(--accent-deep)}
+.account-caret{width:14px;height:14px;flex:0 0 14px;color:var(--muted);
+  transition:transform var(--dur) var(--ease)}
+.account-btn[aria-expanded="true"] .account-caret{transform:rotate(180deg)}
+
+/* 头像是圆的：有图时显示图，没图时显示姓名首字 */
+.avatar{
+  position:relative;width:28px;height:28px;flex:0 0 28px;border-radius:50%;
+  display:grid;place-items:center;overflow:hidden;
+  background:var(--gold-soft);color:var(--accent-deep);
+  border:1px solid var(--hair-2);
+  font-size:var(--fs-meta);font-weight:600;letter-spacing:0;
+}
+.avatar-lg{width:38px;height:38px;flex:0 0 38px;font-size:var(--fs-sub)}
+.avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.avatar.has-img .avatar-initial{visibility:hidden}
+
+.account-menu{
+  position:absolute;right:0;top:calc(100% + 8px);z-index:60;
+  min-width:196px;padding:6px;
+  background:var(--surface);border:1px solid var(--hair-2);border-radius:10px;
+  box-shadow:var(--shadow-2);
+}
+.account-menu[hidden]{display:none}
+.account-head{display:flex;align-items:center;gap:10px;padding:8px 8px 10px;
+  border-bottom:1px solid var(--hair);margin-bottom:4px}
+.account-head-text{min-width:0}
+.account-head-text strong{display:block;font-size:var(--fs-body);color:var(--ink);
+  font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.account-head-text span{font-size:var(--fs-meta);color:var(--muted)}
+
+.account-item{
+  display:flex;align-items:center;gap:9px;width:100%;
+  padding:8px 9px;border-radius:7px;border:0;background:transparent;
+  color:var(--ink-2);font-size:var(--fs-body);text-align:left;
+  transition:background var(--dur) var(--ease),color var(--dur) var(--ease);
+}
+.account-item svg{width:16px;height:16px;flex:0 0 16px;color:var(--muted)}
+.account-item:hover{background:var(--gold-soft);color:var(--accent-deep)}
+.account-item:hover svg{color:var(--accent-deep)}
+.account-item.danger:hover{background:oklch(94% 0.03 25);color:var(--bad)}
+.account-item.danger:hover svg{color:var(--bad)}
 
 .mobile-menu-btn{
   display:none;width:34px;height:34px;place-items:center;border-radius:8px;
@@ -95,7 +145,6 @@
   .nav-group{padding:7px 10px 2px}
   .nav-item{padding:5px 10px}
   .nav-item svg{width:16px;height:16px;flex:0 0 16px}
-  .sidebar-foot{padding:8px 10px 0}
 }
 
 /* 主区里各页原有的工具栏/看板靠 flex 撑开，不再依赖 grid-template-rows */
@@ -115,7 +164,15 @@
   .mobile-menu-btn{display:grid}
   .pagebar{padding:0 16px;flex-wrap:wrap;flex-basis:auto;min-height:60px;padding-top:9px;padding-bottom:9px;gap:10px}
   .pagebar .sub{display:none}
+  /* 副标题收起来后，它前面那道竖线就成了标题尾巴上的一根刺 */
+  .pagebar .sep{display:none}
   .pagebar h1{white-space:nowrap}
   .main>.board{padding:14px 16px 36px}
   .main>.toolbar{padding-left:16px;padding-right:16px}
+}
+
+/* 手机宽度：账号只留头像，姓名让给页面标题 */
+@media(max-width:560px){
+  .account-name{display:none}
+  .account-btn{padding:4px;gap:4px}
 }

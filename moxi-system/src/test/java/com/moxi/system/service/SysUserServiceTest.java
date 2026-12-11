@@ -5,6 +5,7 @@ import com.moxi.system.dto.StaffRequest;
 import com.moxi.system.entity.SysRole;
 import com.moxi.system.entity.SysUser;
 import com.moxi.system.mapper.SysRoleMapper;
+import com.moxi.system.config.UploadProperties;
 import com.moxi.system.mapper.SysUserMapper;
 import com.moxi.system.service.impl.SysUserServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
@@ -32,11 +33,15 @@ class SysUserServiceTest {
     @Mock
     private SysRoleMapper roleMapper;
 
+    private UploadProperties uploadProperties;
+
     private SysUserServiceImpl service;
 
     @BeforeEach
     void setUp() {
-        service = spy(new SysUserServiceImpl(roleMapper));
+        uploadProperties = new UploadProperties();
+        uploadProperties.setDir("target/test-uploads");
+        service = spy(new SysUserServiceImpl(roleMapper, uploadProperties));
         lenient().doReturn(userMapper).when(service).getBaseMapper();
     }
 

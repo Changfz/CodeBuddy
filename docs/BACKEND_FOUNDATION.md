@@ -1426,6 +1426,71 @@ netAmount=176.00 appointmentCount=2 memberCount=6`，趋势七天里只有 12-10
 `mvn -o test` 全仓 348 个测试通过（新增 `SysUserServiceTest` 8 个、
 `ProfileControllerTest` 2 个）。
 
+## 十三期：账号菜单与头像
+
+十二期把权限收紧了，但界面上「我是谁」还散在两处：侧栏底部一行小字，加每页右上角
+一颗「退出」按钮。十六张页面各抄一遍，改一处得改十六处。这一期收成右上角一个入口。
+
+### 交互
+
+右上角是一个药丸形按钮：圆形头像 + 姓名 + 折角。点开下拉三项：
+
+| 项 | 行为 |
+| --- | --- |
+| 更换头像 | 直接起文件选择框，选完立刻上传，头像就地换掉 |
+| 切换账号 | 清会话并重载页面，回到登录框，提示「已退出，请用其他账号登录」 |
+| 退出登录 | 同上，提示「已退出登录」 |
+
+侧栏底部那块登录人卡片整块删掉；十六页的「退出」按钮全部删掉。
+
+### 头像
+
+`sys_user` 加 `avatar_path`（相对 `moxi.upload.dir`），空表示用姓名首字。
+上传 `POST /admin/profile/avatar`，读回 `GET /admin/profile/avatar`。
+
+四个取舍：
+
+1. **只认登录人，不接受 userId。** 入参只有 `MultipartFile`，员工 id 从
+   `Authentication` 查出来。否则任何人改一下请求就能换掉别人的头像。
+2. **头像不走静态路径。** 挂在公开目录上，谁拿到链接都能按员工 id 猜。
+   页面带 JWT 取，`fetch` 拿 blob 再塞进 `<img>`，浏览器地址栏里看不到可分享的图链。
+3. **回真实 Content-Type。** 允许 PNG/JPG/WEBP，全按 `image/png` 发出去
+   会让浏览器按错的格式解码（Safari 直接显示破图）。`AvatarImage` 把字节和类型一起带回来。
+4. **换头像删旧图。** 文件名带时间戳，同一人只留一张；`avatar_path` 变了就
+   `ImageFiles.deleteQuietly` 掉旧的，不然上传几次磁盘上就堆一串没人引用的图。
+
+### 抽了 `ImageFiles`
+
+门店收款码（六期）和头像都要「校验后缀 → 校验大小 → 落盘 → 读回带类型」。
+两份实现迟早一份忘了校验，抽成 `moxi-system/.../support/ImageFiles`：
+`store()` / `read()` / `deleteQuietly()`，`read` 里带 `startsWith(root)` 的越界校验，
+防止 `avatar_path` 被写成 `../../etc/passwd` 之后读出系统文件。
+
+### 前端为什么改 `shell.js` 而不是每页写
+
+外壳相关的三件事——窄屏抽屉、登录人渲染、账号菜单——都归 `shell.js`。
+十六页只留一个 `<div class="right" id="pagebarRight"></div>` 空容器，由它注入。
+老页面（`cashier` / `appointments` / `schedule` / `report` / `commission`）各自复制过一份
+`logout(silent)`，签名还不一致，所以退出统一走 `shell.js` 的 `signOut()`：
+清五个 sessionStorage key 再 `location.reload()`，不调各页那份，免得漏 key。
+重载前把提示语写进 `sessionStorage['moxi.flash']`，下次 init 补一条 toast——
+不然点完「退出登录」页面一闪，用户不知道是自己点出来的。
+
+### 窄屏
+
+`max-width:900px` 时侧栏变抽屉；`max-width:560px` 时账号只留头像，姓名让给页面标题。
+顺带把副标题前面的竖线在窄屏藏掉——副标题都收起来了，那根竖线就成了标题尾巴上的刺。
+
+### 验证
+
+`admin` 上传 PNG 后 `GET /admin/profile/avatar` 回 `200 image/png`，
+`/admin/profile/me` 的 `avatarVersion` 从 `null` 变成 `avatar/avatar-1-…png`；
+换一张图后旧文件从磁盘消失；未登录取头像 401；账号被删后取头像走业务异常翻 404，
+不是 NPE 变 500。浏览器实测店长、技师、收银员三种账号，头像与菜单三项均正常；
+技师上传后刷新仍在；窄屏 430px 下抽屉、头像、菜单都正常。
+
+`mvn -o test` 全仓 348 个测试通过（`ProfileControllerTest` 由 2 个增到 6 个）。
+
 ## 下一步
 
 - 权限维护页：现在角色规则硬编码在 `SecurityConfig`，加角色要改代码。
@@ -1437,6 +1502,8 @@ netAmount=176.00 appointmentCount=2 memberCount=6`，趋势七天里只有 12-10
 - 小程序前端（当前仅有后端接口）
 - 管理端十六个页面已覆盖概览、收银、订单、预约、排班、会员、充值、项目、库存、报表、
   提成、消息、充值规则、会员等级、员工账号、门店资料
+- 账号菜单已在右上角收口（十三期），头像上传、切换账号、退出登录都在里面；
+  侧栏底部那块登录人卡片已删
 - 门店静态收款码（`payType=QRCODE`）已在收银台闭环：付款方式第五个按钮「门店码」，
   点收款直接走 `confirm-offline?payType=QRCODE`，收银员核对顾客到账后人工确认，
   日结按 `qrCodeAmount` 单独对账。它和支付宝的区别是**没有第三方回调**，全靠人眼确认，

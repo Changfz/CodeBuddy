@@ -13,5 +13,7 @@ public class SysUser {
     private String realName;
     private String roleCode;
     private Integer status;
+    /** 头像图片相对路径（相对 moxi.upload.dir），空表示用姓名首字。 */
+    private String avatarPath;
     private Integer deleted;
 }
