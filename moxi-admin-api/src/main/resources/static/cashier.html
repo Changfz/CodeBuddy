@@ -166,7 +166,7 @@
     font-variant-numeric:tabular-nums;line-height:1;letter-spacing:-.01em}
   .total .amt small{font-size:14px;color:var(--muted);margin-right:2px}
 
-  .pays{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+  .pays{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:12px}
   .pay{height:44px;border:1px solid var(--hair-2);border-radius:9px;background:var(--surface);
     font-size:var(--fs-meta);color:var(--ink-2);transition:border-color var(--dur) var(--ease),
     background var(--dur) var(--ease),color var(--dur) var(--ease)}
@@ -350,6 +350,7 @@
           <button class="pay" data-pay="CASH" aria-pressed="false">现金</button>
           <button class="pay" data-pay="CARD" aria-pressed="false">刷卡</button>
           <button class="pay" data-pay="BALANCE" aria-pressed="false">余额</button>
+          <button class="pay" data-pay="QRCODE" aria-pressed="false">门店码</button>
         </div>
 
         <button class="btn" id="checkoutBtn" disabled>收款</button>
@@ -826,7 +827,8 @@
     ALIPAY: '支付宝扫码由顾客手机付款，到账后自动确认',
     CASH: '收妥现金后点收款，订单直接标记为已支付',
     CARD: 'POS 刷卡成功后点收款，订单直接标记为已支付',
-    BALANCE: '从会员储值卡扣款，扣完再标记订单已支付'
+    BALANCE: '从会员储值卡扣款，扣完再标记订单已支付',
+    QRCODE: '顾客扫柜台上的门店收款码，确认到账后再点收款'
   };
 
   function refreshCheckout() {
@@ -1090,7 +1092,8 @@
   }
 
   /* ===================== 收款成功 ===================== */
-  const PAY_LABEL = { ALIPAY: '支付宝', CASH: '现金', CARD: '刷卡', BALANCE: '储值余额' };
+  const PAY_LABEL = { ALIPAY: '支付宝', CASH: '现金', CARD: '刷卡', BALANCE: '储值余额',
+    QRCODE: '门店收款码' };
 
   function showReceipt(order, amount, payType) {
     clearInterval(pollTimer);
