@@ -13,22 +13,22 @@
     border-bottom:2px solid transparent;transition:color var(--dur) var(--ease),border-color var(--dur) var(--ease)}
   .tabs button:hover{color:var(--accent-deep)}
   .tabs button[aria-selected="true"]{color:var(--accent-deep);font-weight:600;border-bottom-color:var(--accent)}
-  .tabs .cnt{font-size:11px;color:var(--muted);margin-left:5px;font-variant-numeric:tabular-nums}
+  .tabs .cnt{font-size:var(--fs-meta);color:var(--muted);margin-left:5px;font-variant-numeric:tabular-nums}
   /* .seg 自带 display:flex，会盖掉 [hidden]，得显式关掉 */
   .seg[hidden]{display:none}
 
   /* 低于预警线的行给一条左侧色条，扫一眼就能挑出来 */
   .tbl tr.low td:first-child{box-shadow:inset 2px 0 0 var(--bad)}
-  .tbl td.nm .spec{font-size:11px;color:var(--muted);font-weight:400;margin-left:6px}
+  .tbl td.nm .spec{font-size:var(--fs-meta);color:var(--muted);font-weight:400;margin-left:6px}
 
   .flow{display:grid;gap:0}
   .flow-row{display:grid;grid-template-columns:64px 1fr auto;gap:10px;align-items:center;
     padding:9px 0;border-bottom:1px solid var(--hair);font-size:var(--fs-body)}
   .flow-row:last-child{border-bottom:0}
-  .flow-row .t{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;line-height:1.35}
+  .flow-row .t{font-size:var(--fs-meta);color:var(--muted);font-variant-numeric:tabular-nums;line-height:1.35}
   .flow-row .mid{min-width:0}
   .flow-row .mid b{font-weight:600;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .flow-row .mid span{font-size:11px;color:var(--muted)}
+  .flow-row .mid span{font-size:var(--fs-meta);color:var(--muted)}
   .flow-row .amt{font-variant-numeric:tabular-nums;font-weight:600;text-align:right}
   .flow-row .amt.up{color:var(--ok)}
   .flow-row .amt.down{color:var(--bad)}
@@ -42,7 +42,7 @@
   <form class="gate-card" id="loginForm">
     <div class="gate-brand">
       <span class="seal" aria-hidden="true">艾</span>
-      <div><b>艾灸养生</b><span class="sub">库 存 管 理</span></div>
+      <div><b>艾灸养生</b><span class="sub">库存管理</span></div>
     </div>
     <div class="gate-field">
       <label for="username">账号</label>
@@ -61,7 +61,7 @@
   <aside class="sidebar" id="sidebar">
     <div class="brand">
       <span class="seal" aria-hidden="true">艾</span>
-      <div><b>艾灸养生店</b><span class="sub">门 店 管 理</span></div>
+      <div><b>艾灸养生店</b><span class="sub">门店管理</span></div>
     </div>
     <nav class="sidenav" aria-label="主导航">
       <p class="nav-group">门店</p>
@@ -333,7 +333,7 @@ function openStock(skuId) {
       </div>
     </div>
     <button class="btn" id="doAdjust" style="width:100%;margin-top:10px">提交盘点</button>
-    <p class="muted-text" style="font-size:11px;margin-top:8px;line-height:1.6">
+    <p class="muted-text" style="font-size:var(--fs-meta);margin-top:8px;line-height:1.6">
       按差额生成一条盘点流水，不直接改写库存数字，账才对得上。
     </p>
 
@@ -373,7 +373,7 @@ async function loadDrawerFlow(skuId) {
     if (!box) return;
     if (note) note.textContent = rows.length ? rows.length + ' 条' : '';
     if (!rows.length) {
-      box.innerHTML = '<div class="muted-text" style="font-size:12px;padding:6px 0">暂无变动</div>';
+      box.innerHTML = '<div class="muted-text" style="font-size:var(--fs-meta);padding:6px 0">暂无变动</div>';
       return;
     }
     box.innerHTML = '<div class="flow">' + rows.map(t => {
@@ -390,7 +390,7 @@ async function loadDrawerFlow(skuId) {
     }).join('') + '</div>';
   } catch (e) {
     const box = $('drawerFlow');
-    if (box) box.innerHTML = '<div class="muted-text" style="font-size:12px">' + esc(e.message) + '</div>';
+    if (box) box.innerHTML = '<div class="muted-text" style="font-size:var(--fs-meta)">' + esc(e.message) + '</div>';
   }
 }
 

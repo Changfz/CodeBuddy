@@ -1,3 +1,10 @@
+:root{
+  --fs-meta:12px;--fs-body:14px;--fs-sub:15px;--fs-head:18px;--fs-title:22px;--fs-display:28px;--fs-metric:28px;
+  /* 全站只用一套字体：与原型一致，全部 sans，不出现第二种字体。
+     页面只准引用 var(--font-sans)，不许再写具体字体名。 */
+  --font-sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+}
+
 /* 左侧导航外壳。所有页面共用：原型就是左栏竖排，
    之前做成顶部横排是走偏了，这里改回来。
    外壳只在这里定义一次，页面内联样式不再复制 .app/.topbar。 */
@@ -22,13 +29,13 @@
   stroke-linecap:round;stroke-linejoin:round;
 }
 .brand{display:flex;align-items:center;gap:10px;padding:0 10px 20px}
-.brand .seal{width:30px;height:30px;font-size:15px;flex:0 0 30px;border-radius:3px}
-.brand b{font-family:"Songti SC",Georgia,serif;font-size:14px;letter-spacing:.1em;display:block;line-height:1.25}
-.brand .sub{font-size:11px;color:var(--muted);letter-spacing:.16em}
+.brand .seal{width:30px;height:30px;font-size:var(--fs-sub);flex:0 0 30px;border-radius:3px}
+.brand b{font-family:var(--font-sans);font-size:var(--fs-body);letter-spacing:.04em;display:block;line-height:1.25}
+.brand .sub{font-size:var(--fs-meta);color:var(--muted);letter-spacing:.04em}
 
 .sidenav{display:flex;flex-direction:column;gap:1px}
 .nav-group{
-  font-size:11px;color:var(--muted);letter-spacing:.1em;
+  font-size:var(--fs-meta);color:var(--muted);letter-spacing:.04em;
   padding:14px 10px 5px;
 }
 .nav-group:first-child{padding-top:0}
@@ -48,8 +55,8 @@
 }
 .sidebar-foot .dot{width:7px;height:7px;border-radius:50%;background:var(--ok);flex:0 0 7px;
   box-shadow:0 0 0 3px oklch(60% 0.09 155 / .14)}
-.sidebar-foot strong{display:block;font-size:11px;color:var(--ink-2);font-weight:600}
-.sidebar-foot span{font-size:10px;color:var(--muted)}
+.sidebar-foot strong{display:block;font-size:var(--fs-meta);color:var(--ink-2);font-weight:600}
+.sidebar-foot span{font-size:var(--fs-meta);color:var(--muted)}
 
 /* ---------- 右侧主区 ---------- */
 .main{display:flex;flex-direction:column;min-width:0;min-height:0;height:100%}
@@ -59,9 +66,9 @@
   padding:0 26px;background:oklch(99% 0.008 75 / .9);
   border-bottom:1px solid var(--hair);position:relative;z-index:5;
 }
-.pagebar h1{font-family:"Songti SC",Georgia,serif;font-size:17px;font-weight:600;letter-spacing:.08em}
+.pagebar h1{font-family:var(--font-sans);font-size:var(--fs-metric);font-weight:650;letter-spacing:-.01em}
 .pagebar .sep{width:1px;height:17px;background:var(--hair-3)}
-.pagebar .sub{font-size:var(--fs-meta);color:var(--muted);letter-spacing:.16em}
+.pagebar .sub{font-size:var(--fs-meta);color:var(--muted);letter-spacing:.04em}
 .pagebar .right{margin-left:auto;display:flex;align-items:center;gap:14px}
 .pagebar .who{font-size:var(--fs-meta);color:var(--muted)}
 .pagebar .who b{color:var(--ink);font-weight:600}
@@ -84,7 +91,7 @@
 @media(max-height:800px){
   .sidebar{padding:12px 10px 8px}
   .brand{padding:0 8px 12px}
-  .brand .seal{width:26px;height:26px;font-size:13px;flex:0 0 26px}
+  .brand .seal{width:26px;height:26px;font-size:var(--fs-body);flex:0 0 26px}
   .nav-group{padding:7px 10px 2px}
   .nav-item{padding:5px 10px}
   .nav-item svg{width:16px;height:16px;flex:0 0 16px}

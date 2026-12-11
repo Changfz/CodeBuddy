@@ -46,7 +46,7 @@
   font-variant-numeric:tabular-nums}
 .dr-nav{display:flex;gap:5px}
 .dr-nav button{width:26px;height:26px;border:1px solid var(--hair);background:var(--surface);
-  border-radius:7px;color:var(--ink-2);cursor:pointer;font-size:15px;line-height:1;
+  border-radius:7px;color:var(--ink-2);cursor:pointer;font-size:var(--fs-sub);line-height:1;
   display:grid;place-items:center;font-family:inherit}
 .dr-nav button:hover{border-color:var(--gold);color:var(--accent-deep)}
 .dr-week,.dr-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}

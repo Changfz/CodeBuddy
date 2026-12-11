@@ -13,7 +13,10 @@
     --accent:#b4552f; --accent-deep:#8f3f22; --gold:#c9a36a; --gold-soft:#faf1e6;
     --ok:#2f7a52; --warn:#8a5a1c; --bad:#a8412c; --info:#3f6b8f;
     --r:10px; --r-md:12px;
-    --fs-meta:12px;--fs-body:13px;--fs-sub:15px;--fs-head:18px;
+    --fs-meta:12px;--fs-body:14px;--fs-sub:15px;--fs-head:18px;--fs-title:22px;--fs-display:28px;--fs-metric:28px;
+    /* 全站只用一套字体：与原型一致，全部 sans，不出现第二种字体。
+       页面只准引用 var(--font-sans)，不许再写具体字体名。 */
+    --font-sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
     --ease:cubic-bezier(.23,1,.32,1);--dur:170ms;
     --shadow-1:0 1px 2px rgba(74,52,36,.05);
     --shadow-2:0 16px 36px -28px rgba(74,52,36,.36);
@@ -22,8 +25,8 @@
   *{box-sizing:border-box;margin:0;padding:0}
   html{font-size:16px}
   body{
-    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
-    color:var(--ink);background:var(--paper);font-size:.875rem;line-height:1.55;
+    font-family:var(--font-sans);
+    color:var(--ink);background:var(--paper);font-size:var(--fs-body);line-height:1.55;
     -webkit-font-smoothing:antialiased;
     background-image:repeating-linear-gradient(0deg,transparent 0 3px,oklch(93% 0.014 72 / .28) 3px 4px);
   }
@@ -38,9 +41,9 @@
     border-radius:var(--r-md);padding:32px 28px;box-shadow:var(--shadow-2)}
   .gate-brand{display:flex;align-items:center;gap:12px;margin-bottom:26px}
   .seal{width:38px;height:38px;background:var(--accent);color:#fff;display:grid;place-items:center;
-    font-family:"Songti SC",Georgia,serif;font-size:19px;border-radius:4px;flex:0 0 38px}
-  .gate-brand b{font-family:"Songti SC",Georgia,serif;font-size:17px;letter-spacing:.08em;display:block}
-  .gate-brand .sub{font-size:var(--fs-meta);color:var(--muted);letter-spacing:.18em}
+    font-family:var(--font-sans);font-size:var(--fs-head);border-radius:4px;flex:0 0 38px}
+  .gate-brand b{font-family:var(--font-sans);font-size:var(--fs-head);letter-spacing:-.01em;display:block}
+  .gate-brand .sub{font-size:var(--fs-meta);color:var(--muted);letter-spacing:.04em}
   .gate-card label{display:block;font-size:var(--fs-meta);color:var(--muted);margin-bottom:6px}
   .gate-card input{width:100%;height:44px;border:1px solid var(--hair-2);background:var(--surface);
     border-radius:var(--r);padding:0 12px;font-size:var(--fs-body);
@@ -55,7 +58,7 @@
   .toolbar{display:flex;align-items:center;gap:12px;padding:12px 24px;border-bottom:1px solid var(--hair);
     background:var(--surface);flex-wrap:wrap}
   .seg{display:flex;border:1px solid var(--hair-2);border-radius:9px;overflow:hidden;background:var(--surface-2)}
-  .seg button{padding:7px 14px;font-size:var(--fs-meta);color:var(--ink-2);letter-spacing:.03em;
+  .seg button{padding:7px 14px;font-size:var(--fs-meta);color:var(--ink-2);letter-spacing:.02em;
     border-right:1px solid var(--hair-2);transition:background var(--dur) var(--ease),color var(--dur) var(--ease)}
   .seg button:last-child{border-right:0}
   .seg button:hover{background:var(--gold-soft);color:var(--accent-deep)}
@@ -64,7 +67,7 @@
   .range-label b{color:var(--ink-2);font-weight:600}
   .spacer{margin-left:auto}
   .btn{height:34px;padding:0 14px;border-radius:var(--r);background:var(--accent);color:#fff;
-    border:1px solid var(--accent-deep);font-size:var(--fs-meta);letter-spacing:.06em;
+    border:1px solid var(--accent-deep);font-size:var(--fs-meta);letter-spacing:.04em;
     box-shadow:0 1px 2px oklch(35% 0.08 45 / .2);
     transition:background var(--dur) var(--ease),transform 120ms var(--ease)}
   .btn:hover{background:var(--accent-deep)}
@@ -74,7 +77,7 @@
   .btn.quiet:hover{color:var(--accent-deep);border-color:var(--gold);background:var(--gold-soft)}
   .btn.danger{background:transparent;color:var(--bad);border-color:#e3c4bd;box-shadow:none}
   .btn.danger:hover{background:rgba(168,65,44,.07);border-color:var(--bad)}
-  .btn.sm{height:27px;padding:0 10px;font-size:11px;letter-spacing:.02em}
+  .btn.sm{height:27px;padding:0 10px;font-size:var(--fs-meta);letter-spacing:.02em}
 
   .board{overflow:auto;padding:18px 24px 48px;min-height:0}
   .wrap{max-width:1180px;display:grid;gap:16px}
@@ -90,24 +93,24 @@
   .panel{background:var(--surface);border:1px solid var(--hair-2);border-radius:var(--r-md);
     box-shadow:var(--shadow-1);overflow:hidden}
   .panel-head{display:flex;align-items:baseline;gap:10px;padding:14px 18px 0}
-  .panel-head h2{font-family:"Songti SC",Georgia,serif;font-size:var(--fs-sub);font-weight:600;letter-spacing:.06em}
-  .panel-head .note{font-size:11px;color:var(--muted);margin-left:auto;font-variant-numeric:tabular-nums}
+  .panel-head h2{font-family:var(--font-sans);font-size:var(--fs-sub);font-weight:600;letter-spacing:-.01em}
+  .panel-head .note{font-size:var(--fs-meta);color:var(--muted);margin-left:auto;font-variant-numeric:tabular-nums}
   .panel-body{padding:14px 18px 18px}
 
   .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:12px}
   .kpi{background:var(--surface);border:1px solid var(--hair-2);border-radius:var(--r-md);
     padding:15px 17px 16px;box-shadow:var(--shadow-1)}
   .kpi.lead{border-top:2px solid var(--accent)}
-  .kpi .lbl{font-size:var(--fs-meta);color:var(--muted);letter-spacing:.06em;margin-bottom:7px}
-  .kpi .val{font-family:Georgia,"Songti SC",serif;font-size:24px;font-weight:600;line-height:1.15;
+  .kpi .lbl{font-size:var(--fs-meta);color:var(--muted);letter-spacing:.04em;margin-bottom:7px}
+  .kpi .val{font-family:var(--font-sans);font-size:var(--fs-display);font-weight:650;line-height:1.15;
     font-variant-numeric:tabular-nums;letter-spacing:-.01em}
   .kpi.lead .val{color:var(--accent-deep)}
-  .kpi .val .cur{font-size:14px;font-weight:400;color:var(--muted);margin-right:1px}
-  .kpi .sub{font-size:11px;color:var(--muted);margin-top:6px;font-variant-numeric:tabular-nums}
+  .kpi .val .cur{font-size:var(--fs-body);font-weight:400;color:var(--muted);margin-right:1px}
+  .kpi .sub{font-size:var(--fs-meta);color:var(--muted);margin-top:6px;font-variant-numeric:tabular-nums}
 
   .tbl-wrap{overflow-x:auto}
   table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-body)}
-  .tbl th{text-align:left;font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.08em;
+  .tbl th{text-align:left;font-size:var(--fs-meta);font-weight:600;color:var(--muted);letter-spacing:.04em;
     padding:0 12px 9px;border-bottom:1px solid var(--hair-2);white-space:nowrap}
   .tbl th.r,.tbl td.r{text-align:right}
   .tbl td{padding:10px 12px;border-bottom:1px solid var(--hair);font-variant-numeric:tabular-nums;
@@ -115,23 +118,23 @@
   .tbl tbody tr:last-child td{border-bottom:0}
   .tbl tbody tr:hover{background:var(--surface-2)}
   .tbl td.nm{font-weight:600;font-variant-numeric:normal}
-  .tbl td .dim{color:var(--muted);font-size:11px;font-weight:400;margin-left:6px;font-variant-numeric:tabular-nums}
+  .tbl td .dim{color:var(--muted);font-size:var(--fs-meta);font-weight:400;margin-left:6px;font-variant-numeric:tabular-nums}
   .tbl tfoot td{padding:11px 12px;border-top:1px solid var(--hair-3);font-weight:600;
     background:var(--surface-2);font-variant-numeric:tabular-nums}
   .tbl .acts{text-align:right;white-space:nowrap}
   .tbl .acts .btn{margin-left:6px}
 
-  .badge{display:inline-block;font-size:11px;line-height:1.6;padding:1px 8px;border-radius:3px;
-    border:1px solid var(--hair-2);background:var(--surface-3);color:var(--ink-2);letter-spacing:.03em;white-space:nowrap}
+  .badge{display:inline-block;font-size:var(--fs-meta);line-height:1.6;padding:1px 8px;border-radius:3px;
+    border:1px solid var(--hair-2);background:var(--surface-3);color:var(--ink-2);letter-spacing:.02em;white-space:nowrap}
   .badge.ok{border-color:#cde6d3;background:#f1f8f2;color:var(--ok)}
   .badge.wait{border-color:#e8d9b8;background:#fdf6e7;color:var(--warn)}
   .badge.off{border-color:var(--hair-2);background:var(--surface-2);color:var(--muted)}
   .badge.void{border-color:#e3c4bd;background:#fdf2ef;color:var(--bad)}
-  .badge.t{font-family:Georgia,serif;letter-spacing:.04em}
+  .badge.t{font-family:var(--font-sans);letter-spacing:.04em}
 
   .empty{display:grid;place-items:center;padding:44px 20px;text-align:center;color:var(--muted);
     font-size:var(--fs-meta);line-height:2}
-  .empty .mark{font-family:"Songti SC",serif;font-size:22px;color:var(--hair-3);display:block;margin-bottom:4px}
+  .empty .mark{font-family:var(--font-sans);font-size:var(--fs-title);color:var(--hair-3);display:block;margin-bottom:4px}
 
   .mask{position:fixed;inset:0;z-index:70;background:rgba(52,38,28,.34);backdrop-filter:blur(3px);
     display:grid;place-items:center;padding:24px}
@@ -142,8 +145,8 @@
   @keyframes pop{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
   .modal-head{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;
     border-bottom:1px solid var(--hair);flex:0 0 auto}
-  .modal-head h3{font-family:"Songti SC",Georgia,serif;font-size:var(--fs-head);font-weight:600;letter-spacing:.05em}
-  .mclose{font-size:20px;color:var(--muted);padding:4px 8px;line-height:1;border-radius:6px}
+  .modal-head h3{font-family:var(--font-sans);font-size:var(--fs-head);font-weight:600;letter-spacing:-.01em}
+  .mclose{font-size:var(--fs-title);color:var(--muted);padding:4px 8px;line-height:1;border-radius:6px}
   .mclose:hover{color:var(--accent)}
   .modal-body{padding:18px 20px 6px;overflow-y:auto;flex:1 1 auto;min-height:0}
   .modal-foot{display:flex;gap:10px;padding:14px 20px 18px;flex:0 0 auto;border-top:1px solid var(--hair)}
@@ -158,7 +161,7 @@
   .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent);
     box-shadow:0 0 0 3px rgba(180,85,47,.1);outline:none}
   .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  .hint{font-size:11px;color:var(--muted);margin-top:-6px;margin-bottom:12px;line-height:1.6}
+  .hint{font-size:var(--fs-meta);color:var(--muted);margin-top:-6px;margin-bottom:12px;line-height:1.6}
   .m-err{font-size:var(--fs-meta);color:var(--bad);min-height:18px;line-height:1.6;margin-top:2px}
 
   .toast{position:fixed;left:50%;bottom:36px;transform:translate(-50%,14px);z-index:120;
@@ -172,7 +175,7 @@
   @media(max-width:860px){
     .board{padding:14px 16px 36px}
     .toolbar,.tabs{padding-left:16px;padding-right:16px}
-    .kpi .val{font-size:21px}
+    .kpi .val{font-size:var(--fs-title)}
     .kpis{grid-template-columns:repeat(auto-fit,minmax(136px,1fr))}
     .tbl th,.tbl td{white-space:nowrap}
     .tbl-wrap{-webkit-overflow-scrolling:touch}
@@ -188,7 +191,7 @@
   <form class="gate-card" id="loginForm">
     <div class="gate-brand">
       <span class="seal" aria-hidden="true">艾</span>
-      <div><b>艾灸养生</b><span class="sub">提 成 管 理</span></div>
+      <div><b>艾灸养生</b><span class="sub">提成管理</span></div>
     </div>
     <div class="gate-field">
       <label for="username">账号</label>
@@ -207,7 +210,7 @@
   <aside class="sidebar" id="sidebar">
     <div class="brand">
       <span class="seal" aria-hidden="true">艾</span>
-      <div><b>艾灸养生店</b><span class="sub">门 店 管 理</span></div>
+      <div><b>艾灸养生店</b><span class="sub">门店管理</span></div>
     </div>
     <nav class="sidenav" aria-label="主导航">
       <p class="nav-group">门店</p>
@@ -680,7 +683,7 @@
 
     if (!list.length) {
       pane.innerHTML = '<div class="empty"><span class="mark">·</span>这段时间没有结算单' +
-        '<br><span style="font-size:11px">可在「业绩」里点某个人的「结算」发起</span></div>';
+        '<br><span style="font-size:var(--fs-meta)">可在「业绩」里点某个人的「结算」发起</span></div>';
       return;
     }
 
@@ -724,7 +727,7 @@
 
     if (!list.length) {
       pane.innerHTML = '<div class="empty"><span class="mark">·</span>还没有配置提成规则' +
-        '<br><span style="font-size:11px">没有规则就不会产生提成</span></div>';
+        '<br><span style="font-size:var(--fs-meta)">没有规则就不会产生提成</span></div>';
       note.textContent = '';
       return;
     }

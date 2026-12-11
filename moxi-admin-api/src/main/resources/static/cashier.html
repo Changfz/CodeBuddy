@@ -14,7 +14,10 @@
     --ok:#2f7a52; --warn:#8a5a1c; --bad:#a8412c;
     --r:10px; --r-md:12px; --r-lg:16px;
     --sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:20px;--sp-6:24px;--sp-8:32px;
-    --fs-meta:12px;--fs-body:13px;--fs-sub:15px;--fs-head:18px;--fs-title:24px;--fs-metric:30px;
+    --fs-meta:12px;--fs-body:14px;--fs-sub:15px;--fs-head:18px;--fs-title:22px;--fs-display:28px;--fs-metric:28px;
+    /* 全站只用一套字体：与原型一致，全部 sans，不出现第二种字体。
+       页面只准引用 var(--font-sans)，不许再写具体字体名。 */
+    --font-sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
     --ease:cubic-bezier(.23,1,.32,1);--dur:170ms;
     --shadow-1:0 1px 2px rgba(74,52,36,.05);
     --shadow-2:0 16px 36px -28px rgba(74,52,36,.36);
@@ -23,8 +26,8 @@
   *{box-sizing:border-box;margin:0;padding:0}
   html{font-size:16px}
   body{
-    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
-    color:var(--ink);background:var(--paper);font-size:.875rem;line-height:1.55;
+    font-family:var(--font-sans);
+    color:var(--ink);background:var(--paper);font-size:var(--fs-body);line-height:1.55;
     -webkit-font-smoothing:antialiased;
     background-image:repeating-linear-gradient(0deg,transparent 0 3px,oklch(93% 0.014 72 / .28) 3px 4px);
   }
@@ -35,7 +38,7 @@
   :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
   .num{font-variant-numeric:tabular-nums}
-  .serif{font-family:"Songti SC",Georgia,serif}
+  .serif{font-family:var(--font-sans)}
 
   /* ---------- login gate ---------- */
   .gate{min-height:100vh;display:grid;place-items:center;padding:24px}
@@ -44,11 +47,11 @@
     border-radius:var(--r-md);padding:32px 28px;box-shadow:var(--shadow-2)}
   .gate-brand{display:flex;align-items:center;gap:12px;margin-bottom:26px}
   .seal{width:38px;height:38px;background:var(--accent);color:#fff;display:grid;place-items:center;
-    font-family:"Songti SC",Georgia,serif;font-size:19px;border-radius:4px;flex:0 0 38px}
-  .gate-brand b{font-family:"Songti SC",Georgia,serif;font-size:17px;letter-spacing:.08em;display:block}
-  .gate-brand .sub{font-size:var(--fs-meta);color:var(--muted);letter-spacing:.18em}
+    font-family:var(--font-sans);font-size:var(--fs-head);border-radius:4px;flex:0 0 38px}
+  .gate-brand b{font-family:var(--font-sans);font-size:var(--fs-head);letter-spacing:-.01em;display:block}
+  .gate-brand .sub{font-size:var(--fs-meta);color:var(--muted);letter-spacing:.04em}
   /* 印章是强调色块，不能被上面的文字规则染色 */
-  .gate-brand .seal{color:#fff;font-size:19px;letter-spacing:0}
+  .gate-brand .seal{color:#fff;font-size:var(--fs-head);letter-spacing:0}
   .gate-card label{display:block;font-size:var(--fs-meta);color:var(--muted);margin-bottom:6px}
   .gate-card input{width:100%;height:44px;border:1px solid var(--hair-2);background:var(--surface);
     border-radius:var(--r);padding:0 12px;font-size:var(--fs-body);transition:border-color var(--dur) var(--ease),box-shadow var(--dur) var(--ease)}
@@ -84,7 +87,7 @@
 
   .catalog-tabs{display:flex;align-items:center;gap:22px;padding:0 24px;border-bottom:1px solid var(--hair);
     background:var(--surface-2)}
-  .ctab{padding:12px 0;border-bottom:2px solid transparent;font-size:var(--fs-meta);letter-spacing:.1em;
+  .ctab{padding:12px 0;border-bottom:2px solid transparent;font-size:var(--fs-meta);letter-spacing:.04em;
     color:var(--muted);transition:color var(--dur) var(--ease),border-color var(--dur) var(--ease);min-height:44px}
   .ctab:hover{color:var(--ink-2)}
   .ctab[aria-selected="true"]{color:var(--accent-deep);border-bottom-color:var(--accent);font-weight:600}
@@ -100,11 +103,11 @@
   .item .nm{font-size:var(--fs-body);font-weight:600;line-height:1.4}
   .item .meta{font-size:var(--fs-meta);color:var(--muted)}
   .item .pr{margin-top:auto;display:flex;align-items:baseline;gap:6px}
-  .item .pr b{font-family:Georgia,"Songti SC",serif;font-size:17px;font-variant-numeric:tabular-nums}
+  .item .pr b{font-family:var(--font-sans);font-size:var(--fs-head);font-variant-numeric:tabular-nums}
   .item .pr span{font-size:var(--fs-meta);color:var(--muted)}
   .item[disabled]{opacity:.45;cursor:not-allowed}
   .item[disabled]:hover{border-color:var(--hair-2);box-shadow:none}
-  .pill{display:inline-block;font-size:11px;line-height:1.5;padding:1px 7px;border-radius:3px;
+  .pill{display:inline-block;font-size:var(--fs-meta);line-height:1.5;padding:1px 7px;border-radius:3px;
     border:1px solid var(--hair-2);background:var(--surface-3);color:var(--ink-2);letter-spacing:.04em}
   .pill.times{border-color:#cde6d3;background:#f1f8f2;color:#2f7a52}
   .pill.stored{border-color:var(--hair-2);background:var(--gold-soft);color:#8a5a1c}
@@ -113,12 +116,12 @@
   /* ---------- cart ---------- */
   .cart{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:0;background:var(--surface-2)}
   .cart-head{padding:16px 22px;border-bottom:1px solid var(--hair);display:flex;align-items:baseline;gap:10px}
-  .cart-head h2{font-family:"Songti SC",Georgia,serif;font-size:var(--fs-head);font-weight:600;letter-spacing:.05em}
+  .cart-head h2{font-family:var(--font-sans);font-size:var(--fs-head);font-weight:600;letter-spacing:-.01em}
   .cart-head .cnt{font-size:var(--fs-meta);color:var(--muted);margin-left:auto}
   .cart-lines{overflow-y:auto;padding:8px 22px;min-height:0}
   .empty{display:grid;place-items:center;height:100%;text-align:center;color:var(--muted);font-size:var(--fs-meta);
     line-height:2;padding:32px 0}
-  .empty .mark{font-family:"Songti SC",serif;font-size:26px;color:var(--hair-3);display:block;margin-bottom:6px}
+  .empty .mark{font-family:var(--font-sans);font-size:var(--fs-display);color:var(--hair-3);display:block;margin-bottom:6px}
   .line{padding:13px 0;border-bottom:1px solid var(--hair)}
   .line:last-child{border-bottom:0}
   .line .top{display:flex;align-items:baseline;gap:8px}
@@ -128,14 +131,14 @@
   .line .del:hover{color:var(--bad)}
   .line .bottom{display:flex;align-items:center;gap:10px;margin-top:8px}
   .stepper{display:flex;align-items:center;border:1px solid var(--hair-2);border-radius:7px;background:var(--surface);overflow:hidden}
-  .stepper button{width:30px;height:30px;font-size:15px;color:var(--ink-2);line-height:1;
+  .stepper button{width:30px;height:30px;font-size:var(--fs-sub);color:var(--ink-2);line-height:1;
     transition:background var(--dur) var(--ease),color var(--dur) var(--ease)}
   .stepper button:hover{background:var(--gold-soft);color:var(--accent-deep)}
   .stepper button[disabled]{opacity:.35;cursor:not-allowed}
   .stepper .q{min-width:32px;text-align:center;font-size:var(--fs-meta);font-variant-numeric:tabular-nums;
     border-left:1px solid var(--hair);border-right:1px solid var(--hair);height:30px;line-height:30px}
   .line .unit{font-size:var(--fs-meta);color:var(--muted);font-variant-numeric:tabular-nums}
-  .line .amt{margin-left:auto;font-family:Georgia,"Songti SC",serif;font-size:var(--fs-sub);
+  .line .amt{margin-left:auto;font-family:var(--font-sans);font-size:var(--fs-sub);
     font-variant-numeric:tabular-nums}
 
   .cart-foot{border-top:1px solid var(--ink);padding:16px 22px 20px;background:var(--surface)}
@@ -146,10 +149,10 @@
     font-variant-numeric:tabular-nums;transition:border-color var(--dur) var(--ease)}
   .srow.disc input:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px rgba(180,85,47,.1)}
   .total{display:flex;align-items:flex-end;gap:10px;padding:12px 0 16px;border-top:1px solid var(--hair);margin-top:12px}
-  .total .lbl{font-size:var(--fs-meta);color:var(--muted);letter-spacing:.1em;padding-bottom:4px}
-  .total .amt{margin-left:auto;font-family:Georgia,"Songti SC",serif;font-size:var(--fs-metric);
+  .total .lbl{font-size:var(--fs-meta);color:var(--muted);letter-spacing:.04em;padding-bottom:4px}
+  .total .amt{margin-left:auto;font-family:var(--font-sans);font-size:var(--fs-metric);
     font-variant-numeric:tabular-nums;line-height:1;letter-spacing:-.01em}
-  .total .amt small{font-size:14px;color:var(--muted);margin-right:2px}
+  .total .amt small{font-size:var(--fs-body);color:var(--muted);margin-right:2px}
 
   .pays{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:12px}
   .pay{height:44px;border:1px solid var(--hair-2);border-radius:9px;background:var(--surface);
@@ -158,14 +161,14 @@
   .pay:hover{border-color:var(--gold)}
   .pay[aria-pressed="true"]{border-color:var(--accent);background:var(--gold-soft);color:var(--accent-deep);font-weight:600}
   .btn{width:100%;height:50px;border-radius:var(--r);background:var(--accent);color:#fff;border:1px solid var(--accent-deep);
-    font-size:var(--fs-sub);letter-spacing:.08em;box-shadow:0 1px 2px oklch(35% 0.08 45 / .2);
+    font-size:var(--fs-sub);letter-spacing:.04em;box-shadow:0 1px 2px oklch(35% 0.08 45 / .2);
     transition:background var(--dur) var(--ease),transform 120ms var(--ease)}
   .btn:hover{background:var(--accent-deep)}
   .btn:active{transform:scale(.99)}
   .btn[disabled]{background:var(--hair-2);border-color:var(--hair-2);color:var(--muted);box-shadow:none;cursor:not-allowed}
   .btn.quiet{background:transparent;color:var(--ink-2);border-color:var(--hair-2);box-shadow:none;height:40px;font-size:var(--fs-meta)}
   .btn.quiet:hover{color:var(--accent-deep);border-color:var(--gold);background:var(--gold-soft)}
-  .foot-note{font-size:11px;color:var(--muted);margin-top:9px;line-height:1.6;text-align:center}
+  .foot-note{font-size:var(--fs-meta);color:var(--muted);margin-top:9px;line-height:1.6;text-align:center}
   /* 门店静态收款码按钮：只在门店配了图时出现，紧跟收款按钮下 */
   #storeQrBtn{margin-top:8px}
   .qr-static{width:240px;height:240px;margin:8px auto 4px;border:1px solid var(--hair-2);
@@ -185,15 +188,15 @@
   @keyframes pop{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
   .modal-head{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;
     border-bottom:1px solid var(--hair);flex:0 0 auto}
-  .modal-head h3{font-family:"Songti SC",Georgia,serif;font-size:var(--fs-head);font-weight:600;letter-spacing:.05em}
-  .mclose{font-size:20px;color:var(--muted);padding:4px 8px;line-height:1;border-radius:6px;
+  .modal-head h3{font-family:var(--font-sans);font-size:var(--fs-head);font-weight:600;letter-spacing:-.01em}
+  .mclose{font-size:var(--fs-title);color:var(--muted);padding:4px 8px;line-height:1;border-radius:6px;
     transition:color var(--dur) var(--ease)}
   .mclose:hover{color:var(--accent)}
   /* 内容可滚、按钮常驻底部：矮屏上「我查一下」不会被挤出可视区 */
   .modal-body{padding:18px 20px 4px;text-align:center;overflow-y:auto;flex:1 1 auto;min-height:0}
-  .qr-amount{font-family:Georgia,"Songti SC",serif;font-size:26px;font-variant-numeric:tabular-nums;
+  .qr-amount{font-family:var(--font-sans);font-size:var(--fs-display);font-variant-numeric:tabular-nums;
     letter-spacing:-.01em;line-height:1.2}
-  .qr-amount small{font-size:13px;color:var(--muted);margin-right:2px}
+  .qr-amount small{font-size:var(--fs-body);color:var(--muted);margin-right:2px}
   .qr-frame{margin:14px auto 12px;width:200px;height:200px;border:1px solid var(--hair-2);border-radius:var(--r-md);
     background:#fff;display:grid;place-items:center;overflow:hidden;flex:0 0 auto}
   .qr-frame img{width:100%;height:100%;display:block;object-fit:contain}
@@ -214,8 +217,8 @@
   .modal-foot .btn{height:44px;font-size:var(--fs-body)}
   .receipt{text-align:center;padding:8px 0 4px}
   .receipt .tick{width:52px;height:52px;margin:0 auto 14px;border-radius:50%;background:#f1f8f2;
-    border:1px solid #cde6d3;display:grid;place-items:center;color:var(--ok);font-size:24px}
-  .receipt h4{font-family:"Songti SC",Georgia,serif;font-size:var(--fs-head);font-weight:600;margin-bottom:6px}
+    border:1px solid #cde6d3;display:grid;place-items:center;color:var(--ok);font-size:var(--fs-display)}
+  .receipt h4{font-family:var(--font-sans);font-size:var(--fs-head);font-weight:600;margin-bottom:6px}
   .receipt .meta{font-size:var(--fs-meta);color:var(--muted);line-height:2;font-variant-numeric:tabular-nums}
   .receipt .meta b{color:var(--ink-2);font-weight:600}
 
@@ -252,7 +255,7 @@
   <form class="gate-card" id="loginForm" autocomplete="on">
     <div class="gate-brand">
       <span class="seal" aria-hidden="true">艾</span>
-      <div><b>艾灸养生</b><span class="sub">收 银 台</span></div>
+      <div><b>艾灸养生</b><span class="sub">收银台</span></div>
     </div>
     <div class="gate-field">
       <label for="username">账号</label>
@@ -272,7 +275,7 @@
   <aside class="sidebar" id="sidebar">
     <div class="brand">
       <span class="seal" aria-hidden="true">艾</span>
-      <div><b>艾灸养生店</b><span class="sub">门 店 管 理</span></div>
+      <div><b>艾灸养生店</b><span class="sub">门店管理</span></div>
     </div>
     <nav class="sidenav" aria-label="主导航">
       <p class="nav-group">门店</p>

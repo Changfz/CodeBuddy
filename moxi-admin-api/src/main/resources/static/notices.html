@@ -15,7 +15,7 @@
   <form class="gate-card" id="loginForm">
     <div class="gate-brand">
       <span class="seal" aria-hidden="true">艾</span>
-      <div><b>艾灸养生</b><span class="sub">消 息 中 心</span></div>
+      <div><b>艾灸养生</b><span class="sub">消息中心</span></div>
     </div>
     <div class="gate-field">
       <label for="username">账号</label>
@@ -34,7 +34,7 @@
   <aside class="sidebar" id="sidebar">
     <div class="brand">
       <span class="seal" aria-hidden="true">艾</span>
-      <div><b>艾灸养生店</b><span class="sub">门 店 管 理</span></div>
+      <div><b>艾灸养生店</b><span class="sub">门店管理</span></div>
     </div>
     <nav class="sidenav" aria-label="主导航">
       <p class="nav-group">门店</p>
@@ -269,9 +269,9 @@ function renderList() {
           <span class="time">${esc(plan)}</span>
         </div>
         <div class="card-body">
-          <div class="metric"><small>类型</small><strong style="font-size:13px">${esc(typeLabel(n.noticeType))}</strong></div>
-          <div class="metric"><small>通道</small><strong style="font-size:13px">${esc(channelLabel(n.channel))}</strong></div>
-          <div class="metric"><small>关联单号</small><strong style="font-size:13px">${esc(n.bizNo || '—')}</strong></div>
+          <div class="metric"><small>类型</small><strong style="font-size:var(--fs-body)">${esc(typeLabel(n.noticeType))}</strong></div>
+          <div class="metric"><small>通道</small><strong style="font-size:var(--fs-body)">${esc(channelLabel(n.channel))}</strong></div>
+          <div class="metric"><small>关联单号</small><strong style="font-size:var(--fs-body)">${esc(n.bizNo || '—')}</strong></div>
         </div>
         <div class="card-foot">
           ${statusTag(status)}

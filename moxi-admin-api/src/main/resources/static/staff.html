@@ -15,7 +15,7 @@
   <form class="gate-card" id="loginForm">
     <div class="gate-brand">
       <span class="seal" aria-hidden="true">艾</span>
-      <div><b>艾灸养生</b><span class="sub">员 工 账 号</span></div>
+      <div><b>艾灸养生</b><span class="sub">员工账号</span></div>
     </div>
     <div class="gate-field">
       <label for="username">账号</label>
@@ -34,7 +34,7 @@
   <aside class="sidebar" id="sidebar">
     <div class="brand">
       <span class="seal" aria-hidden="true">艾</span>
-      <div><b>艾灸养生店</b><span class="sub">门 店 管 理</span></div>
+      <div><b>艾灸养生店</b><span class="sub">门店管理</span></div>
     </div>
     <nav class="sidenav" aria-label="主导航">
       <p class="nav-group">门店</p>
@@ -404,7 +404,7 @@ function openPassword(id) {
   const label = u ? (u.realName || u.username) : '该员工';
 
   openDrawer('重置密码', `
-    <p class="muted-text" style="font-size:13px;line-height:1.7;margin:0">
+    <p class="muted-text" style="font-size:var(--fs-body);line-height:1.7;margin:0">
       为「${esc(label)}」设置新密码。设好后请当面告知，页面不会再次显示这个密码。
     </p>
     <div class="field">
