@@ -72,7 +72,7 @@ public class SecurityConfig {
                         // 漏放行的话页面会整片裸奔而不是报错
                         .requestMatchers(HttpMethod.GET, "/app.css", "/app.js", "/role-guard.js",
                                 "/shell.css", "/shell.js", "/icons.svg",
-                                "/daterange.css", "/daterange.js").permitAll()
+                                "/daterange.css", "/daterange.js", "/select.js").permitAll()
                         // 图标、清单这类静态小文件同样不含数据；放行免得每个页面
                         // 都往日志里刷一条 403
                         .requestMatchers(HttpMethod.GET,
