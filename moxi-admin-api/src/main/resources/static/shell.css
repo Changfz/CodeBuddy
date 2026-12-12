@@ -66,7 +66,7 @@
   display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;
   /* 高度写死两排：标签条是 shell.js 跑起来才插进来的，
      不预留这一行的话，页头会从 42px 突然长到 69px，内容跟着往下跳一次。 */
-  flex:0 0 auto;min-height:69px;padding:4px 26px 3px;
+  flex:0 0 auto;min-height:69px;padding:3px 26px 2px;
   background:oklch(99% 0.008 75 / .9);
   border-bottom:1px solid var(--hair);position:relative;z-index:5;
 }
@@ -84,37 +84,68 @@
 /* 左侧导航一点就整页重载，来回看两页只能靠浏览器后退。
    开过的页面在这里排成一排，点着换、关掉。 */
 .tabstrip{
-  display:flex;align-items:center;gap:2px;
-  /* 独占第二排：order 让它永远排在标题行之后，flex-basis:100% 逼它换行。
-     左边缘和标题对齐，第一个标签的底框正好压在「排班」下面，两排左起一条线。 */
-  order:10;flex:1 0 100%;min-width:0;height:26px;margin:0 0 1px;
+  display:flex;align-items:center;gap:4px;
+  /* 独占第二排：order 让它永远排在标题行之后，flex-basis:100% 逼它换行。 */
+  order:10;flex:1 0 100%;min-width:0;height:28px;
+  /* 标签自身有 10px 左内边距，整条往左拉同样距离，
+     第一个标签的文字就落在标题那条竖线上，两排左起一条线。 */
+  margin:0 0 1px -11px;
   overflow-x:auto;overflow-y:hidden;
   /* 横向滚动条在页头里会把文字挤歪，藏掉靠滚轮/拖拽 */
   scrollbar-width:none;
+  scroll-behavior:smooth;
 }
 .tabstrip::-webkit-scrollbar{display:none}
 .tabstrip:empty{display:none}
 
+/* 标签一多就超出屏幕，右边被硬切一半，看着像排不下。
+   溢出时把切口做成渐隐，明摆着告诉人「后面还有」。
+   遮罩挂在滚动容器自己的盒子上，不跟着内容走，所以两端始终是软边。
+   can-l / can-r 由 shell.js 按滚动位置打。 */
+.tabstrip.can-r{
+  -webkit-mask-image:linear-gradient(to right,#000 0,#000 calc(100% - 36px),transparent 100%);
+  mask-image:linear-gradient(to right,#000 0,#000 calc(100% - 36px),transparent 100%);
+}
+.tabstrip.can-l{
+  -webkit-mask-image:linear-gradient(to right,transparent 0,#000 36px);
+  mask-image:linear-gradient(to right,transparent 0,#000 36px);
+}
+.tabstrip.can-l.can-r{
+  -webkit-mask-image:linear-gradient(to right,transparent 0,#000 36px,#000 calc(100% - 36px),transparent 100%);
+  mask-image:linear-gradient(to right,transparent 0,#000 36px,#000 calc(100% - 36px),transparent 100%);
+}
+
 .tab{
   display:flex;align-items:center;gap:2px;flex:0 0 auto;
-  height:24px;padding:0 4px 0 10px;border-radius:7px;
-  color:var(--muted);font-size:var(--fs-meta);
-  border:1px solid transparent;
+  height:26px;padding:0 4px 0 10px;border-radius:7px;
+  color:var(--ink-2);font-size:var(--fs-meta);
+  border:1px solid transparent;background:transparent;
   transition:background var(--dur) var(--ease),color var(--dur) var(--ease),
-             border-color var(--dur) var(--ease);
+             border-color var(--dur) var(--ease),box-shadow var(--dur) var(--ease);
 }
 .tab:hover{background:var(--gold-soft);color:var(--accent-deep)}
-.tab.on{background:var(--surface);border-color:var(--hair-2);color:var(--ink);font-weight:600}
+/* 当前页：白底 + 一圈深一点的描边 + 一丝投影，从米色页头里抬起来，
+   和左侧导航「选中」用同一个金调，扫一眼就知道停在哪一页。 */
+.tab.on{
+  background:var(--surface);border-color:var(--hair-3);color:var(--ink);
+  font-weight:600;box-shadow:var(--shadow-1);
+}
 .tab-label{
-  color:inherit;text-decoration:none;max-width:150px;
+  color:inherit;text-decoration:none;max-width:160px;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
 }
+/* 关闭键常驻（触屏没有 hover），但压暗到半透明，
+   一排看过去是标签而不是一串「×」；指到哪条哪条才亮起来。 */
 .tab-close{
-  display:grid;place-items:center;width:17px;height:17px;flex:0 0 17px;
-  border:0;border-radius:5px;background:transparent;color:var(--muted);
-  font-size:var(--fs-sub);line-height:1;cursor:pointer;
+  display:grid;place-items:center;width:18px;height:18px;flex:0 0 18px;
+  border:0;border-radius:6px;background:transparent;color:var(--muted);
+  font-size:var(--fs-sub);line-height:1;cursor:pointer;padding:0;
+  opacity:.5;
+  transition:opacity var(--dur) var(--ease),background var(--dur) var(--ease),
+             color var(--dur) var(--ease);
 }
-.tab-close:hover{background:var(--hair-2);color:var(--ink)}
+.tab:hover .tab-close,.tab.on .tab-close,.tab:focus-within .tab-close{opacity:1}
+.tab-close:hover{background:var(--hair-2);color:var(--accent-deep)}
 .tab.on .tab-close{color:var(--muted)}
 
 /* ---------- 右上角账号 ---------- */
@@ -221,7 +252,7 @@
   .pagebar .sep{display:none}
   .main>.board{padding:14px 16px 36px}
   .main>.toolbar{padding-left:16px;padding-right:16px}
-  .tabstrip{margin:0 0 1px}
+  .tabstrip{margin:0 0 1px -11px}
 }
 
 /* 手机宽度：账号只留头像，姓名让给页面标题 */

@@ -369,6 +369,7 @@
     /* 标签开多了会横向溢出，当前那个得自己滚进来，否则点开看不见 */
     var on = strip.querySelector('.tab.on');
     if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    syncTabEdges();
   }
 
   function initTabs() {
@@ -381,6 +382,33 @@
     var right = document.getElementById('pagebarRight');
     if (right) bar.insertBefore(strip, right); else bar.appendChild(strip);
     renderTabs();
+  }
+
+  /* 标签超出宽度时，把被切的那一侧做成渐隐边，明摆着告诉人后面还有。
+     滚动条是藏掉的（页头里放一条横条会把文字挤歪），没有这个提示，
+     右边的标签就是硬切一刀，看着像排版坏了。 */
+  function syncTabEdges() {
+    var strip = document.getElementById('tabStrip');
+    if (!strip) return;
+    var max = strip.scrollWidth - strip.clientWidth;
+    strip.classList.toggle('can-l', strip.scrollLeft > 1);
+    strip.classList.toggle('can-r', max > 1 && strip.scrollLeft < max - 1);
+  }
+
+  function initTabEdges() {
+    var strip = document.getElementById('tabStrip');
+    if (!strip) return;
+    strip.addEventListener('scroll', syncTabEdges, { passive: true });
+    window.addEventListener('resize', syncTabEdges);
+    /* 竖滚轮在标签条上改成横滚：一排标签配一条横滚动条太占地方，
+       但鼠标只有竖轮，不给这个映射就只能靠拖。 */
+    strip.addEventListener('wheel', function (e) {
+      if (e.deltaY === 0 || strip.scrollWidth <= strip.clientWidth) return;
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      strip.scrollLeft += e.deltaY;
+      e.preventDefault();
+    }, { passive: false });
+    syncTabEdges();
   }
 
   /* ===================== 窄屏抽屉 ===================== */
@@ -417,6 +445,7 @@
     syncFoot();
     initAccount();
     initTabs();
+    initTabEdges();
     flushFlash();
   }
 
