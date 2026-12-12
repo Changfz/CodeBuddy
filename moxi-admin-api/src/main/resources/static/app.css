@@ -248,12 +248,25 @@ form.filters .field>input[type="text"],form.filters .field>input[type="tel"]{fle
 /* ---------- 表单 ---------- */
 .field{display:grid;gap:6px}
 .field label{font-size:var(--fs-meta);color:var(--muted)}
-.field input,.field select,.field textarea{height:36px;border:1px solid var(--hair-2);background:var(--surface);
+.field input,.field select,.field textarea{height:36px;border:1px solid var(--hair-2);background-color:var(--surface);
   border-radius:var(--r);padding:0 10px;font-size:var(--fs-body);width:100%;
   transition:border-color var(--dur) var(--ease),box-shadow var(--dur) var(--ease)}
+.field select{padding-right:30px}
 .field textarea{height:auto;padding:8px 10px;resize:vertical;min-height:64px;line-height:1.6}
 .field input:focus,.field select:focus,.field textarea:focus{
   border-color:var(--accent);box-shadow:0 0 0 3px rgba(180,85,47,.1);outline:none}
+/* 下拉框统一外观：去掉各浏览器自带的箭头和立体感，换成和日期区间控件同一枚
+   细线箭头（1.7px 描边、--muted 颜色），这样筛选行里 select 和 .daterange
+   挨着放时两个箭头粗细、位置、间距一致；高度和内边距仍由各页的 .field 规则决定。 */
+select{appearance:none;-webkit-appearance:none;-moz-appearance:none;
+  padding-right:30px;cursor:pointer;line-height:1.4;
+  background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236f6459' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 10px center;background-size:12px 12px;
+  text-overflow:ellipsis;white-space:nowrap}
+select:hover{border-color:var(--gold)}
+select:disabled{color:var(--muted);background-color:var(--surface-2);cursor:not-allowed;
+  background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a9a096' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")}
+select option{color:var(--ink);background:var(--surface)}
 .form-row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
 
 /* ---------- toast ---------- */
