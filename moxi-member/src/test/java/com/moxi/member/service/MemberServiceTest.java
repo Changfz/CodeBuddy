@@ -4,6 +4,7 @@ import com.moxi.common.BusinessException;
 import com.moxi.member.entity.Member;
 import com.moxi.member.mapper.MemberMapper;
 import com.moxi.member.mapper.MemberMergeMapper;
+import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.moxi.member.service.impl.MemberServiceImpl;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -196,5 +197,118 @@ class MemberServiceTest {
         MemberServiceImpl spy = spy(service);
         doReturn(null).when(spy).getById(9L);
         assertThrows(BusinessException.class, () -> spy.bindPhoneOrMerge(9L, "13800000001"));
+    }
+
+    /** LambdaUpdateWrapper 的 set 值都收在参数表里，取出来看设了哪些字段。 */
+    private static java.util.Collection<Object> setValues(Object wrapper) {
+        return ((com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<Member>) wrapper)
+                .getParamNameValuePairs().values();
+    }
+
+    /* ---------- 改档案 ---------- */
+
+    @Test
+    void updateProfileChangesPhone() {
+        Member self = member(1L, "openid-real", "13800000001");
+        MemberServiceImpl spy = spy(service);
+        doReturn(self).when(spy).getById(1L);
+        doReturn(null).when(spy).getOne(any());
+        doReturn(true).when(spy).update(any());
+
+        spy.updateProfile(1L, "13900000002", null);
+
+        verify(spy).update(argThat((Wrapper<Member> w) ->
+                setValues(w).contains("13900000002")));
+    }
+
+    @Test
+    void updateProfileRotatesPlaceholderOpenid() {
+        // 占位档案的 openid 是按旧号造的，改号必须一起换，否则旧号分给新人建档会撞唯一键
+        Member self = member(1L, "staff:13800000001", "13800000001");
+        MemberServiceImpl spy = spy(service);
+        doReturn(self).when(spy).getById(1L);
+        doReturn(null).when(spy).getOne(any());
+        doReturn(true).when(spy).update(any());
+
+        spy.updateProfile(1L, "13900000002", null);
+
+        verify(spy).update(argThat((Wrapper<Member> w) ->
+                setValues(w).contains("staff:13900000002")));
+    }
+
+    @Test
+    void updateProfileKeepsRealOpenid() {
+        // 真 openid 是微信给的，跟手机号无关，不能动
+        Member self = member(1L, "openid-real", "13800000001");
+        MemberServiceImpl spy = spy(service);
+        doReturn(self).when(spy).getById(1L);
+        doReturn(null).when(spy).getOne(any());
+        doReturn(true).when(spy).update(any());
+
+        spy.updateProfile(1L, "13900000002", null);
+
+        verify(spy).update(argThat((Wrapper<Member> w) ->
+                setValues(w).stream().noneMatch(v -> String.valueOf(v).startsWith("staff:"))));
+    }
+
+    @Test
+    void updateProfileRejectsTakenPhone() {
+        Member self = member(1L, "openid-real", "13800000001");
+        Member other = member(2L, "openid-other", "13900000002");
+        MemberServiceImpl spy = spy(service);
+        doReturn(self).when(spy).getById(1L);
+        doReturn(other).when(spy).getOne(any());
+
+        assertThrows(BusinessException.class, () -> spy.updateProfile(1L, "13900000002", null));
+        verify(spy, never()).update(any());
+    }
+
+    @Test
+    void updateProfileRejectsBadPhone() {
+        Member self = member(1L, "openid-real", "13800000001");
+        MemberServiceImpl spy = spy(service);
+        doReturn(self).when(spy).getById(1L);
+
+        assertThrows(BusinessException.class, () -> spy.updateProfile(1L, "12345", null));
+        verify(spy, never()).update(any());
+    }
+
+    @Test
+    void updateProfileChangesLevelOnly() {
+        Member self = member(1L, "openid-real", "13800000001");
+        MemberServiceImpl spy = spy(service);
+        doReturn(self).when(spy).getById(1L);
+        doReturn(true).when(spy).update(any());
+
+        spy.updateProfile(1L, null, 3L);
+
+        verify(spy).update(argThat((Wrapper<Member> w) ->
+                setValues(w).contains(3L)
+                        // 没传手机号，就不该有字符串值混进 set
+                        && setValues(w).stream().noneMatch(v -> v instanceof String)));
+        // 没传手机号就不该去查号有没有被占
+        verify(spy, never()).getOne(any());
+    }
+
+    @Test
+    void updateProfileKeepsPhoneWhenSameValue() {
+        // 传了但没变，不该重复写也不该查重
+        Member self = member(1L, "openid-real", "13800000001");
+        MemberServiceImpl spy = spy(service);
+        doReturn(self).when(spy).getById(1L);
+        doReturn(true).when(spy).update(any());
+
+        spy.updateProfile(1L, "13800000001", null);
+
+        verify(spy, never()).getOne(any());
+    }
+
+    @Test
+    void updateProfileRejectsMissingMember() {
+        MemberServiceImpl spy = spy(service);
+        doReturn(null).when(spy).getById(9L);
+
+        assertThrows(BusinessException.class, () -> spy.updateProfile(9L, "13800000001", null));
+        verify(spy, never()).update(any());
     }
 }

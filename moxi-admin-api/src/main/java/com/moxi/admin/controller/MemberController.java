@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.moxi.account.entity.MemberCard;
 import com.moxi.account.mapper.MemberCardMapper;
 import com.moxi.admin.dto.MemberCreateRequest;
+import com.moxi.admin.dto.MemberUpdateRequest;
 import com.moxi.common.Result;
 import com.moxi.member.entity.Member;
 import com.moxi.member.mapper.MemberMapper;
@@ -11,10 +12,12 @@ import com.moxi.member.service.MemberService;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.PathVariable;
 
 import java.math.BigDecimal;
 import java.util.HashMap;
@@ -57,6 +60,26 @@ public class MemberController {
         row.put("id", created.getId());
         row.put("phone", created.getPhone());
         row.put("levelId", created.getLevelId());
+        return Result.ok(row);
+    }
+
+    /**
+     * 修改会员档案。
+     *
+     * <p>手机号能改是必须的：顾客换号、或者前台建档时录错一位，不改这份档案就
+     * 永远挂着一个打不通的号，下次按手机号找人还找不着。
+     *
+     * <p>等级能手动改：自动升级只看消费累计，门店给老顾客送个等级、
+     * 或者顾客要求降档时得有人工入口。
+     */
+    @PutMapping("/{id}")
+    public Result<Map<String, Object>> update(@PathVariable Long id,
+                                              @RequestBody MemberUpdateRequest body) {
+        Member updated = memberService.updateProfile(id, body.getPhone(), body.getLevelId());
+        Map<String, Object> row = new HashMap<>();
+        row.put("id", updated.getId());
+        row.put("phone", updated.getPhone());
+        row.put("levelId", updated.getLevelId());
         return Result.ok(row);
     }
 

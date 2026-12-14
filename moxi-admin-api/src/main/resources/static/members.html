@@ -325,6 +325,9 @@ function renderDetail(a, cards, txs, pts) {
       <dt>剩余次数</dt><dd>${esc(num(a.remainTimes))} 次</dd>
       <dt>卡内余额</dt><dd>${esc(money(a.cardBalance))}</dd>
     </dl>
+    ${canManageMember() ? '<div class="form-row" style="margin-top:-4px">'
+      + '<button class="btn quiet sm" id="editMemberBtn" data-id="' + esc(a.id) + '">改档案</button>'
+      + '</div>' : ''}
 
     <div>
       <div class="panel-head" style="padding:0 0 8px;align-items:center">
@@ -378,6 +381,11 @@ function renderDetail(a, cards, txs, pts) {
   const adj = $('adjustPointsBtn');
   if (adj) {
     adj.addEventListener('click', () => openPointsAdjust(adj.dataset.id, a.points));
+  }
+
+  const edit = $('editMemberBtn');
+  if (edit) {
+    edit.addEventListener('click', () => openMemberEdit(a));
   }
 
   const openBtn = $('openCardBtn');
@@ -521,6 +529,65 @@ async function openCard(memberId) {
 }
 
 /* 人工调整积分。加减都走同一个入口，正负由输入框的符号决定。 */
+/* 改档案：手机号和等级都能动。手机号改错一次顾客就失联，所以原值先填进去，
+   提交前再校验一遍格式，不靠后端兜。 */
+function openMemberEdit(a) {
+  const options = state.levels.map(l =>
+    '<option value="' + esc(l.id) + '"' + (String(l.id) === String(a.levelId) ? ' selected' : '') + '>'
+    + esc(l.name) + '</option>').join('');
+  openDrawer('改档案', `
+    <div class="field">
+      <label for="ePhone">手机号</label>
+      <input id="ePhone" type="tel" inputmode="numeric" maxlength="11"
+             value="${esc(a.phone || '')}" placeholder="11 位手机号">
+      <small class="hint">顾客换号、或当初录错一位，都在这里改；改成别人在用的号会被拒绝</small>
+    </div>
+    <div class="field">
+      <label for="eLevel">等级</label>
+      <select id="eLevel">
+        <option value="0"${!a.levelId || String(a.levelId) === '0' ? ' selected' : ''}>普通会员</option>
+        ${options}
+      </select>
+      <small class="hint">自动升级只看累计消费；这里是人工改档，改完立刻按新折扣结算</small>
+    </div>
+    <div class="form-row">
+      <button class="btn" id="eOk">保存</button>
+      <button class="btn quiet" id="eCancel">取消</button>
+    </div>`);
+
+  $('eCancel').addEventListener('click', closeDrawer);
+  $('eOk').addEventListener('click', async () => {
+    const phone = $('ePhone').value.trim();
+    const levelId = Number($('eLevel').value) || 0;
+    if (phone && !/^1[3-9]\d{9}$/.test(phone)) {
+      toast('手机号格式不正确', true);
+      return;
+    }
+    if (!phone && !a.phone) {
+      toast('手机号不能为空', true);
+      return;
+    }
+    const body = { levelId };
+    // 只传真正改了的字段：手机号没变就不传，省得后端白查一次重号
+    if (phone && phone !== a.phone) body.phone = phone;
+
+    $('eOk').disabled = true;
+    try {
+      await api('/admin/members/' + a.id, {
+        method: 'PUT',
+        body: JSON.stringify(body)
+      });
+      closeDrawer();
+      toast('档案已更新');
+      loadMembers();
+      loadDetail(a.id);
+    } catch (e) {
+      $('eOk').disabled = false;
+      toast(e.message, true);
+    }
+  });
+}
+
 function openPointsAdjust(memberId, currentPoints) {
   openDrawer('调整积分', `
     <div class="field">

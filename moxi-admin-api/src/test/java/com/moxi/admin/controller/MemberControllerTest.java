@@ -1,6 +1,7 @@
 package com.moxi.admin.controller;
 
 import com.moxi.admin.dto.MemberCreateRequest;
+import com.moxi.admin.dto.MemberUpdateRequest;
 import com.moxi.account.entity.MemberCard;
 import com.moxi.account.mapper.MemberCardMapper;
 import com.moxi.member.entity.Member;
@@ -136,6 +137,43 @@ class MemberControllerTest {
         // 占位 openid 属于内部实现，不能露给页面
         assertEquals(3, row.size());
         assertFalse(row.containsKey("openid"));
+    }
+
+    /* ---------- 改档案 ---------- */
+
+    @Test
+    void updateChangesPhone() {
+        Member updated = new Member();
+        updated.setId(9L);
+        updated.setPhone("13900000009");
+        updated.setLevelId(2L);
+        when(memberService.updateProfile(9L, "13900000009", null)).thenReturn(updated);
+
+        MemberUpdateRequest body = new MemberUpdateRequest();
+        body.setPhone("13900000009");
+
+        var row = controller.update(9L, body).getData();
+
+        assertEquals("13900000009", row.get("phone"));
+        assertEquals(9L, row.get("id"));
+    }
+
+    @Test
+    void updateChangesLevelOnly() {
+        Member updated = new Member();
+        updated.setId(9L);
+        updated.setPhone("13800000009");
+        updated.setLevelId(3L);
+        when(memberService.updateProfile(9L, null, 3L)).thenReturn(updated);
+
+        MemberUpdateRequest body = new MemberUpdateRequest();
+        body.setLevelId(3L);
+
+        var row = controller.update(9L, body).getData();
+
+        assertEquals(3L, row.get("levelId"));
+        // 没传手机号就不该动它
+        verify(memberService).updateProfile(9L, null, 3L);
     }
 
     /** 手机号重复时业务层抛的异常要原样冒到全局处理器，不能被控制器吞成 500。 */

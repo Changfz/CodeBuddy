@@ -169,4 +169,38 @@ public class MemberServiceImpl extends ServiceImpl<MemberMapper, Member> impleme
                 .setSql("version = version + 1");
         return this.update(wrapper);
     }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Member updateProfile(Long memberId, String phone, Long levelId) {
+        Member self = this.getById(memberId);
+        if (self == null) {
+            throw new BusinessException(ErrorCode.NOT_FOUND, "会员不存在");
+        }
+        if (phone != null && !phone.matches("1[3-9]\\d{9}")) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR, "手机号格式不正确");
+        }
+
+        LambdaUpdateWrapper<Member> wrapper = new LambdaUpdateWrapper<>();
+        wrapper.eq(Member::getId, memberId);
+
+        if (phone != null && !phone.equals(self.getPhone())) {
+            Member holder = this.getOne(new LambdaQueryWrapper<Member>().eq(Member::getPhone, phone));
+            if (holder != null && !holder.getId().equals(memberId)) {
+                throw new BusinessException(ErrorCode.PHONE_EXISTS);
+            }
+            wrapper.set(Member::getPhone, phone);
+            // 占位档案的 openid 是按旧手机号造的，改号要一起换：
+            // 不换的话旧号将来分给新顾客建档时会撞 openid 唯一键
+            if (self.getOpenid() != null && self.getOpenid().startsWith(STAFF_OPENID_PREFIX)) {
+                wrapper.set(Member::getOpenid, STAFF_OPENID_PREFIX + phone);
+            }
+        }
+        if (levelId != null) {
+            wrapper.set(Member::getLevelId, levelId);
+        }
+        wrapper.setSql("version = version + 1");
+        this.update(wrapper);
+        return this.getById(memberId);
+    }
 }

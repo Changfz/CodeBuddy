@@ -26,6 +26,17 @@ public interface MemberService {
      */
     BindResult bindPhoneOrMerge(Long memberId, String phone);
 
+    /**
+     * 修改会员档案（手机号、等级）。
+     *
+     * <p>两个字段都可空，只改传了的那个。手机号换成别人已经占用的号会抛
+     * {@code PHONE_EXISTS}——两个活人不能共用一个号。
+     *
+     * <p>占位档案（{@code openid} 是 {@code staff:旧手机号}）改号时会把占位值一起换掉：
+     * 不换的话，这个旧号将来分给新顾客建档时会撞 {@code openid} 唯一键。
+     */
+    Member updateProfile(Long memberId, String phone, Long levelId);
+
     boolean deductBalance(Long memberId, BigDecimal amount);
 
     /**
