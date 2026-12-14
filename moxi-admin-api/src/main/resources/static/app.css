@@ -350,6 +350,19 @@ select option{color:var(--ink);background:var(--surface)}
 .mini-sub{font-size:var(--fs-meta);color:var(--muted);flex:0 0 auto;font-variant-numeric:tabular-nums}
 .mini-empty{padding:18px 0;font-size:var(--fs-meta);color:var(--muted);text-align:center}
 
+/* ---------- 退款 ---------- */
+.refund-box{border:1px solid var(--hair-2);border-radius:var(--r);padding:12px 14px;
+  display:grid;gap:9px;background:var(--surface-2)}
+.refund-head{display:flex;align-items:baseline;gap:8px}
+.refund-head b{font-size:var(--fs-body);font-weight:600}
+.refund-head .note{margin-left:auto;font-size:var(--fs-meta);color:var(--muted);
+  font-variant-numeric:tabular-nums}
+.refund-hint{margin:0;font-size:var(--fs-meta);color:var(--muted);line-height:1.6}
+/* 抽屉里的不可逆提示：金底红字太吵，只用左侧一道竖线压住 */
+.refund-warn{border-left:2px solid var(--warn);padding:2px 0 2px 10px;display:grid;gap:5px}
+.refund-warn p{margin:0;font-size:var(--fs-meta);color:var(--ink-2);line-height:1.6}
+.refund-warn b{color:var(--bad)}
+
 @media(max-width:900px){.dash-grid{grid-template-columns:1fr}}
 
 /* 正文里的行内链接：默认蓝色太跳，统一成墨色下划线 */

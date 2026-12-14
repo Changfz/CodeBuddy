@@ -222,6 +222,54 @@ public class MemberCardServiceImpl extends ServiceImpl<MemberCardMapper, MemberC
         return getBaseMapper().expireOverdue();
     }
 
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public MemberCard refundBalance(String bizNo, BigDecimal amount, String operator, String remark) {
+        if (bizNo == null || bizNo.isBlank()) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR, "退款单号不能为空");
+        }
+        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR, "退款金额必须大于 0");
+        }
+        Long cardId = accTransactionMapper.findCardIdByBizNo(bizNo);
+        if (cardId == null) {
+            // 这一单没用余额付过款，没有可退的卡内余额
+            return null;
+        }
+        // 只退这一单实际从卡里扣掉、且还没退过的部分，绝不凭空多出余额
+        // 消费流水记的是负数（-128），取绝对值才是「扣掉多少」
+        BigDecimal consumed = accTransactionMapper
+                .sumByBizNo(bizNo, AccBizType.CONSUME_BALANCE.name()).abs();
+        BigDecimal returned = accTransactionMapper
+                .sumByBizNo(bizNo, AccBizType.REFUND.name()).abs();
+        BigDecimal remain = consumed.subtract(returned);
+        if (remain.compareTo(BigDecimal.ZERO) <= 0) {
+            return null;
+        }
+        MemberCard card = this.findById(cardId);
+        if (card == null) {
+            throw new BusinessException(ErrorCode.NOT_FOUND, "扣款卡不存在，id=" + cardId);
+        }
+        BigDecimal actual = amount.min(remain);
+
+        BigDecimal before = card.getBalance() == null ? BigDecimal.ZERO : card.getBalance();
+        getBaseMapper().addBalance(cardId, actual);
+
+        writeTransaction(card, AccBizType.REFUND,
+                0, 0, 0,
+                actual, before, before.add(actual),
+                bizNo, remark == null ? "订单退款退回储值余额" : remark, operator);
+        return this.findById(cardId);
+    }
+
+    @Override
+    public int refundByOrder(Long orderId) {
+        if (orderId == null) {
+            return 0;
+        }
+        return getBaseMapper().refundByOrder(orderId);
+    }
+
     private void writeTransaction(MemberCard card, AccBizType bizType,
                                   int changeTimes, int beforeTimes, int afterTimes,
                                   BigDecimal changeAmount, BigDecimal beforeAmount, BigDecimal afterAmount,

@@ -267,4 +267,74 @@ class MemberCardServiceTest {
 
         assertEquals(0, service.expireOverdueCards());
     }
+
+    @Test
+    void refundBalanceReturnsToTheCardThatWasCharged() {
+        when(accTransactionMapper.findCardIdByBizNo("MO202612141200005678")).thenReturn(200L);
+        // 真实库里消费流水是负数，测试照抄这个符号，别 mock 成正数把 bug 藏起来
+        when(accTransactionMapper.sumByBizNo("MO202612141200005678", "CONSUME_BALANCE"))
+                .thenReturn(new BigDecimal("-300.00"));
+        when(accTransactionMapper.sumByBizNo("MO202612141200005678", "REFUND"))
+                .thenReturn(BigDecimal.ZERO);
+        // 扣完剩 200，退 100 之后是 300
+        MemberCard after = activeStoredCard("300.00");
+        doReturn(activeStoredCard("200.00")).doReturn(after).when(service).findById(200L);
+        when(memberCardMapper.addBalance(eq(200L), any())).thenReturn(1);
+
+        MemberCard mc = service.refundBalance("MO202612141200005678",
+                new BigDecimal("100.00"), "admin", "订单退款");
+
+        assertSame(after, mc);
+        ArgumentCaptor<AccTransaction> captor = ArgumentCaptor.forClass(AccTransaction.class);
+        verify(accTransactionMapper).insert(captor.capture());
+        AccTransaction tx = captor.getValue();
+        assertEquals("REFUND", tx.getBizType());
+        assertEquals(0, new BigDecimal("100.00").compareTo(tx.getChangeAmount()));
+        assertEquals(0, new BigDecimal("200.00").compareTo(tx.getBeforeAmount()));
+        assertEquals(0, new BigDecimal("300.00").compareTo(tx.getAfterAmount()));
+        assertEquals("MO202612141200005678", tx.getBizNo());
+    }
+
+    /** 已经退过的部分不能再退一遍，否则重复点退款就能白拿钱。 */
+    @Test
+    void refundBalanceCapsAtWhatWasActuallyConsumed() {
+        when(accTransactionMapper.findCardIdByBizNo("MO-1")).thenReturn(200L);
+        when(accTransactionMapper.sumByBizNo("MO-1", "CONSUME_BALANCE"))
+                .thenReturn(new BigDecimal("-300.00"));
+        when(accTransactionMapper.sumByBizNo("MO-1", "REFUND"))
+                .thenReturn(new BigDecimal("250.00"));
+        doReturn(activeStoredCard("100.00")).when(service).findById(200L);
+        when(memberCardMapper.addBalance(eq(200L), any())).thenReturn(1);
+
+        service.refundBalance("MO-1", new BigDecimal("200.00"), "admin", "退多了");
+
+        // 只剩 50 可退，哪怕传 200 也只退 50
+        verify(memberCardMapper).addBalance(200L, new BigDecimal("50.00"));
+    }
+
+    @Test
+    void refundBalanceSkipsWhenNothingConsumed() {
+        when(accTransactionMapper.findCardIdByBizNo("MO-2")).thenReturn(200L);
+        when(accTransactionMapper.sumByBizNo("MO-2", "CONSUME_BALANCE")).thenReturn(BigDecimal.ZERO);
+        when(accTransactionMapper.sumByBizNo("MO-2", "REFUND")).thenReturn(BigDecimal.ZERO);
+
+        assertNull(service.refundBalance("MO-2", new BigDecimal("10.00"), "admin", null));
+        verify(memberCardMapper, never()).addBalance(any(), any());
+    }
+
+    @Test
+    void refundBalanceSkipsWhenOrderWasNotPaidByBalance() {
+        when(accTransactionMapper.findCardIdByBizNo("MO-3")).thenReturn(null);
+
+        assertNull(service.refundBalance("MO-3", new BigDecimal("10.00"), "admin", null));
+        verify(memberCardMapper, never()).addBalance(any(), any());
+    }
+
+    @Test
+    void refundByOrderVoidsCardsOpenedByThatOrder() {
+        when(memberCardMapper.refundByOrder(500L)).thenReturn(2);
+
+        assertEquals(2, service.refundByOrder(500L));
+        verify(memberCardMapper).refundByOrder(500L);
+    }
 }

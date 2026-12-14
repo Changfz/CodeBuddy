@@ -42,6 +42,24 @@ public interface MemberCardService {
     MemberCard restoreTimes(Long memberCardId, int times, String bizNo, String operator, String remark);
 
     /**
+     * 退款原路退回储值卡。
+     *
+     * <p>余额支付的订单退钱时，钱必须回到扣款的那张卡里——退到别处
+     * 等于凭空多出一笔余额。扣款卡按流水 bizNo 反查，不靠调用方猜。
+     *
+     * @param bizNo 原订单号，用于反查扣款卡与已退金额
+     * @return 退回后的卡实例；该单没有余额扣款记录时返回 null
+     */
+    MemberCard refundBalance(String bizNo, BigDecimal amount, String operator, String remark);
+
+    /**
+     * 订单退款后作废该单开出的卡，返回作废张数。
+     *
+     * <p>卡项订单退款，钱退了卡还生效就是白送；状态置 4「已退款」。
+     */
+    int refundByOrder(Long orderId);
+
+    /**
      * 把到期的卡置为「已过期」，返回处理张数。
      *
      * <p>状态 3 早就定义好了，但一直没人写——卡过期后仍停在「生效」，

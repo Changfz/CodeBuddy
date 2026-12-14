@@ -33,6 +33,7 @@ public interface MemberCardMapper extends BaseMapper<MemberCard> {
 
     /** 充值/退款：直接增减余额。 */
     @Update("UPDATE acc_member_card SET balance = balance + #{amount}, version = version + 1, "
+            + "status = CASE WHEN status = 2 THEN 1 ELSE status END, "
             + "update_time = CURRENT_TIMESTAMP WHERE id = #{id}")
     int addBalance(@Param("id") Long id, @Param("amount") BigDecimal amount);
 
@@ -64,4 +65,15 @@ public interface MemberCardMapper extends BaseMapper<MemberCard> {
             + "update_time = CURRENT_TIMESTAMP "
             + "WHERE status = 1 AND expire_time IS NOT NULL AND expire_time < NOW()")
     int expireOverdue();
+
+    /**
+     * 订单退款后作废该单开出的卡。
+     *
+     * <p>钱退给顾客了，卡还留着能核销就是白送。状态 4「已退款」早就定义好了，
+     * 但一直没有地方写——退款只动了订单表和提成，卡包里的卡照旧生效。
+     */
+    @Update("UPDATE acc_member_card SET status = 4, version = version + 1, "
+            + "update_time = CURRENT_TIMESTAMP "
+            + "WHERE order_id = #{orderId} AND status <> 4")
+    int refundByOrder(@Param("orderId") Long orderId);
 }

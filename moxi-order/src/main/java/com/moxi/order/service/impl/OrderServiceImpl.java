@@ -300,9 +300,21 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
             throw new BusinessException(ErrorCode.INTERNAL, "退款失败，订单状态已变更");
         }
         Order updated = findById(orderId);
+        // 余额支付的单，钱退回扣款的那张储值卡；部分退款也退，退多少由流水封顶。
+        // 这里不吞异常：钱没退回去就不该把订单标成已退款，整笔回滚重来。
+        if ("BALANCE".equals(updated.getPayType()) && updated.getMemberId() != null
+                && updated.getMemberId() > 0) {
+            memberCardService.refundBalance(updated.getOrderNo(), amount,
+                    updated.getCashier(), "订单退款");
+        }
         // 全额退款：提成整单作废；部分退款保留（提成基数已按实收计提，不重复调整）
         if (updated.getStatus() != null && updated.getStatus() == OrderStatus.REFUNDED.getCode()) {
             commissionService.voidByBiz("ORDER", updated.getOrderNo(), remark);
+            // 卡项单全额退款，开出去的卡必须作废，否则钱退了卡还能核销
+            int voided = memberCardService.refundByOrder(updated.getId());
+            if (voided > 0) {
+                log.info("订单 {} 全额退款，作废会员卡 {} 张", updated.getOrderNo(), voided);
+            }
             // 全额退款把这一单送的积分收回，部分退款不动
             if (updated.getMemberId() != null && updated.getMemberId() > 0) {
                 try {

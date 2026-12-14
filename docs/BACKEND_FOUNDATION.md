@@ -1979,6 +1979,82 @@ notice.setPlanTime(request.getPlanTime() == null ? LocalDateTime.now() : request
 `2026-12-14T14:32:33`，库里 `plan_time` 落值；`dispatch` 推出去 `sent=1`，
 `send_status` 变 1、`send_time` 有值。测试数据已清理。
 
+## 二十四期：订单退款闭环
+
+退款接口 `POST /admin/cashier/orders/{id}/refund` 一直在，但只管三件事：校验金额、
+累加 `refund_amount`、全额时作废提成收回积分。**它完全没碰会员卡**，于是有两个漏子：
+
+- 卡项订单全额退款后，顾客手里那张卡还是「生效」状态，能继续核销——钱退了，次还在。
+- 余额支付的单退款，钱只从账面上减掉 `refund_amount`，顾客储值卡里的余额一分没回来。
+
+这两条都是「点了退款但钱和货没对上」，对账时会被当成系统吃钱。
+
+### 卡作废：按订单反查，不猜
+
+开卡时 `acc_member_card.order_id` 记了来源订单，所以反查是确定的：
+
+```java
+@Update("UPDATE acc_member_card SET status = 4, version = version + 1, "
+      + "update_time = CURRENT_TIMESTAMP "
+      + "WHERE order_id = #{orderId} AND status <> 4")
+int refundByOrder(@Param("orderId") Long orderId);
+```
+
+`status = 4` 是「已退款」，带 `status <> 4` 条件是为了重复调用不重复计数。
+只在**全额退款**时调用——部分退款顾客还得接着用卡，作废了反而是事故。
+
+### 余额退回：按流水封顶，不按订单金额
+
+余额支付的单可能已经部分核销过，按订单金额退会凭空多给钱。真正的依据是流水：
+`acc_transaction` 里这一单的 `CONSUME_BALANCE` 扣了多少、`REFUND` 已经退了多少，
+两者之差才是可退上限。
+
+```java
+// 消费流水记的是负数（-128），取绝对值才是「扣掉多少」
+BigDecimal consumed = sumByBizNo(bizNo, "CONSUME_BALANCE").abs();
+BigDecimal returned = sumByBizNo(bizNo, "REFUND").abs();
+BigDecimal remain = consumed.subtract(returned);
+BigDecimal actual = amount.min(remain);
+```
+
+`abs()` 不是防御性写法，是**必须的**：真实库里消费流水是 `-128.00`。第一版漏了它，
+单元测试把消费流水 mock 成正数所以全绿，真服务一跑就现原形——`remain` 算成 `-128`，
+直接判定「无可退」，钱没退回去订单却已经标成已退款。测试改成照抄真实符号后复现，
+加 `abs()` 修好。**这期的教训是：mock 的数值符号要和真实库里一致，否则测的是假账。**
+
+`addBalance` 顺带加了 `status = CASE WHEN status = 2 THEN 1 ELSE status END`：
+余额被扣光时卡会置 2（已用完），退钱回来余额不为 0 了，状态得跟着活过来，
+否则顾客卡里有钱却用不了。
+
+### 不吞异常
+
+`OrderServiceImpl.refund` 调 `refundBalance` 时**故意不 catch**。钱没退回卡里，
+就不该把这单标成已退款——整个 `@Transactional` 回滚，让收银员重试。
+相比之下收回积分那段的 `catch (RuntimeException)` 是有意的：积分是赠品，
+收不回来不该拦住退款。
+
+### 前端
+
+`orders.html` 详情抽屉末尾加了退款块（`refundBlock`），没有 `cashier.operate`
+权限的账号看不到按钮。点「发起退款」再开一层抽屉填金额与原因，默认全额。
+金额超出可退上限时按钮直接置灰并写「最多只能退 ¥X」——比让后端报错再弹 toast 早一步。
+
+提示文案明确了边界：**退款只记本店账目，支付宝收到的钱要另到支付宝后台原路退回。**
+系统没有第三方退款接口（`moxi-pay` 的 `AlipayGateway` 只有支付没有退款），
+写「已退款」而不说清楚，收银员会以为钱自动回去了。
+
+### 验证
+
+938 个测试通过（新增 `OrderServiceTest` 3 个、`MemberCardServiceTest` 5 个）。
+真服务跑了四条路径：
+
+- 余额单全退 128：`acc_transaction` 新增 `REFUND +128`，卡余额 5022 → 5150，订单变已退款。
+- 余额单部分退 30：订单变「部分退款」，流水 `REFUND +30`，卡余额 +30。
+- 超退拦截：已退 50 再退 100（上限 78）返回 400「退款金额超出可退上限」。
+- 卡项单全退 1254：`acc_member_card.status` 由 1 变 4，日志打出「作废会员卡 1 张」。
+
+测试数据已清理（订单状态与卡状态复位）。
+
 ## 下一步
 
 - 微信支付对接（`moxi-pay` 的微信通道仍是桩实现）—— 门店暂时只用支付宝
@@ -2006,3 +2082,6 @@ notice.setPlanTime(request.getPlanTime() == null ? LocalDateTime.now() : request
 - 扫码认回柜台档案已闭环（十九期）：绑手机号时把占位档案的业务数据并进真 openid
   那份再删占位档案，顾客不会再看到「卡没了」。**并档不可逆**，`dropDuplicateNotices`
   会丢掉重复的站内信，介意的场景要改成先人工确认
+- 订单退款已闭环（二十四期）：卡项单全额退款会作废开出去的卡，余额支付的单按流水
+  封顶退回储值卡。**系统没有第三方退款接口**，支付宝/微信收到的钱仍需到各自后台
+  原路退回，管理端只记本店账目

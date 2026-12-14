@@ -84,7 +84,7 @@
 
       <div class="notice">
         <span class="mark" aria-hidden="true">·</span>
-        <span>这里只查不改：收款、退款在收银台完成，本页用于事后核对单号、金额与经手人。</span>
+        <span>收款在收银台完成，退款在订单详情里操作。退款只记本店账目，支付宝收到的钱请到支付宝后台原路退回。</span>
       </div>
 
       <section class="panel">
@@ -370,10 +370,120 @@ async function openDetail(id) {
           </table>
         </div>` : '<div class="empty"><span class="mark">·</span>这单没有明细</div>'}
       </div>
+      ${refundBlock(o)}
     `;
+
+    const refundBtn = $('drawerBody').querySelector('#refundBtn');
+    if (refundBtn) refundBtn.addEventListener('click', () => openRefund(o));
   } catch (e) {
     $('drawerBody').innerHTML = '<div class="empty"><span class="mark">·</span>' + esc(e.message) + '</div>';
   }
+}
+
+/* ===================== 退款 ===================== */
+/* 可退上限：实付减已退。状态不是已支付/部分退款就没有可退的。 */
+function refundable(o) {
+  const status = num(o.status);
+  if (status !== 1 && status !== 2) return 0;
+  const left = num(o.paidAmount) - num(o.refundAmount);
+  return left > 0 ? left : 0;
+}
+
+function refundBlock(o) {
+  // 没有 cashier.operate 的账号连按钮都不该看到：后端也会挡，但前端先收起来更省事
+  if (!MOXI_ROLE.can('cashier.operate')) return '';
+  const left = refundable(o);
+  if (left <= 0) return '';
+  return `
+    <div class="refund-box">
+      <div class="refund-head">
+        <b>退款</b>
+        <span class="note">这单最多还能退 ${esc(money(left))}</span>
+      </div>
+      <p class="refund-hint">退款只记本店账目。支付宝收到的钱需要另到支付宝后台原路退回，两边都做完才算真正退干净。</p>
+      <div class="form-row">
+        <button class="btn quiet" id="refundBtn">发起退款</button>
+      </div>
+    </div>`;
+}
+
+function openRefund(o) {
+  const left = refundable(o);
+  const payType = o.payType || '';
+  const backToCard = payType === 'BALANCE';
+  const willVoidCard = o.orderType === 'CARD'
+    || (o.items || []).some(it => it.itemType === 'CARD');
+
+  openDrawer('退款 · ' + (o.orderNo || ''), `
+    <dl class="kv">
+      <dt>订单号</dt><dd>${esc(o.orderNo || '—')}</dd>
+      <dt>实收</dt><dd>${esc(money(o.paidAmount))}</dd>
+      <dt>已退</dt><dd>${esc(money(o.refundAmount))}</dd>
+      <dt>可退</dt><dd><b>${esc(money(left))}</b></dd>
+      <dt>收款方式</dt><dd>${esc(payLabel(payType))}</dd>
+    </dl>
+    <div class="field">
+      <label for="refundAmount">退款金额</label>
+      <input id="refundAmount" type="number" min="0.01" step="0.01" max="${left}"
+             value="${left.toFixed(2)}" inputmode="decimal">
+      <small class="hint">默认全额退。退一部分就改小，改小后这单会变成「部分退款」，提成与积分不动。</small>
+    </div>
+    <div class="field">
+      <label for="refundRemark">退款原因</label>
+      <input id="refundRemark" type="text" maxlength="100" placeholder="如：顾客临时有事">
+      <small class="hint">会记进流水，事后对账看得到谁为什么退的。</small>
+    </div>
+    <div class="refund-warn">
+      ${backToCard ? '<p>这单是余额支付，退多少就退回扣款的那张储值卡。</p>' : ''}
+      ${willVoidCard ? '<p><b>这单含卡项，全额退完卡会当场作废</b>，顾客不能再用它核销。</p>' : ''}
+      <p>退款不可撤销，金额填错只能再开单补收。</p>
+    </div>
+    <div class="form-row">
+      <button class="btn" id="refundOk">确认退款 ${esc(money(left))}</button>
+    </div>
+  `);
+
+  const amountInput = $('refundAmount');
+  const okBtn = $('refundOk');
+  const syncBtn = () => {
+    const v = num(amountInput.value);
+    okBtn.disabled = !(v > 0 && v <= left);
+    if (!(v > 0)) okBtn.textContent = '填退款金额';
+    else if (v > left) okBtn.textContent = '最多只能退 ' + money(left);
+    else okBtn.textContent = '确认退款 ' + money(v);
+  };
+  amountInput.addEventListener('input', syncBtn);
+  syncBtn();
+
+  okBtn.addEventListener('click', async () => {
+    const amount = num(amountInput.value);
+    if (!(amount > 0) || amount > left) {
+      toast('退款金额要大于 0 且不超过 ' + money(left), true);
+      return;
+    }
+    const remark = $('refundRemark').value.trim();
+    const full = amount >= left;
+    const tip = full
+      ? '确认整单退 ' + money(amount) + '？' + (willVoidCard ? '卡会一并作废。' : '')
+      : '确认退 ' + money(amount) + '？这单会变成部分退款。';
+    if (!confirm(tip + '\n退款不可撤销。')) return;
+
+    okBtn.disabled = true;
+    try {
+      const res = await api('/admin/cashier/orders/' + o.id + '/refund?amount=' +
+        encodeURIComponent(amount.toFixed(2)) +
+        (remark ? '&remark=' + encodeURIComponent(remark) : ''), { method: 'POST' });
+      closeDrawer();
+      toast('已退 ' + money(amount) + (backToCard ? '，钱已退回储值卡' : ''));
+      if (num(res && res.status) === 3) {
+        toast('整单已退款，提成与积分已收回' + (willVoidCard ? '，会员卡已作废' : ''));
+      }
+      refresh();
+    } catch (e) {
+      okBtn.disabled = false;
+      toast(e.message, true);
+    }
+  });
 }
 
 /* ===================== 事件 ===================== */

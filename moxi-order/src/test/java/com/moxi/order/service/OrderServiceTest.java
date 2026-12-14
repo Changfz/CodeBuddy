@@ -288,6 +288,97 @@ class OrderServiceTest {
                 () -> service.refund(1L, BigDecimal.ZERO, "空退"));
     }
 
+    /** 全额退款后开出去的卡必须作废，否则钱退了卡还能核销。 */
+    @Test
+    void fullRefundVoidsMemberCards() {
+        Order paid = new Order();
+        paid.setId(1L);
+        paid.setOrderNo("MO202612141200001234");
+        paid.setStatus(OrderStatus.PAID.getCode());
+        paid.setPaidAmount(new BigDecimal("1080.00"));
+        paid.setRefundAmount(BigDecimal.ZERO);
+        paid.setPayType("CASH");
+        paid.setOrderType("CARD");
+
+        Order refunded = new Order();
+        refunded.setId(1L);
+        refunded.setOrderNo("MO202612141200001234");
+        refunded.setStatus(OrderStatus.REFUNDED.getCode());
+        refunded.setPaidAmount(new BigDecimal("1080.00"));
+        refunded.setRefundAmount(new BigDecimal("1080.00"));
+        refunded.setPayType("CASH");
+        refunded.setOrderType("CARD");
+
+        doReturn(paid).doReturn(refunded).when(service).findById(1L);
+        when(orderMapper.addRefund(eq(1L), any())).thenReturn(1);
+        when(memberCardService.refundByOrder(1L)).thenReturn(1);
+
+        service.refund(1L, new BigDecimal("1080.00"), "顾客退卡");
+
+        verify(memberCardService).refundByOrder(1L);
+    }
+
+    /** 余额支付的单，退款要退回扣款的那张卡。 */
+    @Test
+    void refundReturnsBalanceToCard() {
+        Order paid = new Order();
+        paid.setId(2L);
+        paid.setOrderNo("MO202612141200005678");
+        paid.setStatus(OrderStatus.PAID.getCode());
+        paid.setPaidAmount(new BigDecimal("300.00"));
+        paid.setRefundAmount(BigDecimal.ZERO);
+        paid.setPayType("BALANCE");
+        paid.setMemberId(9L);
+
+        Order partial = new Order();
+        partial.setId(2L);
+        partial.setOrderNo("MO202612141200005678");
+        partial.setStatus(OrderStatus.PARTIAL_REFUNDED.getCode());
+        partial.setPaidAmount(new BigDecimal("300.00"));
+        partial.setRefundAmount(new BigDecimal("100.00"));
+        partial.setPayType("BALANCE");
+        partial.setMemberId(9L);
+
+        doReturn(paid).doReturn(partial).when(service).findById(2L);
+        when(orderMapper.addRefund(eq(2L), any())).thenReturn(1);
+
+        service.refund(2L, new BigDecimal("100.00"), "少做一项");
+
+        verify(memberCardService).refundBalance(eq("MO202612141200005678"),
+                eq(new BigDecimal("100.00")), any(), eq("订单退款"));
+        // 部分退款不动作废，顾客还要接着用
+        verify(memberCardService, never()).refundByOrder(any());
+    }
+
+    /** 现金单退款不该碰卡里的钱。 */
+    @Test
+    void cashRefundDoesNotTouchCardBalance() {
+        Order paid = new Order();
+        paid.setId(3L);
+        paid.setOrderNo("MO202612141200009999");
+        paid.setStatus(OrderStatus.PAID.getCode());
+        paid.setPaidAmount(new BigDecimal("200.00"));
+        paid.setRefundAmount(BigDecimal.ZERO);
+        paid.setPayType("CASH");
+        paid.setMemberId(9L);
+
+        Order partial = new Order();
+        partial.setId(3L);
+        partial.setOrderNo("MO202612141200009999");
+        partial.setStatus(OrderStatus.PARTIAL_REFUNDED.getCode());
+        partial.setPaidAmount(new BigDecimal("200.00"));
+        partial.setRefundAmount(new BigDecimal("50.00"));
+        partial.setPayType("CASH");
+        partial.setMemberId(9L);
+
+        doReturn(paid).doReturn(partial).when(service).findById(3L);
+        when(orderMapper.addRefund(eq(3L), any())).thenReturn(1);
+
+        service.refund(3L, new BigDecimal("50.00"), "抹零");
+
+        verify(memberCardService, never()).refundBalance(any(), any(), any(), any());
+    }
+
     @Test
     void listViewsCapsLimit() {
         when(orderQueryMapper.selectViews(any(OrderView.Query.class), anyInt(), anyInt()))
