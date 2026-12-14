@@ -93,7 +93,7 @@
           <span class="note" id="listNote"></span>
         </div>
 
-        <form class="filters cols-4" id="filters" novalidate>
+        <form class="filters cols-5" id="filters" novalidate>
           <label class="field" for="filterPhone">
             <span>会员手机号</span>
             <input type="tel" id="filterPhone" placeholder="输入完整手机号" autocomplete="off">
@@ -116,6 +116,15 @@
               <option value="1">已发送</option>
               <option value="2">发送失败</option>
               <option value="3">已读</option>
+            </select>
+          </label>
+          <label class="field" for="filterChannel">
+            <span>发送通道</span>
+            <select id="filterChannel">
+              <option value="">全部</option>
+              <option value="INAPP">站内信</option>
+              <option value="WECHAT">微信订阅</option>
+              <option value="SMS">短信</option>
             </select>
           </label>
           <div class="filter-actions">
@@ -152,7 +161,7 @@
 
 const state = {
   notices: [],
-  filters: { phone: '', noticeType: '', sendStatus: '' },
+  filters: { phone: '', noticeType: '', sendStatus: '', channel: '' },
   loading: false
 };
 
@@ -217,6 +226,7 @@ async function loadNotices() {
   if (f.phone) qs.push('phone=' + encodeURIComponent(f.phone));
   if (f.noticeType) qs.push('noticeType=' + encodeURIComponent(f.noticeType));
   if (f.sendStatus) qs.push('sendStatus=' + encodeURIComponent(f.sendStatus));
+  if (f.channel) qs.push('channel=' + encodeURIComponent(f.channel));
 
   try {
     const rows = await api('/admin/notices' + (qs.length ? '?' + qs.join('&') : '')) || [];
@@ -243,7 +253,7 @@ function renderList() {
   const rows = state.notices;
   if (!rows.length) {
     const f = state.filters;
-    const filtered = f.phone || f.noticeType || f.sendStatus;
+    const filtered = f.phone || f.noticeType || f.sendStatus || f.channel;
     $('noticeList').innerHTML = filtered
       ? '<div class="empty"><span class="mark">·</span>没有匹配的消息<br>换个状态或清空筛选再试</div>'
       : '<div class="empty"><span class="mark">·</span>队列是空的<br>点右上角「生成提醒」扫描明天的预约与快到期的次卡</div>';
@@ -367,7 +377,8 @@ $('filters').addEventListener('submit', (e) => {
   state.filters = {
     phone: $('filterPhone').value.trim(),
     noticeType: $('filterType').value,
-    sendStatus: $('filterStatus').value
+    sendStatus: $('filterStatus').value,
+    channel: $('filterChannel').value
   };
   loadNotices();
 });
@@ -376,7 +387,8 @@ $('resetBtn').addEventListener('click', () => {
   $('filterPhone').value = '';
   $('filterType').value = '';
   $('filterStatus').value = '';
-  state.filters = { phone: '', noticeType: '', sendStatus: '' };
+  $('filterChannel').value = '';
+  state.filters = { phone: '', noticeType: '', sendStatus: '', channel: '' };
   loadNotices();
 });
 

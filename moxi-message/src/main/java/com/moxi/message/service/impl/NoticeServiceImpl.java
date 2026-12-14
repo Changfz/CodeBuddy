@@ -9,6 +9,7 @@ import com.moxi.message.dto.NoticeView;
 import com.moxi.message.entity.Notice;
 import com.moxi.message.mapper.NoticeMapper;
 import com.moxi.message.mapper.NoticeQueryMapper;
+import com.moxi.message.sender.ChannelUnreachableException;
 import com.moxi.message.sender.NoticeSender;
 import com.moxi.message.service.NoticeService;
 import org.springframework.dao.DuplicateKeyException;
@@ -96,6 +97,13 @@ public class NoticeServiceImpl extends ServiceImpl<NoticeMapper, Notice> impleme
             }
             try {
                 sender.send(notice);
+            } catch (ChannelUnreachableException e) {
+                // 这个通道联系不上人（比如没绑微信），但站内信照样能看到。
+                // 改走站内信而不是打成失败：消息本身没毛病，不该等人来点「重新排队」。
+                if (fallbackToInApp(notice, e.getMessage())) {
+                    sent++;
+                }
+                continue;
             } catch (RuntimeException e) {
                 this.getBaseMapper().markFailed(notice.getId(), truncate(e.getMessage()));
                 continue;
@@ -105,6 +113,32 @@ public class NoticeServiceImpl extends ServiceImpl<NoticeMapper, Notice> impleme
             }
         }
         return sent;
+    }
+
+    /**
+     * 通道送不到时改发站内信：把通道改回 INAPP，再用站内信发一次。
+     *
+     * <p>站内信是「落库即送达」，顾客下次打开小程序就能看到，所以这条消息算送到了。
+     * 站内信通道自己都不在（正常不会发生）就退回记失败，至少留个痕迹。
+     */
+    private boolean fallbackToInApp(Notice notice, String reason) {
+        NoticeSender inapp = senders.get("INAPP");
+        if (inapp == null) {
+            this.getBaseMapper().markFailed(notice.getId(), truncate(reason));
+            return false;
+        }
+        if (this.getBaseMapper().switchChannel(notice.getId(), "INAPP") <= 0) {
+            // 别的实例已经处理过这条
+            return false;
+        }
+        notice.setChannel("INAPP");
+        try {
+            inapp.send(notice);
+        } catch (RuntimeException e) {
+            this.getBaseMapper().markFailed(notice.getId(), truncate(e.getMessage()));
+            return false;
+        }
+        return this.getBaseMapper().markSent(notice.getId(), LocalDateTime.now()) > 0;
     }
 
     @Override

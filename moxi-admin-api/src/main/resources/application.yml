@@ -37,3 +37,23 @@ moxi:
       gateway-url: ${MOXI_ALIPAY_GATEWAY:https://openapi-sandbox.dl.alipaydev.com/gateway.do}
       notify-url: ${MOXI_ALIPAY_NOTIFY_URL:}
       sign-type: RSA2
+  message:
+    wechat:
+      # 微信订阅消息通道。开关关着时微信消息留在待发队列里，配好打开后自动补发，
+      # 所以默认关着是安全的：不会丢消息，也不会把消息打成失败。
+      enabled: ${MOXI_WECHAT_NOTICE_ENABLED:false}
+      app-id: ${WECHAT_APPID:}
+      secret: ${WECHAT_SECRET:}
+      # 点开消息跳到的小程序页面
+      page: pages/index/index
+      # formal 正式版 / trial 体验版 / developer 开发版
+      miniprogram-state: formal
+      # 模板字段名，按小程序后台所选模板的实际字段改
+      title-key: thing1
+      content-key: thing2
+      time-key: time3
+      # 消息类型 → 订阅消息模板 id。没配模板的类型会按条报错并写明原因
+      template-ids:
+        APPOINT_REMIND: ${WECHAT_TPL_APPOINT_REMIND:}
+        CARD_EXPIRE: ${WECHAT_TPL_CARD_EXPIRE:}
+        CARD_EXHAUST: ${WECHAT_TPL_CARD_EXHAUST:}

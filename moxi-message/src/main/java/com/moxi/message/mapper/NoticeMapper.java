@@ -31,6 +31,15 @@ public interface NoticeMapper extends BaseMapper<Notice> {
             + "WHERE id = #{id} AND send_status = 0")
     int markFailed(@Param("id") Long id, @Param("reason") String reason);
 
+    /**
+     * 换通道重发：通道送不到人时改走站内信，仍保持待发送状态。
+     *
+     * <p>同样带 {@code send_status = 0} 条件，多实例下只有一方能改成功。
+     */
+    @Update("UPDATE msg_notice SET channel = #{channel}, fail_reason = NULL "
+            + "WHERE id = #{id} AND send_status = 0")
+    int switchChannel(@Param("id") Long id, @Param("channel") String channel);
+
     /** 标记已读，只能读自己的消息。 */
     @Update("UPDATE msg_notice SET send_status = 3 "
             + "WHERE id = #{id} AND member_id = #{memberId} AND send_status IN (1, 2)")

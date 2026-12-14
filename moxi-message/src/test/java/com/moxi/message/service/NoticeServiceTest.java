@@ -6,6 +6,7 @@ import com.moxi.message.dto.NoticeView;
 import com.moxi.message.entity.Notice;
 import com.moxi.message.mapper.NoticeMapper;
 import com.moxi.message.mapper.NoticeQueryMapper;
+import com.moxi.message.sender.ChannelUnreachableException;
 import com.moxi.message.sender.NoticeSender;
 import com.moxi.message.service.impl.NoticeServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
@@ -128,10 +129,30 @@ class NoticeServiceTest {
         notice.setChannel("WECHAT");
         when(mapper.selectDue(any(), eq(10))).thenReturn(List.of(notice));
 
-        // 微信通道还没接入，保持待发，等实现上线自动补发
+        // 微信通道默认关着（moxi.message.wechat.enabled=false 时不注册 Bean），
+        // 消息保持待发，等开关打开后自动补发
         assertEquals(0, service.dispatchDue(10));
         verify(mapper, never()).markSent(any(), any());
         verify(mapper, never()).markFailed(any(), any());
+    }
+
+    @Test
+    void dispatchRecordsWechatFailureReason() {
+        NoticeSender wechat = mock(NoticeSender.class);
+        when(wechat.channel()).thenReturn("WECHAT");
+        NoticeServiceImpl withWechat = spy(new NoticeServiceImpl(List.of(inapp, wechat), queryMapper));
+        lenient().doReturn(mapper).when(withWechat).getBaseMapper();
+
+        Notice notice = new Notice();
+        notice.setId(9L);
+        notice.setChannel("WECHAT");
+        when(mapper.selectDue(any(), eq(10))).thenReturn(List.of(notice));
+        doThrow(new BusinessException(com.moxi.common.ErrorCode.WECHAT_ERROR, "会员没有订阅这条消息"))
+                .when(wechat).send(notice);
+
+        // 通道接上之后，发不出去要写清原因，管理员才能在消息中心看到「为什么没发」
+        assertEquals(0, withWechat.dispatchDue(10));
+        verify(mapper).markFailed(eq(9L), contains("会员没有订阅这条消息"));
     }
 
     @Test
@@ -139,6 +160,49 @@ class NoticeServiceTest {
         when(mapper.selectDue(any(), eq(200))).thenReturn(List.of());
         service.dispatchDue(99999);
         verify(mapper).selectDue(any(), eq(200));
+    }
+
+    @Test
+    void dispatchFallsBackToInAppWhenChannelCannotReachMember() {
+        NoticeSender wechat = mock(NoticeSender.class);
+        when(wechat.channel()).thenReturn("WECHAT");
+        NoticeServiceImpl withWechat = spy(new NoticeServiceImpl(List.of(inapp, wechat), queryMapper));
+        lenient().doReturn(mapper).when(withWechat).getBaseMapper();
+
+        Notice notice = new Notice();
+        notice.setId(11L);
+        notice.setChannel("WECHAT");
+        when(mapper.selectDue(any(), eq(10))).thenReturn(List.of(notice));
+        doThrow(new ChannelUnreachableException("该会员还没在小程序登录过"))
+                .when(wechat).send(notice);
+        when(mapper.switchChannel(11L, "INAPP")).thenReturn(1);
+        when(mapper.markSent(eq(11L), any())).thenReturn(1);
+
+        // 微信联系不上人，但站内信照样能看到，所以算送达，不该让人去点「重新排队」
+        assertEquals(1, withWechat.dispatchDue(10));
+        verify(mapper).switchChannel(11L, "INAPP");
+        verify(inapp).send(notice);
+        verify(mapper, never()).markFailed(eq(11L), any());
+    }
+
+    @Test
+    void dispatchLeavesNoticeAloneWhenFallbackClaimedElsewhere() {
+        NoticeSender wechat = mock(NoticeSender.class);
+        when(wechat.channel()).thenReturn("WECHAT");
+        NoticeServiceImpl withWechat = spy(new NoticeServiceImpl(List.of(inapp, wechat), queryMapper));
+        lenient().doReturn(mapper).when(withWechat).getBaseMapper();
+
+        Notice notice = new Notice();
+        notice.setId(12L);
+        notice.setChannel("WECHAT");
+        when(mapper.selectDue(any(), eq(10))).thenReturn(List.of(notice));
+        doThrow(new ChannelUnreachableException("该会员还没在小程序登录过"))
+                .when(wechat).send(notice);
+        // 别的实例已经把这条改成站内信了
+        when(mapper.switchChannel(12L, "INAPP")).thenReturn(0);
+
+        assertEquals(0, withWechat.dispatchDue(10));
+        verify(inapp, never()).send(any());
     }
 
     @Test

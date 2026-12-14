@@ -210,6 +210,7 @@ form.filters{display:grid;grid-template-columns:1.4fr 1fr 1fr 1.8fr auto;gap:14p
   background:var(--surface-2);border:1px solid var(--hair-2);border-radius:var(--r);
   padding:18px;margin:14px 18px 0}
 form.filters.cols-4{grid-template-columns:1.6fr 1fr 1fr auto}
+form.filters.cols-5{grid-template-columns:1.5fr 1fr 1fr 1fr auto}
 form.filters .field{min-width:0}
 form.filters .field>span:first-child{font-size:var(--fs-meta);font-weight:600;color:var(--ink-2)}
 form.filters .field input,form.filters .field select{height:38px}
@@ -292,11 +293,11 @@ select option{color:var(--ink);background:var(--surface)}
   .kpis{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
   .search{min-width:0;flex:1 1 100%}
   /* 筛选条窄屏改两列，按钮行整行右对齐 */
-  form.filters,form.filters.cols-4{grid-template-columns:repeat(2,minmax(0,1fr));padding:14px;margin:12px 14px 0}
+  form.filters,form.filters.cols-4,form.filters.cols-5{grid-template-columns:repeat(2,minmax(0,1fr));padding:14px;margin:12px 14px 0}
   .filter-actions{grid-column:1/-1;justify-content:flex-end}
 }
 @media(max-width:640px){
-  form.filters,form.filters.cols-4{grid-template-columns:minmax(0,1fr)}
+  form.filters,form.filters.cols-4,form.filters.cols-5{grid-template-columns:minmax(0,1fr)}
   .filter-actions{justify-content:stretch}
   .filter-actions .btn{flex:1}
 }

@@ -56,6 +56,15 @@ public interface NoticeQueryMapper {
             + "WHERE send_status = 0 GROUP BY notice_type ORDER BY COUNT(*) DESC")
     List<NoticeView.TypeCount> countPendingByType();
 
+    /**
+     * 取会员的微信 openid，发订阅消息要用。
+     *
+     * <p>消息模块不依赖会员模块，所以直接查表；会员已删或没绑微信时返回 null，
+     * 由发送器报成「该会员还没有微信 openid」，管理员在消息中心能看到原因。
+     */
+    @Select("SELECT openid FROM mbr_member WHERE id = #{memberId} AND deleted = 0")
+    String selectOpenid(@Param("memberId") Long memberId);
+
     /** 失败的消息可以重新排队，把状态推回待发送并清掉失败原因。 */
     @org.apache.ibatis.annotations.Update(
             "UPDATE msg_notice SET send_status = 0, fail_reason = NULL "
