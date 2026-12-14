@@ -50,7 +50,8 @@ public class NoticeServiceImpl extends ServiceImpl<NoticeMapper, Notice> impleme
         notice.setBizNo(request.getBizNo());
         notice.setChannel(request.getChannel() == null ? "INAPP" : request.getChannel());
         notice.setSendStatus(0);
-        notice.setPlanTime(request.getPlanTime());
+        // 没给计划时间就是「现在发」。留空会让这条消息永远排不进投递队列
+        notice.setPlanTime(request.getPlanTime() == null ? LocalDateTime.now() : request.getPlanTime());
         try {
             this.save(notice);
             return notice;

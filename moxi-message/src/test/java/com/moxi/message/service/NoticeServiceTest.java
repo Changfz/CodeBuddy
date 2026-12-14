@@ -59,6 +59,25 @@ class NoticeServiceTest {
     }
 
     @Test
+    void createDefaultsPlanTimeToNow() {
+        // 不给计划时间就当场发。留空的话 selectDue 的 plan_time IS NOT NULL 永远筛不到它
+        LocalDateTime before = LocalDateTime.now().minusSeconds(1);
+        Notice notice = service.createIfAbsent(request("CARD_EXPIRE"));
+
+        assertNotNull(notice.getPlanTime());
+        assertTrue(notice.getPlanTime().isAfter(before));
+    }
+
+    @Test
+    void createKeepsGivenPlanTime() {
+        LocalDateTime plan = LocalDateTime.now().plusDays(3).withNano(0);
+        NoticeRequest r = request("APPOINT_REMIND");
+        r.setPlanTime(plan);
+
+        assertEquals(plan, service.createIfAbsent(r).getPlanTime());
+    }
+
+    @Test
     void duplicateIsSwallowed() {
         doThrow(new DuplicateKeyException("dup")).when(service).save(any(Notice.class));
 

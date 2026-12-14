@@ -1953,6 +1953,32 @@ PUT  /admin/members/<id> {"phone":"12345"}         → 400 手机号格式不正
 `{"cardExhaust":2,...}`，两条消息文案分别正确；再调一次返回 0，唯一键挡住重复；
 `dispatch` 推出去 `sent=2`，库里两条都变 `send_status=1`。测试数据已清理。
 
+## 二十三期：修「消息永远发不出去」
+
+查接口覆盖时顺手验了一个边界：`POST /admin/notices` 不带 `planTime` 建一条消息。
+接口返回 200，库里也落了行，但 `plan_time` 是 `NULL`。而 `NoticeMapper.selectDue`
+的筛选条件是 `send_status = 0 AND plan_time IS NOT NULL AND plan_time <= now`——
+**这一行永远不会被任何一次投递扫到**。连调三次 `dispatch` 都是 `{"sent":0}`，
+消息就静静躺在待发送里，界面上显示「待发送」，实际是死信。
+
+`createIfAbsent` 里原本是 `notice.setPlanTime(request.getPlanTime())` 直接透传，
+没给就留空。现在改成「没给就是现在发」：
+
+```java
+notice.setPlanTime(request.getPlanTime() == null ? LocalDateTime.now() : request.getPlanTime());
+```
+
+`selectDue` 的条件不用动——它要求非空是对的，定时提醒必须说清楚什么时候发。
+问题在建消息这一侧没有兜底。三类自动提醒都显式设了 `planTime`，所以线上没暴露；
+但手动建消息的路径一直是坏的。
+
+### 验证
+
+453 个测试通过（新增 `NoticeServiceTest` 两个用例：不给 `planTime` 时落到当前时间、
+给了就原样保留）。真服务复验：同样的 body 再建一条，返回体里 `planTime` 是
+`2026-12-14T14:32:33`，库里 `plan_time` 落值；`dispatch` 推出去 `sent=1`，
+`send_status` 变 1、`send_time` 有值。测试数据已清理。
+
 ## 下一步
 
 - 微信支付对接（`moxi-pay` 的微信通道仍是桩实现）—— 门店暂时只用支付宝
