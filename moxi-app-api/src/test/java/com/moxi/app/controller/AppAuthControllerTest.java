@@ -53,11 +53,31 @@ class AppAuthControllerTest {
         WeChatClient client = mock(WeChatClient.class);
         MemberService memberService = mock(MemberService.class);
         doThrow(new BusinessException(com.moxi.common.ErrorCode.PHONE_EXISTS))
-                .when(memberService).bindPhone(anyLong(), anyString());
+                .when(memberService).bindPhoneOrMerge(anyLong(), anyString());
         AppJwtUtil jwtUtil = mock(AppJwtUtil.class);
         AppAuthController controller = new AppAuthController(client, memberService, jwtUtil);
         BindPhoneRequest request = new BindPhoneRequest();
         request.setPhone("13800000000");
         assertThrows(BusinessException.class, () -> controller.bindPhone(1L, request));
+    }
+
+    @Test
+    void bindPhoneBindsToLoggedInMember() {
+        WeChatClient client = mock(WeChatClient.class);
+        MemberService memberService = mock(MemberService.class);
+        Member m = new Member();
+        m.setId(7L);
+        when(memberService.bindPhoneOrMerge(7L, "13800000000"))
+                .thenReturn(new MemberService.BindResult(m, false));
+        AppJwtUtil jwtUtil = mock(AppJwtUtil.class);
+        AppAuthController controller = new AppAuthController(client, memberService, jwtUtil);
+        BindPhoneRequest request = new BindPhoneRequest();
+        request.setPhone("13800000000");
+
+        Result<java.util.Map<String, Object>> result = controller.bindPhone(7L, request);
+
+        assertEquals(7L, result.getData().get("memberId"));
+        // 会员号只认登录态，路径里已经没有 memberId 可传了
+        verify(memberService).bindPhoneOrMerge(7L, "13800000000");
     }
 }

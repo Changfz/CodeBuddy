@@ -11,7 +11,7 @@ Spring Boot 3.2.5 / Java 17 / MyBatis-Plus / MySQL 8。
 | `moxi-system` | 后台用户 `SysUser` / `UserDetailsService`（Spring Security 认证） |
 | `moxi-member` | 会员 `Member`：openid 查找/新建、手机号绑定（乐观锁）、余额扣减 |
 | `moxi-admin-api` | 后台接口（8081）：`POST /admin/auth/login`、JWT 鉴权、`/admin/profile/me` |
-| `moxi-app-api` | 小程序接口（8082）：`POST /app/auth/login`、`POST /app/auth/{id}/bindPhone` |
+| `moxi-app-api` | 小程序接口（8082）：`POST /app/auth/login`、`POST /app/auth/bindPhone`（会员号取自登录态） |
 | 其余模块 | order/pay/account/marketing/appointment/goods 为预留骨架 |
 
 ## 构建与测试
@@ -70,7 +70,7 @@ curl -X POST http://127.0.0.1:8082/app/auth/login \
   -H 'Content-Type: application/json' -d '{"code":"test001"}'
 
 # 绑定手机号
-curl -X POST http://127.0.0.1:8082/app/auth/<memberId>/bindPhone \
+curl -X POST http://127.0.0.1:8082/app/auth/bindPhone \
   -H 'Content-Type: application/json' -d '{"phone":"13900001234"}'
 ```
 
@@ -1710,7 +1710,8 @@ utf8mb4_unicode_ci` 才比得上（选 `unicode_ci` 而不是 `0900_ai_ci`：前
   店员才好把顾客领到正确的档案上，而不是只说一句「重复了」
 - `openid` 造占位值 `staff:<手机号>`。**为什么不是空串**：该列 `NOT NULL` + 唯一，
   空串会让第二个前台建档的人直接撞唯一键。前缀带冒号，微信真 openid 是
-  `o` 开头的 28 位，撞不上。顾客之后扫码登录，`bindPhone` 按手机号认回同一份档案
+  `o` 开头的 28 位，撞不上。顾客之后扫码登录并绑定手机号时，会把占位档案的业务数据
+  并进真 openid 那份再删掉占位档案（见十九期）
 - `levelId` 不传按 0（普通会员），之后按累计消费自动升
 
 权限上归 `member.manage`（`SecurityConfig` 里补了一条 `POST /admin/members`）。
@@ -1784,6 +1785,74 @@ GET /admin/member-archive/1 → cardCount=2 activeCards=1 remainTimes=0 cardBala
 
 `remainTimes` 从 7 变成 0 正是这次要修的效果；`cardBalance` 保持 5022 也是对的。
 
+## 十九期：扫码认回柜台档案（并档）
+
+十七期让店员能用手机号先建档，当时的设计是「顾客扫码后 `bindPhone` 按手机号认回
+同一份档案」。真跑一遍发现根本认不回，而且错得很难看：
+
+```
+POST /admin/members {"phone":"13512345678"}          → id 2132331465988583426，openid staff:13512345678
+POST /app/auth/login {"code":"newguy"}               → id 2132331466659692545，openid mock-openid_newguy，phone 空
+POST /app/member/me/phone {"phone":"13512345678"}    → {"code":1001,"message":"手机号已绑定其他会员"}
+GET  /app/member/me                                  → phone 空、points 0、balance 0.00
+```
+
+原因两层：
+
+1. `login` 只按 `openid` 查人。柜台建档的占位 openid 是 `staff:<手机号>`，
+   顾客的真 openid 永远查不到，于是当场又新建一份空档案——**系统里有了两个人**
+2. 绑手机号时撞 `uk_mbr_member_phone` 唯一键，报「手机号已绑定其他会员」。
+   顾客眼里就是「我的卡凭空没了」，柜台眼里是「这号怎么绑不上」
+
+### 怎么并
+
+两份档案都留着没用，必须并成一份。保留**真 openid 那份**：
+
+- 卡、订单、流水都挂在占位档案上，要搬过来
+- 但反过来保留占位档案的话，顾客下次扫码登录又会新建一份空档案，等于白并一次
+- 真 openid 那份才能让下次登录找得到人
+
+`MemberMergeMapper` 用裸 SQL 按 `memberId` 搬十张表：会员卡、充值、消费流水、
+预约、核销、提成、积分流水、订单、站内信。`msg_notice` 有
+`uk_msg_notice_dedup(notice_type, biz_no, member_id)`，两份档案可能各有一条同
+类型同业务号的提醒，直接搬会撞键，所以先 `dropDuplicateNotices` 丢掉重复的那条——
+丢一条重复提醒，好过整笔合并失败。
+
+搬完 `removeById` 删掉占位档案（腾出手机号唯一键），再把积分取两边较大值、
+等级取较高、余额相加写回保留的那份。
+
+### 三个出口
+
+- `bindPhoneOrMerge(memberId, phone)` 返回 `BindResult(member, merged)`，
+  `merged=true` 表示「这个号原先被柜台建档占着，卡已经找回来了」——
+  前端要能提示这句，而不是默默换了个身份
+- 手机号属于**另一个真实会员**时仍然抛 `PHONE_EXISTS`，这是真冲突不能并：
+  两个活人的卡不能混一起
+- 号码本来就是自己的，重复调用是幂等的，`merged=false`
+
+### 顺手补的越权
+
+原接口 `POST /app/auth/{memberId}/bindPhone` 的 `memberId` 来自路径，没有和登录态
+比对——任何登录用户都能给别人的档案绑手机号，等于能把别人的卡认到自己名下。
+改成 `POST /app/auth/bindPhone`，会员号从 `@AuthenticationPrincipal` 取。
+老路径现在回 404。
+
+### 验证
+
+422 个测试通过（`MemberServiceTest` 新增 6 个覆盖并档各分支）。服务实跑：
+
+```
+POST /admin/members {"phone":"13512345999"}                  → id 2132333141684334593（占位档案）
+POST /admin/points/2132333141684334593/adjust {"delta":50}   → 该档案 50 分
+POST /app/auth/login {"code":"mergeprobe"}                   → id 2132333141759832066（真 openid）
+POST /app/auth/bindPhone {"phone":"13512345999"}             → {"merged":true,"memberId":2132333141759832066}
+GET  /app/member/me                                          → phone 13512345999、points 50
+```
+
+库里只剩一份档案（`openid=mock-openid_mergeprobe`），占位档案已删，
+积分流水 `member_id` 已改到保留的那份。再扫一次码仍是同一个 `memberId`；
+拿另一个真实会员去绑这个号回 `1001`；老路径回 404。测试数据已清掉。
+
 ## 下一步
 
 - 微信支付对接（`moxi-pay` 的微信通道仍是桩实现）—— 门店暂时只用支付宝
@@ -1806,3 +1875,6 @@ GET /admin/member-archive/1 → cardCount=2 activeCards=1 remainTimes=0 cardBala
   等级只能靠消费自动升，手动升降级还没有入口
 - 会员卡到期状态已落库（十八期）：每小时扫一次，把过期卡置为「已过期」，
   不再出现「列表显示生效、扣次报已过期」；档案「剩余次数」只算生效卡
+- 扫码认回柜台档案已闭环（十九期）：绑手机号时把占位档案的业务数据并进真 openid
+  那份再删占位档案，顾客不会再看到「卡没了」。**并档不可逆**，`dropDuplicateNotices`
+  会丢掉重复的站内信，介意的场景要改成先人工确认

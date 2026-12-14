@@ -10,6 +10,7 @@ import com.moxi.common.Result;
 import com.moxi.member.entity.Member;
 import com.moxi.member.service.MemberService;
 import jakarta.validation.Valid;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
@@ -45,10 +46,20 @@ public class AppAuthController {
         return Result.ok(data);
     }
 
-    @PostMapping("/{memberId}/bindPhone")
-    public Result<Void> bindPhone(@PathVariable Long memberId,
-                                  @Valid @RequestBody BindPhoneRequest request) {
-        memberService.bindPhone(memberId, request.getPhone());
-        return Result.ok(null);
+    /**
+     * 绑定手机号（登录后调用）。
+     *
+     * <p>会员号只从登录态取，不从路径取——以前这里是
+     * {@code POST /app/auth/{memberId}/bindPhone}，任何登录用户都能给别人的档案绑号。
+     * 现在统一走 {@code /app/member/me/phone}，那边用 {@code @AuthenticationPrincipal}。
+     */
+    @PostMapping("/bindPhone")
+    public Result<Map<String, Object>> bindPhone(@AuthenticationPrincipal Long memberId,
+                                                 @Valid @RequestBody BindPhoneRequest request) {
+        MemberService.BindResult result = memberService.bindPhoneOrMerge(memberId, request.getPhone());
+        Map<String, Object> data = new HashMap<>();
+        data.put("memberId", result.member().getId());
+        data.put("merged", result.merged());
+        return Result.ok(data);
     }
 }

@@ -49,7 +49,7 @@ class AppMemberControllerTest {
         BusinessException ex = assertThrows(BusinessException.class,
                 () -> controller.bindPhone(1L, Map.of("phone", "12345")));
         assertTrue(ex.getMessage().contains("手机号"));
-        verify(memberService, never()).bindPhone(anyLong(), anyString());
+        verify(memberService, never()).bindPhoneOrMerge(anyLong(), anyString());
     }
 
     @Test
@@ -58,12 +58,30 @@ class AppMemberControllerTest {
     }
 
     @Test
-    void bindPhonePassesValidNumber() {
-        when(memberService.bindPhone(1L, "13900001111")).thenReturn(true);
+    void bindPhoneReturnsMemberAndMergedFlag() {
+        Member m = new Member();
+        m.setId(1L);
+        when(memberService.bindPhoneOrMerge(1L, "13900001111"))
+                .thenReturn(new MemberService.BindResult(m, false));
 
-        Result<Void> result = controller.bindPhone(1L, Map.of("phone", "13900001111"));
+        Result<Map<String, Object>> result = controller.bindPhone(1L, Map.of("phone", "13900001111"));
 
         assertEquals(0, result.getCode());
-        verify(memberService).bindPhone(1L, "13900001111");
+        assertEquals(1L, result.getData().get("memberId"));
+        assertEquals(false, result.getData().get("merged"));
+        verify(memberService).bindPhoneOrMerge(1L, "13900001111");
+    }
+
+    @Test
+    void bindPhoneReportsMergeWhenCounterArchiveFound() {
+        Member m = new Member();
+        m.setId(1L);
+        when(memberService.bindPhoneOrMerge(1L, "13900001111"))
+                .thenReturn(new MemberService.BindResult(m, true));
+
+        Result<Map<String, Object>> result = controller.bindPhone(1L, Map.of("phone", "13900001111"));
+
+        // 并过档要让前端知道：顾客得被告知柜台建的卡已经找回来了
+        assertEquals(true, result.getData().get("merged"));
     }
 }

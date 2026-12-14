@@ -3,6 +3,7 @@ package com.moxi.member.service;
 import com.moxi.common.BusinessException;
 import com.moxi.member.entity.Member;
 import com.moxi.member.mapper.MemberMapper;
+import com.moxi.member.mapper.MemberMergeMapper;
 import com.moxi.member.service.impl.MemberServiceImpl;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -14,12 +15,23 @@ import java.math.BigDecimal;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class MemberServiceTest {
+    /** 纯单测没有 MyBatis 容器，LambdaQueryWrapper 要用到表信息缓存，手工灌一次。 */
+    @org.junit.jupiter.api.BeforeAll
+    static void primeTableInfo() {
+        var assistant = new org.apache.ibatis.builder.MapperBuilderAssistant(
+                new com.baomidou.mybatisplus.core.MybatisConfiguration(), "");
+        com.baomidou.mybatisplus.core.metadata.TableInfoHelper.initTableInfo(assistant, Member.class);
+    }
+
     @Mock
     private MemberMapper mapper;
+    @Mock
+    private MemberMergeMapper mergeMapper;
     @InjectMocks
     private MemberServiceImpl service;
 
@@ -93,5 +105,96 @@ class MemberServiceTest {
         Member member = spy.createByStaff("13800000001", null);
 
         assertEquals(0L, member.getLevelId());
+    }
+
+    /* ---------- 绑手机号时并档 ---------- */
+
+    private Member member(Long id, String openid, String phone) {
+        Member m = new Member();
+        m.setId(id);
+        m.setOpenid(openid);
+        m.setPhone(phone);
+        m.setPoints(0);
+        m.setLevelId(0L);
+        m.setBalance(BigDecimal.ZERO);
+        return m;
+    }
+
+    @Test
+    void bindPhoneBindsWhenNumberIsFree() {
+        Member self = member(1L, "openid-real", null);
+        MemberServiceImpl spy = spy(service);
+        doReturn(self).when(spy).getById(1L);
+        doReturn(null).when(spy).getOne(any());
+        doReturn(true).when(spy).update(any());
+
+        MemberService.BindResult result = spy.bindPhoneOrMerge(1L, "13800000001");
+
+        assertFalse(result.merged());
+        assertEquals(1L, result.member().getId());
+        verify(mergeMapper, never()).moveMemberCards(anyLong(), anyLong());
+    }
+
+    @Test
+    void bindPhoneMergesCounterArchive() {
+        Member self = member(1L, "openid-real", null);
+        Member counter = member(2L, "staff:13800000001", "13800000001");
+        MemberServiceImpl spy = spy(service);
+        doReturn(self).when(spy).getById(1L);
+        doReturn(counter).when(spy).getOne(any());
+        doReturn(true).when(spy).removeById(2L);
+        doReturn(true).when(spy).update(any());
+
+        MemberService.BindResult result = spy.bindPhoneOrMerge(1L, "13800000001");
+
+        assertTrue(result.merged());
+        // 卡和订单都挂在柜台档案上，要搬过来
+        verify(mergeMapper).moveMemberCards(2L, 1L);
+        verify(mergeMapper).moveOrders(2L, 1L);
+        verify(mergeMapper).moveTransactions(2L, 1L);
+        // 占位档案必须删掉，手机号唯一键才腾得出来
+        verify(spy).removeById(2L);
+    }
+
+    @Test
+    void bindPhoneRejectsOtherRealMember() {
+        Member self = member(1L, "openid-real", null);
+        Member other = member(2L, "openid-someone-else", "13800000001");
+        MemberServiceImpl spy = spy(service);
+        doReturn(self).when(spy).getById(1L);
+        doReturn(other).when(spy).getOne(any());
+
+        assertThrows(BusinessException.class, () -> spy.bindPhoneOrMerge(1L, "13800000001"));
+        // 真冲突不能并，动了就是把人家的卡搬走
+        verify(mergeMapper, never()).moveMemberCards(anyLong(), anyLong());
+        verify(spy, never()).removeById(anyLong());
+    }
+
+    @Test
+    void bindPhoneIsIdempotentWhenAlreadyOwnNumber() {
+        Member self = member(1L, "openid-real", "13800000001");
+        MemberServiceImpl spy = spy(service);
+        doReturn(self).when(spy).getById(1L);
+        doReturn(self).when(spy).getOne(any());
+        doReturn(true).when(spy).update(any());
+
+        MemberService.BindResult result = spy.bindPhoneOrMerge(1L, "13800000001");
+
+        assertFalse(result.merged());
+        verify(mergeMapper, never()).moveMemberCards(anyLong(), anyLong());
+    }
+
+    @Test
+    void bindPhoneRejectsBadFormat() {
+        MemberServiceImpl spy = spy(service);
+        assertThrows(BusinessException.class, () -> spy.bindPhoneOrMerge(1L, "12345"));
+        verify(mergeMapper, never()).moveMemberCards(anyLong(), anyLong());
+    }
+
+    @Test
+    void bindPhoneRejectsMissingMember() {
+        MemberServiceImpl spy = spy(service);
+        doReturn(null).when(spy).getById(9L);
+        assertThrows(BusinessException.class, () -> spy.bindPhoneOrMerge(9L, "13800000001"));
     }
 }

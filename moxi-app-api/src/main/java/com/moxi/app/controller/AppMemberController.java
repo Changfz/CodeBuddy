@@ -40,15 +40,17 @@ public class AppMemberController {
 
     /** 绑定手机号（微信授权后回填）。 */
     @PostMapping("/me/phone")
-    public Result<Void> bindPhone(@AuthenticationPrincipal Long memberId,
-                                  @RequestBody Map<String, String> body) {
+    public Result<Map<String, Object>> bindPhone(@AuthenticationPrincipal Long memberId,
+                                                 @RequestBody Map<String, String> body) {
         String phone = body.get("phone");
         if (phone == null || !phone.matches("1[3-9]\\d{9}")) {
             throw new BusinessException(ErrorCode.PARAM_ERROR, "手机号格式不正确");
         }
-        if (!memberService.bindPhone(memberId, phone)) {
-            throw new BusinessException(ErrorCode.PHONE_EXISTS);
-        }
-        return Result.ok(null);
+        MemberService.BindResult result = memberService.bindPhoneOrMerge(memberId, phone);
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("memberId", result.member().getId());
+        // merged 为真：这个号原先被柜台建档占着，卡已经找回来了
+        data.put("merged", result.merged());
+        return Result.ok(data);
     }
 }
