@@ -30,5 +30,6 @@ public class NoticeScheduler {
     public void generate() {
         reminderGenerator.generateAppointmentReminders();
         reminderGenerator.generateCardExpireReminders();
+        reminderGenerator.generateCardExhaustReminders();
     }
 }

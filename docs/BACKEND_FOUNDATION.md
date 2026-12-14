@@ -1921,6 +1921,38 @@ PUT  /admin/members/<id> {"phone":"12345"}         → 400 手机号格式不正
 新增用例覆盖：占位 openid 抛降级异常且不碰网络、降级到站内信算送达、
 降级被别的实例抢走时不重复发。
 
+## 二十二期：次数用尽提醒
+
+`ReminderGenerator` 的类注释一直写着「生成三类提醒：预约前一天、次卡 7 天内到期、
+次卡次数用完」，实际只实现了前两个。`CARD_EXHAUST` 这个类型在表注释、`NoticeView`、
+消息页筛选下拉、首页类型映射里都有，就是没有任何代码会生成它——一个从来没有消息的
+类型挂在界面上，等于骗人。这期把第三个补上。
+
+**不用自己算余次。** 「用完」是扣次那一刻由 `MemberCardMapper.deductTimes` 顺手把
+`status` 置 2 的（`status = CASE WHEN remaining_times - #{times} <= 0 THEN 2 ELSE status END`），
+所以扫描条件就是 `status = 2`，不必重算一遍，也不会和扣次口径打架。
+
+**储值卡要说「余额」不是「次数」。** 储值卡余额扣到 0 同样是 `status = 2`，跟次卡共用
+一个状态值。如果文案统一写「次数已用完」，持储值卡的顾客会看懵。所以按 `cardType`
+分支：`STORED` 写「储值卡余额已用完，可到店充值后继续消费」，其余写
+「次卡次数已用完，可到店续卡后继续使用」。
+
+**一张卡一辈子只提醒一次。** 撤销核销（`addTimes`）会把 `status` 从 2 改回 1，之后再扣完
+又会变 2，按状态扫就会反复扫到同一张卡。这里不额外记录「提醒过」，靠
+`uk_msg_notice_dedup (notice_type, biz_no, member_id)` 唯一键兜住——`createIfAbsent`
+撞键返回 null，计数不增加。核销退次是纠错操作，本来就少见，真退次了再充再扣完，
+顾客也不该收到第二封「您用完了」。
+
+`NoticeController.generate()` 的返回体加了 `cardExhaust`，`NoticeScheduler` 每小时那次
+也一并调用，消息页的生成提示改成三段。
+
+### 验证
+
+451 个测试通过（新增 `ReminderGeneratorTest` 3 个）。真服务跑了一遍：造两张
+`status = 2` 的卡（一张次卡一张储值卡），`POST /admin/notices/generate` 返回
+`{"cardExhaust":2,...}`，两条消息文案分别正确；再调一次返回 0，唯一键挡住重复；
+`dispatch` 推出去 `sent=2`，库里两条都变 `send_status=1`。测试数据已清理。
+
 ## 下一步
 
 - 微信支付对接（`moxi-pay` 的微信通道仍是桩实现）—— 门店暂时只用支付宝

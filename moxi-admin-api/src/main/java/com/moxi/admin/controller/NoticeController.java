@@ -89,7 +89,11 @@ public class NoticeController {
     public Result<Map<String, Integer>> generate() {
         int appointments = reminderGenerator.generateAppointmentReminders();
         int cards = reminderGenerator.generateCardExpireReminders();
-        return Result.ok(Map.of("appointmentRemind", appointments, "cardExpire", cards));
+        int exhausted = reminderGenerator.generateCardExhaustReminders();
+        return Result.ok(Map.of(
+                "appointmentRemind", appointments,
+                "cardExpire", cards,
+                "cardExhaust", exhausted));
     }
 
     /** 立即推送一批，便于联调时不用等定时任务。 */

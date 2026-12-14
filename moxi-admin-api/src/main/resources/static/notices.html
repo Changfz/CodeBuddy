@@ -345,7 +345,10 @@ async function generate() {
     const r = await api('/admin/notices/generate', { method: 'POST' });
     const a = num(r.appointmentRemind);
     const c = num(r.cardExpire);
-    toast(a + c === 0 ? '没有需要提醒的预约或次卡' : '新增 ' + a + ' 条预约提醒、' + c + ' 条到期提醒');
+    const e = num(r.cardExhaust);
+    toast(a + c + e === 0
+      ? '没有需要提醒的预约或次卡'
+      : '新增 ' + a + ' 条预约提醒、' + c + ' 条到期提醒、' + e + ' 条次数用尽提醒');
     refresh();
   } catch (e) {
     toast(e.message, true);
