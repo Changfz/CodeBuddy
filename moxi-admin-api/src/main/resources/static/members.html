@@ -57,6 +57,7 @@
       <a class="nav-item" href="/member-levels.html"><svg aria-hidden="true"><use href="/icons.svg#i-users"/></svg><span>会员等级</span></a>
       <a class="nav-item" href="/staff.html"><svg aria-hidden="true"><use href="/icons.svg#i-users"/></svg><span>员工账号</span></a>
       <a class="nav-item" href="/store.html"><svg aria-hidden="true"><use href="/icons.svg#i-book"/></svg><span>门店资料</span></a>
+      <a class="nav-item" href="/permissions.html"><svg aria-hidden="true"><use href="/icons.svg#i-switch"/></svg><span>权限维护</span></a>
     </nav>
   </aside>
   <div class="sidebar-mask" id="sidebarMask"></div>
@@ -349,8 +350,10 @@ function renderDetail(a, cards, txs, pts) {
     </div>
 
     <div>
-      <div class="panel-head" style="padding:0 0 8px">
-        <h2>积分记录</h2><span class="note">${pts.length} 条</span>
+      <div class="panel-head" style="padding:0 0 8px;align-items:center">
+        <h2>积分记录</h2>
+        <span class="note">${pts.length} 条</span>
+        ${canAdjustPoints() ? '<button class="btn quiet sm" id="adjustPointsBtn" data-id="' + esc(a.id) + '">人工调整</button>' : ''}
       </div>
       <div class="tbl-wrap">
         <table class="tbl">
@@ -368,6 +371,63 @@ function renderDetail(a, cards, txs, pts) {
         </table>
       </div>
     </div>`;
+
+  const adj = $('adjustPointsBtn');
+  if (adj) {
+    adj.addEventListener('click', () => openPointsAdjust(adj.dataset.id, a.points));
+  }
+}
+
+/* 积分能不能人工调，看后端给的权限码；拿不到时按角色兜底（技师不给） */
+function canAdjustPoints() {
+  if (window.MOXI_ROLE && MOXI_ROLE.can) return MOXI_ROLE.can('points.adjust');
+  return true;
+}
+
+/* 人工调整积分。加减都走同一个入口，正负由输入框的符号决定。 */
+function openPointsAdjust(memberId, currentPoints) {
+  openDrawer('调整积分', `
+    <div class="field">
+      <label for="pDelta">调整分数</label>
+      <input id="pDelta" type="number" step="1" placeholder="加 100 填 100，扣 50 填 -50">
+      <small class="hint">当前 ${esc(num(currentPoints))} 分；扣成负数会被拒绝</small>
+    </div>
+    <div class="field">
+      <label for="pRemark">原因</label>
+      <input id="pRemark" type="text" maxlength="60" placeholder="例如 活动补发 / 前台登记错误修正">
+      <small class="hint">必填：这条记录会出现在会员的积分流水里，对账时靠它说明白</small>
+    </div>
+    <div class="form-row">
+      <button class="btn" id="pOk">确认调整</button>
+      <button class="btn quiet" id="pCancel">取消</button>
+    </div>`);
+
+  $('pCancel').addEventListener('click', closeDrawer);
+  $('pOk').addEventListener('click', async () => {
+    const delta = Number($('pDelta').value);
+    const remark = $('pRemark').value.trim();
+    if (!Number.isInteger(delta) || delta === 0) {
+      toast('请填写非 0 的整数分数', true);
+      return;
+    }
+    if (!remark) {
+      toast('请填写调整原因', true);
+      return;
+    }
+    $('pOk').disabled = true;
+    try {
+      await api('/admin/points/' + memberId + '/adjust', {
+        method: 'POST',
+        body: JSON.stringify({ delta, remark })
+      });
+      closeDrawer();
+      toast('已' + (delta > 0 ? '加' : '扣') + Math.abs(delta) + ' 分');
+      loadMembers();
+    } catch (e) {
+      $('pOk').disabled = false;
+      toast(e.message, true);
+    }
+  });
 }
 
 /* ===================== 事件 ===================== */

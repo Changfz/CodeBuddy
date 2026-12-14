@@ -36,6 +36,9 @@ function logout(silent) {
   sessionStorage.removeItem(TOKEN_KEY);
   sessionStorage.removeItem(NAME_KEY);
   sessionStorage.removeItem(ROLE_KEY);
+  // 权限缓存也得清：不清的话换账号登录会沿用上一位的菜单，
+  // 看着像「新账号有了不该有的权限」
+  if (window.MOXI_ROLE) MOXI_ROLE.clearPermissions();
   // 登录框要重新出现：<html> 上的 authed 不摘掉，CSS 会一直把它藏着
   if (window.MOXI_ROLE) MOXI_ROLE.markAuthed();
   if (!silent) toast('已退出');
@@ -205,8 +208,10 @@ function enterApp() {
   // 登录人显示在侧栏底部，由 shell.js 统一渲染，页面不再各写一遍
   if (window.MOXI_SHELL) MOXI_SHELL.syncFoot();
   if (window.MOXI_SHELL) MOXI_SHELL.syncAccount();
-  if (!MOXI_ROLE.guardPage()) return;
+  // 先按本地缓存画导航（不等网络，首帧就有菜单），再向服务端要真值纠正一次
   MOXI_ROLE.applyNav();
+  MOXI_ROLE.refreshPermissions();
+  if (!MOXI_ROLE.guardPage()) return;
 }
 
 /* 角色判断都放在 role-guard.js：老页面不走这个文件，权限表得共享 */

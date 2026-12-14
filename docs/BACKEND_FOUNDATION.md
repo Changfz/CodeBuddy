@@ -1583,12 +1583,119 @@ x=262，对齐。开满 13 个标签时标签条 `scrollWidth` 928 > 可视宽�
 标题和账号纹丝不动。拦掉 `/shell.js`（标签条不注入）页头仍是 69px，不再有那一下跳动。
 430px 窄屏页头 73px，两排结构不变。379 个后端测试全通过（纯前端改动，未触碰 Java）。
 
+## 十六期：权限维护页
+
+十二期把权限做成了真正的权限，但规则硬编码在 `SecurityConfig` 里——加一个角色、
+调一条规则都要改代码发版，而 `sys_role_permission` 那张表一直空着。这一期把规则
+搬进表，并做出能改它的页面。
+
+### 权限目录
+
+`moxi-system/.../support/PermissionCatalog.java` 是唯一一份权限清单，26 条，
+每条带编码、中文名、分组、对应页面、一句说明：
+
+```java
+public record Permission(String code, String name, String group, String page, String note) {}
+```
+
+分四组：门店 9 条、客户 4 条、经营 3 条、系统 10 条。`page` 为 `null` 表示纯接口权限
+（例如 `points.adjust`：没有独立页面，只是会员详情里的一个按钮）。
+`SecurityConfig` 不再写角色名，一律 `hasAuthority("PERM_" + 权限码)`，
+`JwtAuthenticationFilter` 每请求查库取该角色的权限码，同时挂上 `ROLE_xxx` 与 `PERM_xxx`。
+
+**为什么每请求查库**：权限改了要立即生效。token 里带权限快照的话，撤权之后那人
+还能用旧 token 干到过期为止，最长两小时。
+
+### 管理员不可改
+
+`RolePermissionServiceImpl` 里 `ADMIN` 恒返回全量、`save()` 直接抛
+「总部管理员的权限固定为全部，不能修改」。页面上那一列画成只读、勾选框 `disabled`。
+
+**理由不是「管理员特殊」**：能改管理员权限的人，就能把管理员的权限勾掉；
+勾错一次之后没有任何账号有权限再改回来，只能进数据库手改。
+这是唯一一处宁可牺牲灵活性也要保住的入口。
+
+### 空表兜底
+
+表里查不到某角色的行时，`codesOf()` 返回 `defaultsOf(roleCode)`——就是迁库之前
+`SecurityConfig` 里那份硬编码矩阵。**空集合会让所有人立刻失权，比用默认值危险得多**，
+而老环境升级上来没跑 v8 脚本是常态。表里只要有行就以表为准，不再拿默认值盖回来。
+
+### 前端不再抄权限表
+
+`role-guard.js` 原来的 `PAGES_BY_ROLE` 是第二份权限表，和后端各写一遍，
+改一处忘一处就出现「菜单里有、点开 403」。现在：
+
+| 接口 | 作用 |
+| --- | --- |
+| `MOXI_ROLE.can(code)` | 有该权限码吗；还没拿到清单时放行（后端会挡） |
+| `MOXI_ROLE.codes()` | 当前账号的权限码清单 |
+| `MOXI_ROLE.setPermissions(pages, codes)` | 把 `/admin/permissions/mine` 的结果写进缓存 |
+| `MOXI_ROLE.refreshPermissions()` | 向服务端要一次真值，纠正本地缓存 |
+| `MOXI_ROLE.clearPermissions()` | 退出登录时清掉，避免换账号沿用上一位的菜单 |
+
+跳页流程是「先按缓存画、再要真值纠正」：缓存命中时首帧就有正确菜单，不用等网络；
+缓存和真值不一致时（店长刚改了权限）这一次纠正就把菜单改对。
+`PAGES_BY_ROLE` 只留作拿不到服务端结果时的兜底。
+
+`app.js` 的 `enterApp()` 改成 `applyNav(); refreshPermissions(); guardPage()`；
+`logout()` 补了 `clearPermissions()`——不清的话换账号登录会沿用上一位的菜单，
+看着像「新账号有了不该有的权限」。
+
+### 一处必须放行的接口
+
+`GET /admin/permissions/mine` 走 `authenticated()`，不能挂 `permission.manage`。
+它是每个页面进来都要拿的菜单清单，挡掉的话收银员打开任意一页都只剩兜底菜单
+（实测就是这样：改之前收银员 `mine` 返回 403，侧栏退回 `PAGES_BY_ROLE`）。
+矩阵本身（`GET /admin/permissions`）和保存、重置仍要 `permission.manage`。
+
+### 迁移脚本的排序规则坑
+
+`db/migration_v8_role_permission.sql` 用存储过程逐条 `CALL grant_permission(...)` 写入
+店长 26 条、收银员 18 条、技师 6 条（管理员不落库）。第一版直接写
+`WHERE role_code = p_role_code`，本机报错：
+
+```
+ERROR 1267 (HY000): Illegal mix of collations
+(utf8mb4_0900_ai_ci,IMPLICIT) and (utf8mb4_unicode_ci,IMPLICIT) for operation '='
+```
+
+存储过程参数跟的是连接/建库的默认排序规则，表列是另一套。两边显式 `COLLATE
+utf8mb4_unicode_ci` 才比得上（选 `unicode_ci` 而不是 `0900_ai_ci`：前者 5.7 与 8.0 都有）。
+
+### 会员详情补了人工调积分入口
+
+后端 `POST /admin/points/{memberId}/adjust` 七期就有，但十六个页面里没有任何入口。
+现在会员详情抽屉的「积分记录」右上角有「人工调整」按钮，只在有 `points.adjust`
+时出现（店长以上；技师与收银员看不到）。
+
+弹窗两个字段：调整分数（加 100 填 100、扣 50 填 -50）、原因（必填）。
+**原因必填**：这条记录会进会员的积分流水，对账时靠它说明白。
+扣成负数由后端拒绝，页面把原话显示出来（实测扣 1000000 分时提示
+「积分不足，当前 120 分，要扣 1000000 分」，按钮恢复可点，不会卡死）。
+
+### 验证
+
+`mvn -o test` 全仓 405 个测试通过（新增 `RolePermissionServiceTest` 14 个、
+`PermissionControllerTest` 12 个）。服务实跑（本机 3306 + 8081）：
+
+- 管理员 `GET /admin/permissions` → `catalog 26 / roles [ADMIN locked=true, 其余 false] /
+  matrix {ADMIN:26, STORE_MANAGER:26, CASHIER:18, THERAPIST:6}`
+- 收银员 `GET /admin/permissions/mine` → 200，18 个码 / 11 个页面；
+  `GET /admin/permissions` → 403，`GET /admin/staff` → 403，`GET /admin/orders` → 200
+- 给技师加 `report.view` 后**不重新登录**，技师同一 token 请求
+  `/admin/report/summary` 立刻从 403 变 200；`POST .../reset` 之后又变回 403
+- 技师导航只剩「概览 预约 排班 消息 会员 项目」六项；撤掉 `member.view` 后刷新，
+  「会员」当场消失；直接敲 `/members.html`、`/permissions.html` 被弹回 `/index.html`
+- 权限页布局与其余 16 页一致：页头 69px、`h1` 在 x=262、`.wrap` 在 x=260 宽 996；
+  表格 26 行 × 4 列共 104 个勾选框，其中管理员那 26 个 `disabled`
+- 勾掉一格 → 该行左侧出现金色竖条、保存按钮变「保存（1 个角色）」；
+  保存后 toast「已保存，收银员 的权限立即生效」，行标记与按钮状态复位；
+  「恢复默认」先弹确认，确认后库里收银员回到 18 条
+
 ## 下一步
 
-- 权限维护页：现在角色规则硬编码在 `SecurityConfig`，加角色要改代码。
-  `sys_role_permission` 表已建但空着，做出维护页之后可以把规则迁进去
-- 微信支付对接（`moxi-pay` 的微信通道仍是桩实现）—— 门店暂时只用支付宝，
-  优先级低于上面一项
+- 微信支付对接（`moxi-pay` 的微信通道仍是桩实现）—— 门店暂时只用支付宝
 - 微信订阅消息：实现 `NoticeSender` 的 WECHAT 通道即可接入；通道没接入时
   `dispatchDue` 会跳过该条并保持待发送，实现上线后自动补发
 - 小程序前端（当前仅有后端接口）
