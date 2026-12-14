@@ -459,6 +459,13 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
     }
 
     @Override
+    public List<OrderView> listByMember(Long memberId, Integer status, int limit, int offset) {
+        int size = Math.min(Math.max(limit, 1), 50);
+        int skip = Math.max(offset, 0);
+        return orderQueryMapper.selectByMember(memberId, status, size, skip);
+    }
+
+    @Override
     public OrderView.Summary summary() {
         LocalDateTime todayStart = LocalDateTime.now().toLocalDate().atStartOfDay();
         LocalDateTime tomorrowStart = todayStart.plusDays(1);

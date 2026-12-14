@@ -1,0 +1,46 @@
+<view class="page">
+  <view class="filter-bar">
+    <view
+      wx:for="{{filters}}"
+      wx:key="label"
+      class="filter-item {{filter === item.value ? 'filter-active' : ''}}"
+      data-value="{{item.value}}"
+      bindtap="onFilterTap"
+    >{{item.label}}</view>
+  </view>
+
+  <view wx:if="{{loading}}" class="empty">加载中…</view>
+
+  <view wx:elif="{{orders.length === 0}}" class="empty">
+    <text class="empty-icon">▤</text>
+    <view>暂无订单</view>
+  </view>
+
+  <view wx:else class="wrap">
+    <view
+      wx:for="{{orders}}"
+      wx:key="id"
+      class="order-item"
+      data-id="{{item.id}}"
+      bindtap="goOrder"
+    >
+      <view class="row-between">
+        <text class="meta order-no">{{item.orderNo}}</text>
+        <text class="tag {{item.statusClass}}">{{item.statusText}}</text>
+      </view>
+
+      <view class="row-between mt-16">
+        <view class="col">
+          <view class="order-type">{{item.orderType === 'CARD' ? '卡项购买' : item.orderType === 'RECHARGE' ? '储值充值' : '商品购买'}}</view>
+          <view class="meta mt-4">{{item.timeText}}</view>
+        </view>
+        <view class="money order-amount">¥{{item.payText}}</view>
+      </view>
+
+      <view wx:if="{{item.canPay}}" class="order-foot">
+        <text class="meta">待支付</text>
+        <text class="pay-hint">去支付 ›</text>
+      </view>
+    </view>
+  </view>
+</view>

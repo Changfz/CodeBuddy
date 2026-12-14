@@ -41,6 +41,14 @@ public interface OrderService {
     /** 订单详情：带明细，供收银小票与核对。订单不存在时返回 null。 */
     OrderView detail(Long orderId);
 
+    /**
+     * 某个会员自己的订单，倒序（小程序「我的订单」）。
+     *
+     * <p>按 {@code member_id} 取而不是按手机号：柜台建档还没绑号的会员
+     * 手机号是空的，按号查会一条都查不出来。
+     */
+    List<OrderView> listByMember(Long memberId, Integer status, int limit, int offset);
+
     /** 列表页顶部概览：今日成交、今日实收、待支付笔数、今日退款。 */
     OrderView.Summary summary();
 }

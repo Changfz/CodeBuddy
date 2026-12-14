@@ -1,5 +1,6 @@
 package com.moxi.app.config;
 
+import com.moxi.app.security.AppAuthEntryPoint;
 import com.moxi.app.security.AppJwtFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -18,9 +19,11 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 public class AppSecurityConfig {
 
     private final AppJwtFilter jwtFilter;
+    private final AppAuthEntryPoint authEntryPoint;
 
-    public AppSecurityConfig(AppJwtFilter jwtFilter) {
+    public AppSecurityConfig(AppJwtFilter jwtFilter, AppAuthEntryPoint authEntryPoint) {
         this.jwtFilter = jwtFilter;
+        this.authEntryPoint = authEntryPoint;
     }
 
     @Bean
@@ -31,6 +34,9 @@ public class AppSecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/app/auth/login").permitAll()
                         .requestMatchers(HttpMethod.GET, "/app/catalog/**").permitAll()
                         .anyRequest().authenticated())
+                // 必须显式给 entryPoint，否则未登录是 403 + 空响应体，
+                // 前端识别不出「该重新登录」还是「接口坏了」
+                .exceptionHandling(e -> e.authenticationEntryPoint(authEntryPoint))
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }

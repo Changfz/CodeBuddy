@@ -1,0 +1,52 @@
+<view class="page">
+  <view class="filter-bar">
+    <view
+      wx:for="{{filters}}"
+      wx:key="value"
+      class="filter-item {{filter === item.value ? 'filter-active' : ''}}"
+      data-value="{{item.value}}"
+      bindtap="onFilterTap"
+    >{{item.label}}</view>
+  </view>
+
+  <view wx:if="{{loading}}" class="empty">加载中…</view>
+
+  <view wx:elif="{{cards.length === 0}}" class="empty">
+    <text class="empty-icon">▣</text>
+    <view>暂无会员卡</view>
+  </view>
+
+  <view wx:else class="wrap">
+    <view
+      wx:for="{{cards}}"
+      wx:key="id"
+      class="card-item {{item.dimmed ? 'card-dim' : ''}}"
+      data-id="{{item.id}}"
+      bindtap="goCard"
+    >
+      <view class="row-between">
+        <view class="row gap-8">
+          <text class="card-name">{{item.cardName}}</text>
+          <text class="tag tag-muted">{{item.typeText}}</text>
+        </view>
+        <text class="tag {{item.statusClass}}">{{item.statusText}}</text>
+      </view>
+
+      <view class="card-value mt-16">
+        <block wx:if="{{item.balanceText !== null}}">
+          <text class="money card-num">¥{{item.balanceText}}</text>
+          <text class="meta card-unit">余额</text>
+        </block>
+        <block wx:elif="{{item.timesText !== null}}">
+          <text class="card-num num">{{item.timesText}}</text>
+          <text class="meta card-unit">剩余 / 总次数</text>
+        </block>
+      </view>
+
+      <view class="row-between mt-16">
+        <text class="meta">{{item.expireText}}</text>
+        <text class="chevron">›</text>
+      </view>
+    </view>
+  </view>
+</view>

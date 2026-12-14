@@ -1,0 +1,61 @@
+<view class="page">
+  <view wx:if="{{!logged}}" class="login-tip">
+    <text class="tip-icon">◍</text>
+    <view class="tip-text">登录后查看会员信息</view>
+    <button class="btn tip-btn" bindtap="goLogin">立即登录</button>
+  </view>
+
+  <block wx:else>
+    <view class="me-head">
+      <view class="avatar">沐</view>
+      <view class="col">
+        <view class="me-phone">{{phoneText}}</view>
+        <view class="me-sub">会员编号 {{me.id}}</view>
+      </view>
+    </view>
+
+    <view class="stat-row">
+      <view class="stat-item" bindtap="goCards">
+        <view class="stat-num num">{{counts.cards}}</view>
+        <view class="stat-label">卡包</view>
+      </view>
+      <view class="stat-item" bindtap="goAppointments">
+        <view class="stat-num num">{{counts.appointments}}</view>
+        <view class="stat-label">待赴约</view>
+      </view>
+      <view class="stat-item" bindtap="goOrders">
+        <view class="stat-num num">{{counts.orders}}</view>
+        <view class="stat-label">订单</view>
+      </view>
+    </view>
+
+    <view class="wrap mt-24">
+      <view class="menu-card">
+        <view class="menu-item" bindtap="goCards">
+          <text class="menu-icon">▣</text>
+          <text class="menu-text">我的卡包</text>
+          <text class="chevron">›</text>
+        </view>
+        <view class="menu-item" bindtap="goOrders">
+          <text class="menu-icon">▤</text>
+          <text class="menu-text">我的订单</text>
+          <text class="chevron">›</text>
+        </view>
+        <view class="menu-item" bindtap="goAppointments">
+          <text class="menu-icon">◷</text>
+          <text class="menu-text">我的预约</text>
+          <text class="chevron">›</text>
+        </view>
+        <view class="menu-item" bindtap="goNotices">
+          <text class="menu-icon">✉</text>
+          <text class="menu-text">消息中心</text>
+          <text class="chevron">›</text>
+        </view>
+      </view>
+
+      <view class="logout-wrap">
+        <button class="btn-plain" bindtap="onLogout">退出登录</button>
+      </view>
+    </view>
+  </block>
+</view>

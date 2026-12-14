@@ -1,0 +1,64 @@
+.filter-bar {
+  display: flex;
+  gap: 12rpx;
+  padding: 24rpx 32rpx;
+  background: var(--paper);
+}
+
+.filter-item {
+  flex: 1;
+  text-align: center;
+  padding: 14rpx 0;
+  border-radius: 10rpx;
+  font-size: 26rpx;
+  color: var(--ink-2);
+  background: var(--surface);
+  border: 1rpx solid var(--hair);
+}
+
+.filter-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fffdf9;
+}
+
+.card-item {
+  background: var(--surface);
+  border: 1rpx solid var(--hair);
+  border-radius: 20rpx;
+  padding: 28rpx;
+  margin-bottom: 20rpx;
+}
+
+.card-dim {
+  opacity: .58;
+}
+
+.card-name {
+  font-size: 30rpx;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.card-value {
+  display: flex;
+  align-items: baseline;
+  gap: 10rpx;
+}
+
+.card-num {
+  font-size: 44rpx;
+  font-weight: 600;
+  color: var(--accent-deep);
+  line-height: 1.2;
+}
+
+.card-unit {
+  color: var(--muted);
+}
+
+.chevron {
+  font-size: 40rpx;
+  color: #dfd3c2;
+  line-height: 1;
+}

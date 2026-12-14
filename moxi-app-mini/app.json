@@ -1,0 +1,50 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/shop/shop",
+    "pages/goods/goods",
+    "pages/booking/booking",
+    "pages/appointments/appointments",
+    "pages/cards/cards",
+    "pages/card/card",
+    "pages/orders/orders",
+    "pages/order/order",
+    "pages/notices/notices",
+    "pages/mine/mine",
+    "pages/login/login"
+  ],
+  "window": {
+    "backgroundTextStyle": "dark",
+    "navigationBarBackgroundColor": "#f7f2ea",
+    "navigationBarTitleText": "沐溪",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#f7f2ea"
+  },
+  "tabBar": {
+    "color": "#6f6459",
+    "selectedColor": "#b4552f",
+    "backgroundColor": "#fffdf9",
+    "borderStyle": "white",
+    "list": [
+      {
+        "pagePath": "pages/index/index",
+        "text": "首页"
+      },
+      {
+        "pagePath": "pages/shop/shop",
+        "text": "商城"
+      },
+      {
+        "pagePath": "pages/booking/booking",
+        "text": "预约"
+      },
+      {
+        "pagePath": "pages/mine/mine",
+        "text": "我的"
+      }
+    ]
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents"
+}

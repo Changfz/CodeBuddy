@@ -1,0 +1,103 @@
+<view class="page">
+  <view class="tab-bar">
+    <view
+      class="tab-item {{tab === 'goods' ? 'tab-active' : ''}}"
+      data-tab="goods"
+      bindtap="onTabTap"
+    >商品</view>
+    <view
+      class="tab-item {{tab === 'cards' ? 'tab-active' : ''}}"
+      data-tab="cards"
+      bindtap="onTabTap"
+    >卡项</view>
+  </view>
+
+  <block wx:if="{{tab === 'goods'}}">
+    <view class="search-bar">
+      <view class="search-box">
+        <text class="search-icon">⌕</text>
+        <input
+          class="search-input"
+          placeholder="搜索商品"
+          placeholder-class="search-ph"
+          value="{{keyword}}"
+          bindinput="onSearchInput"
+          bindconfirm="onSearch"
+          confirm-type="search"
+        />
+        <text wx:if="{{keyword}}" class="search-clear" bindtap="onClearSearch">×</text>
+      </view>
+    </view>
+
+    <scroll-view class="cat-scroll" scroll-x enable-flex>
+      <view class="cat-row">
+        <view
+          wx:for="{{categories}}"
+          wx:key="id"
+          class="cat-item {{activeCategory === item.id ? 'cat-active' : ''}}"
+          data-id="{{item.id}}"
+          bindtap="onCategoryTap"
+        >{{item.name}}</view>
+      </view>
+    </scroll-view>
+
+    <view wx:if="{{loading}}" class="empty">加载中…</view>
+
+    <view wx:elif="{{goods.length === 0}}" class="empty">
+      <text class="empty-icon">◈</text>
+      <view>暂无商品</view>
+    </view>
+
+    <view wx:else class="wrap goods-list">
+      <view
+        wx:for="{{goods}}"
+        wx:key="id"
+        class="goods-item {{item.soldOut ? 'goods-soldout' : ''}}"
+        data-id="{{item.id}}"
+        bindtap="goGoods"
+      >
+        <view class="goods-thumb">
+          <image wx:if="{{item.mainImage}}" src="{{item.mainImage}}" mode="aspectFill" class="goods-img" />
+          <text wx:else class="goods-thumb-ph">◈</text>
+        </view>
+        <view class="goods-info">
+          <view class="goods-name">{{item.name}}</view>
+          <view wx:if="{{item.subtitle}}" class="goods-sub">{{item.subtitle}}</view>
+          <view class="row-between mt-12">
+            <view class="row gap-8">
+              <text class="money goods-price">¥{{item.minPriceText}}</text>
+              <text wx:if="{{item.priceLabel}}" class="meta">{{item.priceLabel}}</text>
+            </view>
+            <text wx:if="{{item.soldOut}}" class="tag tag-muted">已售罄</text>
+            <text wx:else class="meta">库存 {{item.stock}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+  </block>
+
+  <block wx:else>
+    <view wx:if="{{cards.length === 0}}" class="empty">
+      <text class="empty-icon">▣</text>
+      <view>暂无可购卡项</view>
+    </view>
+
+    <view wx:else class="wrap card-list">
+      <view wx:for="{{cards}}" wx:key="id" class="buy-card">
+        <view class="row-between">
+          <view class="buy-card-name">{{item.name}}</view>
+          <text class="tag">{{item.typeText}}</text>
+        </view>
+        <view wx:if="{{item.valueText}}" class="buy-card-value">{{item.valueText}}</view>
+        <view wx:if="{{item.rules}}" class="meta mt-12">{{item.rules}}</view>
+        <view class="row-between mt-16">
+          <view class="row gap-8">
+            <text class="money buy-price">¥{{item.priceText}}</text>
+            <text class="meta">{{item.validText}}</text>
+          </view>
+          <button class="btn btn-sm" data-index="{{index}}" bindtap="onBuyCard">购买</button>
+        </view>
+      </view>
+    </view>
+  </block>
+</view>

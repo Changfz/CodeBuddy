@@ -1,0 +1,103 @@
+<view class="page">
+  <view wx:if="{{loading}}" class="empty">加载中…</view>
+
+  <block wx:else>
+    <view class="section">
+      <view class="section-title">选择项目</view>
+      <view class="project-list">
+        <view
+          wx:for="{{projects}}"
+          wx:key="id"
+          class="project-item {{activeProject.id === item.id ? 'project-active' : ''}}"
+          data-index="{{index}}"
+          bindtap="onProjectTap"
+        >
+          <view class="project-main">
+            <view class="project-name">{{item.name}}</view>
+            <view class="meta mt-4">{{item.durationText}}</view>
+          </view>
+          <view class="money project-price">¥{{item.priceText}}</view>
+        </view>
+      </view>
+    </view>
+
+    <block wx:if="{{activeProject}}">
+      <view class="section">
+        <view class="section-title">选择日期</view>
+        <scroll-view class="date-scroll" scroll-x enable-flex>
+          <view class="date-row">
+            <view
+              wx:for="{{dates}}"
+              wx:key="iso"
+              class="date-item {{activeDate === item.iso ? 'date-active' : ''}}"
+              data-iso="{{item.iso}}"
+              bindtap="onDateTap"
+            >
+              <view class="date-label">{{item.label}}</view>
+              <view class="date-week">{{item.weekday}}</view>
+            </view>
+          </view>
+        </scroll-view>
+      </view>
+
+      <view class="section">
+        <view class="section-title">选择技师</view>
+        <view class="chip-row">
+          <view
+            class="chip {{activeTherapistId === 0 ? 'chip-active' : ''}}"
+            data-id="0"
+            data-name="不限"
+            bindtap="onTherapistTap"
+          >不限</view>
+          <view
+            wx:for="{{therapists}}"
+            wx:key="id"
+            class="chip {{activeTherapistId === item.id ? 'chip-active' : ''}}"
+            data-id="{{item.id}}"
+            data-name="{{item.name}}"
+            bindtap="onTherapistTap"
+          >{{item.name}}</view>
+        </view>
+      </view>
+
+      <view class="section">
+        <view class="section-title">选择时段</view>
+        <view wx:if="{{slotsLoading}}" class="empty">查询中…</view>
+        <view wx:elif="{{slots.length === 0}}" class="empty">当天已无可用时段</view>
+        <view wx:else class="slot-grid">
+          <view
+            wx:for="{{slots}}"
+            wx:key="index"
+            class="slot-item {{activeSlot.startTime === item.startTime ? 'slot-active' : ''}} {{item.available ? '' : 'slot-off'}}"
+            data-index="{{index}}"
+            bindtap="onSlotTap"
+          >
+            <view class="slot-time num">{{item.timeText}}</view>
+            <view wx:if="{{!item.available}}" class="slot-reason">{{item.reason}}</view>
+            <view wx:elif="{{item.therapistName}}" class="slot-reason">{{item.therapistName}}</view>
+          </view>
+        </view>
+      </view>
+
+      <view class="section">
+        <view class="section-title">备注</view>
+        <textarea
+          class="remark-box"
+          placeholder="有特殊需求可以写在这里（选填）"
+          placeholder-class="remark-ph"
+          value="{{remark}}"
+          bindinput="onRemarkInput"
+          maxlength="100"
+        />
+      </view>
+    </block>
+  </block>
+
+  <view wx:if="{{activeProject}}" class="footer-bar">
+    <view class="col">
+      <view class="meta">{{activeSlot ? activeSlot.timeText + ' · ' + therapistName : '请选择时段'}}</view>
+      <view class="money total">¥{{activeProject.priceText}}</view>
+    </view>
+    <button class="btn flex-1" bindtap="onSubmit" disabled="{{!canSubmit}}">确认预约</button>
+  </view>
+</view>

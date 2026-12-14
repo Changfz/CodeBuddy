@@ -1,0 +1,65 @@
+.filter-bar {
+  display: flex;
+  gap: 12rpx;
+  padding: 24rpx 32rpx;
+}
+
+.filter-item {
+  flex: 1;
+  text-align: center;
+  padding: 14rpx 0;
+  border-radius: 10rpx;
+  font-size: 26rpx;
+  color: var(--ink-2);
+  background: var(--surface);
+  border: 1rpx solid var(--hair);
+}
+
+.filter-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fffdf9;
+}
+
+.order-item {
+  background: var(--surface);
+  border: 1rpx solid var(--hair);
+  border-radius: 20rpx;
+  padding: 28rpx;
+  margin-bottom: 20rpx;
+}
+
+.order-no {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: .02em;
+}
+
+.order-type {
+  font-size: 28rpx;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.order-amount {
+  font-size: 34rpx;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.order-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 20rpx;
+  padding-top: 20rpx;
+  border-top: 1rpx solid var(--hair);
+}
+
+.pay-hint {
+  font-size: 26rpx;
+  color: var(--accent);
+}
+
+.mt-4 {
+  margin-top: 4rpx;
+}

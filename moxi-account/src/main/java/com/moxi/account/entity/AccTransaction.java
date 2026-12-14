@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 /** 账户流水：次卡扣次 / 储值扣款 / 充值 / 退款，全部留痕。 */
 @Data
@@ -24,4 +25,6 @@ public class AccTransaction {
     private String bizNo;
     private String remark;
     private String operator;
+    /** 流水时间，由数据库默认值填充，Java 侧不设值。 */
+    private LocalDateTime createTime;
 }

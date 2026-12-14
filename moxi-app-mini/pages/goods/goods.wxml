@@ -1,0 +1,62 @@
+<view class="page" wx:if="{{!loading && goods}}">
+  <view class="hero-img">
+    <image wx:if="{{goods.mainImage}}" src="{{goods.mainImage}}" mode="aspectFill" class="hero-image" />
+    <view wx:else class="hero-placeholder">◈</view>
+  </view>
+
+  <view class="wrap mt-24">
+    <view class="card">
+      <view class="title">{{goods.name}}</view>
+      <view wx:if="{{goods.subtitle}}" class="meta mt-8">{{goods.subtitle}}</view>
+      <view class="row gap-8 mt-16">
+        <text class="money price">¥{{activeSku.priceText || '—'}}</text>
+        <text wx:if="{{activeSku && activeSku.stock != null}}" class="meta">库存 {{activeSku.stock}}</text>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="subtitle">选择规格</view>
+      <view class="sku-grid mt-16">
+        <view
+          wx:for="{{skus}}"
+          wx:key="id"
+          class="sku-item {{activeSku.id === item.id ? 'sku-active' : ''}} {{item.soldOut ? 'sku-disabled' : ''}}"
+          data-index="{{index}}"
+          bindtap="onSkuTap"
+        >
+          <view class="sku-name">{{item.skuName}}</view>
+          <view class="sku-price num">¥{{item.priceText}}</view>
+          <view wx:if="{{item.soldOut}}" class="sku-out">售罄</view>
+        </view>
+      </view>
+
+      <view class="hr"></view>
+
+      <view class="row-between">
+        <view class="subtitle">数量</view>
+        <view class="stepper">
+          <view class="step-btn {{quantity <= 1 ? 'step-off' : ''}}" bindtap="onMinus">−</view>
+          <view class="step-num num">{{quantity}}</view>
+          <view class="step-btn" bindtap="onPlus">＋</view>
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="{{goods.detail}}" class="card">
+      <view class="subtitle">商品详情</view>
+      <view class="body mt-12 detail-text">{{goods.detail}}</view>
+    </view>
+  </view>
+
+  <view class="footer-bar">
+    <view class="col">
+      <view class="meta">合计</view>
+      <view class="money total">¥{{totalText}}</view>
+    </view>
+    <button class="btn flex-1" bindtap="onBuy" disabled="{{!activeSku || activeSku.soldOut}}">
+      {{activeSku && activeSku.soldOut ? '已售罄' : '立即购买'}}
+    </button>
+  </view>
+</view>
+
+<view wx:elif="{{loading}}" class="empty">加载中…</view>

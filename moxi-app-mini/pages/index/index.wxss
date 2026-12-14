@@ -1,0 +1,142 @@
+.hero {
+  padding: 160rpx 48rpx 80rpx;
+  text-align: center;
+}
+
+.hero-title {
+  font-size: 64rpx;
+  font-weight: 600;
+  letter-spacing: .18em;
+  color: var(--ink);
+}
+
+.hero-sub {
+  font-size: 26rpx;
+  color: var(--muted);
+  margin-top: 16rpx;
+  letter-spacing: .06em;
+}
+
+.hero-btn {
+  margin-top: 56rpx;
+  width: 400rpx;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* 会员概览：深色压住整块，让余额数字跳出来 */
+.hero-member {
+  background: linear-gradient(160deg, #8f3f22 0%, #b4552f 58%, #c1734d 100%);
+  padding: 40rpx 40rpx 44rpx;
+  border-radius: 0 0 32rpx 32rpx;
+}
+
+.member-level {
+  font-size: 26rpx;
+  color: #f3e2d4;
+  letter-spacing: .1em;
+  background: rgba(255, 253, 249, .16);
+  padding: 6rpx 20rpx;
+  border-radius: 8rpx;
+}
+
+.notice-entry {
+  position: relative;
+  width: 64rpx;
+  height: 64rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.notice-icon {
+  font-size: 36rpx;
+  color: #f3e2d4;
+}
+
+.notice-dot {
+  position: absolute;
+  top: 4rpx;
+  right: 2rpx;
+  min-width: 30rpx;
+  height: 30rpx;
+  padding: 0 8rpx;
+  border-radius: 15rpx;
+  background: #fffdf9;
+  color: var(--accent-deep);
+  font-size: 20rpx;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.balance-row {
+  display: flex;
+  align-items: center;
+  margin-top: 40rpx;
+}
+
+.balance-item {
+  flex: 1;
+  text-align: center;
+}
+
+.balance-divider {
+  width: 1rpx;
+  height: 56rpx;
+  background: rgba(255, 253, 249, .22);
+}
+
+.balance-num {
+  font-size: 48rpx;
+  font-weight: 600;
+  color: #fffdf9;
+  line-height: 1.2;
+}
+
+.balance-label {
+  font-size: 22rpx;
+  color: #edd9c9;
+  margin-top: 6rpx;
+  letter-spacing: .04em;
+}
+
+.appoint-card {
+  border-left: 4rpx solid var(--accent);
+}
+
+.chevron {
+  font-size: 44rpx;
+  color: var(--hair-3, #dfd3c2);
+  line-height: 1;
+}
+
+.quick-grid {
+  display: flex;
+  gap: 20rpx;
+}
+
+.quick-item {
+  flex: 1;
+  background: var(--surface);
+  border: 1rpx solid var(--hair);
+  border-radius: 20rpx;
+  padding: 32rpx 0 28rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14rpx;
+}
+
+.quick-icon {
+  font-size: 40rpx;
+  color: var(--accent);
+  line-height: 1;
+}
+
+.quick-text {
+  font-size: 24rpx;
+  color: var(--ink-2);
+}

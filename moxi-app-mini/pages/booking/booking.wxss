@@ -1,0 +1,183 @@
+.section {
+  padding: 32rpx;
+  border-bottom: 1rpx solid var(--hair);
+}
+
+.section-title {
+  font-size: 26rpx;
+  color: var(--muted);
+  letter-spacing: .06em;
+  margin-bottom: 20rpx;
+}
+
+.project-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+
+.project-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24rpx 28rpx;
+  background: var(--surface);
+  border: 1rpx solid var(--hair);
+  border-radius: 16rpx;
+}
+
+.project-active {
+  border-color: var(--accent);
+  background: #fdf1ea;
+}
+
+.project-name {
+  font-size: 30rpx;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.project-price {
+  font-size: 30rpx;
+}
+
+.mt-4 {
+  margin-top: 4rpx;
+}
+
+.date-scroll {
+  white-space: nowrap;
+}
+
+.date-row {
+  display: flex;
+  gap: 16rpx;
+}
+
+.date-item {
+  flex-shrink: 0;
+  width: 128rpx;
+  padding: 20rpx 0;
+  border-radius: 14rpx;
+  background: var(--surface);
+  border: 1rpx solid var(--hair);
+  text-align: center;
+}
+
+.date-active {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.date-label {
+  font-size: 26rpx;
+  color: var(--ink);
+}
+
+.date-week {
+  font-size: 22rpx;
+  color: var(--muted);
+  margin-top: 6rpx;
+}
+
+.date-active .date-label,
+.date-active .date-week {
+  color: #fffdf9;
+}
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
+}
+
+.chip {
+  padding: 12rpx 32rpx;
+  border-radius: 28rpx;
+  background: var(--surface);
+  border: 1rpx solid var(--hair);
+  font-size: 26rpx;
+  color: var(--ink-2);
+}
+
+.chip-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fffdf9;
+}
+
+.slot-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
+}
+
+.slot-item {
+  width: 168rpx;
+  padding: 16rpx 8rpx;
+  border-radius: 14rpx;
+  background: var(--surface);
+  border: 1rpx solid var(--hair);
+  text-align: center;
+}
+
+.slot-active {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.slot-off {
+  background: var(--surface-3);
+  opacity: .55;
+}
+
+.slot-time {
+  font-size: 28rpx;
+  color: var(--ink);
+}
+
+.slot-active .slot-time {
+  color: #fffdf9;
+}
+
+.slot-reason {
+  font-size: 20rpx;
+  color: var(--muted);
+  margin-top: 4rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.slot-active .slot-reason {
+  color: #f0dccd;
+}
+
+.remark-box {
+  width: 100%;
+  height: 160rpx;
+  padding: 20rpx;
+  box-sizing: border-box;
+  background: var(--surface);
+  border: 1rpx solid var(--hair);
+  border-radius: 14rpx;
+  font-size: 26rpx;
+  color: var(--ink);
+}
+
+.remark-ph {
+  color: #b3a89b;
+}
+
+.total {
+  font-size: 38rpx;
+}
+
+/* 预约是 tabBar 页面，原生 tabBar 会盖住 fixed 底栏，往上让出一个 tabBar 的高度 */
+.footer-bar {
+  bottom: 100rpx;
+}
+
+.page {
+  padding-bottom: 280rpx;
+}

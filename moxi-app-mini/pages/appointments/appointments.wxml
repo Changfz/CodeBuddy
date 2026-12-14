@@ -1,0 +1,48 @@
+<view class="page">
+  <view class="filter-bar">
+    <view
+      wx:for="{{filters}}"
+      wx:key="value"
+      class="filter-item {{filter === item.value ? 'filter-active' : ''}}"
+      data-value="{{item.value}}"
+      bindtap="onFilterTap"
+    >{{item.label}}</view>
+  </view>
+
+  <view wx:if="{{loading}}" class="empty">加载中…</view>
+
+  <view wx:elif="{{appointments.length === 0}}" class="empty">
+    <text class="empty-icon">◷</text>
+    <view>暂无预约</view>
+    <view class="empty-btn">
+      <button class="btn-plain btn-sm" bindtap="goBooking">去预约</button>
+    </view>
+  </view>
+
+  <view wx:else class="wrap">
+    <view wx:for="{{appointments}}" wx:key="id" class="appoint-item">
+      <view class="row-between">
+        <view class="row gap-8">
+          <text class="appoint-date">{{item.dateLabel}}</text>
+          <text class="meta">{{item.weekday}}</text>
+        </view>
+        <text class="tag {{item.statusClass}}">{{item.statusText}}</text>
+      </view>
+
+      <view class="appoint-project mt-12">{{item.projectName}}</view>
+
+      <view class="row-between mt-12">
+        <view class="meta">{{item.startText}} - {{item.endText}}</view>
+        <view wx:if="{{item.therapistName}}" class="meta">技师 {{item.therapistName}}</view>
+      </view>
+
+      <view wx:if="{{item.cancellable}}" class="appoint-foot">
+        <button
+          class="btn-plain btn-sm"
+          data-id="{{item.id}}"
+          bindtap="onCancel"
+        >取消预约</button>
+      </view>
+    </view>
+  </view>
+</view>

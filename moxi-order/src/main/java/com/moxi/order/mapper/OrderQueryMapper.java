@@ -46,6 +46,30 @@ public interface OrderQueryMapper {
                                 @Param("limit") int limit,
                                 @Param("offset") int offset);
 
+    /**
+     * 某个会员自己的订单（小程序「我的订单」）。
+     *
+     * <p>不复用上面的 {@code selectViews}：那个按手机号过滤，而柜台建档的会员
+     * 可能还没绑手机号，一过滤就空；按手机号过滤还会把同号的重复档案混进来。
+     * 这里直接按 {@code member_id} 取，归属是硬的。
+     */
+    @Select("<script>"
+            + "SELECT o.id, o.order_no AS orderNo, o.order_type AS orderType, o.status, "
+            + "o.pay_type AS payType, o.cashier, o.seller_name AS sellerName, o.remark, "
+            + "o.total_amount AS totalAmount, o.discount_amount AS discountAmount, "
+            + "o.pay_amount AS payAmount, o.paid_amount AS paidAmount, "
+            + "o.refund_amount AS refundAmount, o.member_id AS memberId, "
+            + "m.phone AS memberPhone, o.pay_time AS payTime, o.create_time AS createTime "
+            + "FROM ord_order o LEFT JOIN mbr_member m ON m.id = o.member_id AND m.deleted = 0 "
+            + "WHERE o.deleted = 0 AND o.member_id = #{memberId} "
+            + "<if test='status != null'> AND o.status = #{status} </if>"
+            + "ORDER BY o.id DESC LIMIT #{limit} OFFSET #{offset}"
+            + "</script>")
+    List<OrderView> selectByMember(@Param("memberId") Long memberId,
+                                   @Param("status") Integer status,
+                                   @Param("limit") int limit,
+                                   @Param("offset") int offset);
+
     /** 单个会员的手机号，详情页显示「谁买的」。散客或会员已删返回 null。 */
     @Select("SELECT phone FROM mbr_member WHERE id = #{memberId} AND deleted = 0")
     String selectMemberPhone(@Param("memberId") Long memberId);

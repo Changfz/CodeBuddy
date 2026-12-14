@@ -1,0 +1,69 @@
+.status-bar {
+  background: linear-gradient(160deg, #8f3f22 0%, #b4552f 58%, #c1734d 100%);
+  padding: 40rpx 40rpx 36rpx;
+}
+
+.status-text {
+  font-size: 40rpx;
+  font-weight: 600;
+  color: #fffdf9;
+}
+
+.status-hint {
+  color: #edd9c9;
+  margin-top: 8rpx;
+}
+
+.order-no {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.item-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20rpx;
+}
+
+.item-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20rpx;
+}
+
+.item-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.item-name {
+  font-size: 28rpx;
+  color: var(--ink);
+}
+
+.item-amount {
+  font-size: 28rpx;
+  flex-shrink: 0;
+}
+
+.discount {
+  color: var(--accent);
+}
+
+.pay-amount {
+  font-size: 38rpx;
+  font-weight: 600;
+}
+
+.remark {
+  max-width: 420rpx;
+  text-align: right;
+}
+
+.total {
+  font-size: 38rpx;
+}
+
+.page {
+  padding-bottom: 180rpx;
+}

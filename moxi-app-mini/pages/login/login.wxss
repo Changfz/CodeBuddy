@@ -1,0 +1,61 @@
+.login-page {
+  min-height: 100vh;
+  padding-top: 120rpx;
+}
+
+.brand {
+  text-align: center;
+  margin-bottom: 80rpx;
+}
+
+.brand-mark {
+  width: 128rpx;
+  height: 128rpx;
+  margin: 0 auto 28rpx;
+  border-radius: 32rpx;
+  background: var(--accent);
+  color: #fffdf9;
+  font-size: 64rpx;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  letter-spacing: .04em;
+}
+
+.brand-name {
+  font-size: 44rpx;
+  font-weight: 600;
+  letter-spacing: .16em;
+  color: var(--ink);
+}
+
+.brand-slogan {
+  font-size: 26rpx;
+  color: var(--muted);
+  margin-top: 12rpx;
+  letter-spacing: .04em;
+}
+
+.hint {
+  text-align: center;
+  font-size: 24rpx;
+  color: var(--muted);
+  margin-top: 32rpx;
+}
+
+.phone-input {
+  height: 92rpx;
+  background: var(--surface-2);
+  border: 1rpx solid var(--hair-2);
+  border-radius: 16rpx;
+  padding: 0 28rpx;
+  font-size: 32rpx;
+  letter-spacing: .08em;
+  color: var(--ink);
+}
+
+.phone-placeholder {
+  color: #b3a89b;
+  letter-spacing: 0;
+}

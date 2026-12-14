@@ -245,6 +245,16 @@ UPDATE acc_member_card SET remaining_times = remaining_times - #{times},
 | GET | `/checkouts` | 到店消费记录 |
 | GET | `/notices`、`/notices/unread-count` | 消息列表 / 未读数 |
 | POST | `/notices/{id}/read` | 标记已读 |
+| GET | `/home` | 首页聚合：会员卡概览、未读数、下次预约、快捷入口 |
+| GET | `/catalog/goods/categories` | 商品分类（公开） |
+| GET | `/catalog/goods?categoryId&keyword` | 商品列表（公开，带最低价与售罄标记） |
+| GET | `/catalog/goods/{id}` | 商品详情（公开，带 SKU） |
+| GET | `/catalog/cards` | 在售卡项（公开） |
+| GET | `/catalog/recharge-rules` | 充值规则（公开） |
+| GET | `/orders?status&limit&offset` | 我的订单，按 `member_id` 取 |
+| POST | `/orders` | 自助下单（`itemType` = `GOODS`/`CARD`） |
+| GET | `/orders/{id}` | 订单详情（越权 404） |
+| POST | `/orders/{id}/pay-balance` | 储值余额支付 |
 
 ## 越权防护约定
 
@@ -2112,13 +2122,86 @@ remark 写「销售出库：艾条 10 支装」便于人工对账。
 
 测试数据已清理（订单、流水删除，库存复位 98）。
 
+## 二十六期：小程序前端
+
+后端接口从二期就在，但一直没人调——「小程序」在仓库里只是个目录名。
+这期把 `moxi-app-mini/` 从零建起来，会员真正能用手机看卡、买卡、买商品、约技师。
+
+### 页面结构
+
+底部四个 tab：首页 / 商城 / 预约 / 我的，其余是二级页。
+
+| 页面 | 干什么 |
+|---|---|
+| `pages/index` | 会员卡概览（余额、剩余次数、生效卡数）、未读消息、下次预约、快捷入口；未登录显示登录引导 |
+| `pages/shop` | 商品与卡项两个 tab，商品带搜索与分类横向条 |
+| `pages/goods` | SKU 选择、数量加减、立即购买 |
+| `pages/booking` | 7 天日期条、选项目、选技师、选时段、备注、提交 |
+| `pages/appointments` | 我的预约，可取消 |
+| `pages/cards` | 卡包，按生效中 / 已用完 / 已过期筛 |
+| `pages/card` | 单卡详情 + 消费流水 |
+| `pages/orders` | 我的订单，按状态筛 |
+| `pages/order` | 订单详情 + 余额支付 |
+| `pages/notices` | 站内信，点开即已读 |
+| `pages/mine` | 资料、三格统计、菜单、退出登录 |
+| `pages/login` | 微信登录 + 绑手机号 |
+
+配色直接搬后台那套 CSS 变量（`--paper`/`--ink`/`--accent`），
+会员在手机和柜台看到的是同一家店，不另起一套色。
+
+### 三个踩过的坑
+
+**`itemId` 传 SKU 不传 SPU。** 小程序下单走的是同一个 `OrderService.createOrder`，
+`case "GOODS"` 里 `skuMapper.selectById(itemId)` 取价——传商品 id 会取不到 SKU
+直接报错。价格由服务端定，前端传的 `price` 一律被忽略（实测传 `0.01` 仍按 58 元计）。
+
+**状态码两边必须对齐。** 前端 `format.js` 原先的订单状态表把 2 写成「已完成」、
+预约状态从 1 起算把 0 显示成「未知」，都是错的。权威值：
+
+- 订单 `status`：`0` 待支付 / `1` 已支付 / `2` 部分退款 / `3` 已退款 / `4` 已取消
+- 预约 `status`：`0` 待确认 / `1` 已确认 / `2` 已到店 / `3` 已完成 / `4` 已取消 / `5` 爽约
+
+同一处错误还带出两个联动 bug：预约页「可取消」原先按 `status===1||2` 判断，
+把已到店的单也给了取消按钮；首页「待赴约」计数漏了 `status=0` 的单。
+
+**未登录曾经回 403 + 空响应体。** `moxi-app-api` 没配 `AuthenticationEntryPoint`，
+Spring Security 默认给未认证请求回 403 且 body 为空；而 `request.js` 只认 401
+来清 token 跳登录。结果会员登录过期后看到的是「请求失败」，
+不是被引导重新登录。补 `AppAuthEntryPoint` 回 401 + JSON 后对齐。
+
+### 一处后端真 bug
+
+`AppHomeController.nextAppointment()` 原写
+`if (a.getStatus() != 1 && a.getStatus() != 2) continue;`，
+把 2（已到店）当成了「还没发生」，首页会一直挂着已经做完的单。
+改为只认 `0` 和 `1`。
+
+### 验证
+
+全量 **500 个测试通过**（后台 152 + 小程序 49 + 其余模块），
+小程序端新增 `AppAuthEntryPointTest`。
+
+真服务（8082，`WECHAT_MOCK_OPENID=mock-openid` + `code=1` 登录成会员 1）跑通全链路：
+
+- 买商品 2 件：传 `price:0.01` 被忽略，按 58×2=116 计；余额支付后订单 `status=1`、
+  `payType=BALANCE`，储值卡 5022 → 4906，库存 98 → 96。
+- 买卡 1080 元：支付后**自动开出新次卡**（剩 10 次、`status=1`、挂订单号）。
+- 预约 15:00：该时段及相邻格子变 `available=false`「已被预约」；取消后 `status=4`。
+- 取消别人的预约（id=1）：404「预约不存在」。
+- 无 token / 坏 token：401 + `{"code":401,"message":"未登录或登录已过期"}`；
+  `/app/catalog/**` 仍公开 200。
+
+测试数据已清理（订单、流水、新开卡、预约删除，库存复位 98，余额复位 5022）。
+
 ## 下一步
 
 - 微信支付对接（`moxi-pay` 的微信通道仍是桩实现）—— 门店暂时只用支付宝
 - 微信订阅消息通道已接入（二十一期）：配 `MOXI_WECHAT_NOTICE_ENABLED=true` +
   `WECHAT_APPID`/`WECHAT_SECRET` + 三个 `WECHAT_TPL_*` 模板 id 即可开；
   没绑微信的会员自动降级发站内信
-- 小程序前端（当前仅有后端接口）
+- 小程序前端已落地（二十六期）：`moxi-app-mini/` 共 12 个页面，
+  覆盖看卡、买卡、买商品、约技师、订单与消息；微信支付通道仍缺，
+  小程序端目前只能用**储值余额**支付，充值入口也还没做
 - 管理端十六个页面已覆盖概览、收银、订单、预约、排班、会员、充值、项目、库存、报表、
   提成、消息、充值规则、会员等级、员工账号、门店资料
 - 账号菜单已在右上角收口（十三期），头像上传、切换账号、退出登录都在里面；

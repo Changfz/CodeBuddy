@@ -1,0 +1,80 @@
+<view class="page">
+  <!-- 未登录：只给入口，不摆一堆空数据 -->
+  <block wx:if="{{!logged && !loading}}">
+    <view class="hero">
+      <view class="hero-title">沐溪</view>
+      <view class="hero-sub">会员权益 · 在线预约 · 商城选购</view>
+      <button class="btn hero-btn" bindtap="goLogin">登录 / 注册</button>
+    </view>
+  </block>
+
+  <block wx:else>
+    <!-- 会员卡概览 -->
+    <view class="hero-member">
+      <view class="row-between">
+        <view class="member-level">{{levelName}}</view>
+        <view class="notice-entry" bindtap="goNotices">
+          <text class="notice-icon">✉</text>
+          <text wx:if="{{unread > 0}}" class="notice-dot">{{unread}}</text>
+        </view>
+      </view>
+
+      <view class="balance-row">
+        <view class="balance-item">
+          <view class="balance-num num">{{balance}}</view>
+          <view class="balance-label">储值余额（元）</view>
+        </view>
+        <view class="balance-divider"></view>
+        <view class="balance-item">
+          <view class="balance-num num">{{remainingTimes}}</view>
+          <view class="balance-label">剩余次数</view>
+        </view>
+        <view class="balance-divider"></view>
+        <view class="balance-item">
+          <view class="balance-num num">{{points}}</view>
+          <view class="balance-label">积分</view>
+        </view>
+      </view>
+    </view>
+
+    <view class="wrap mt-24">
+      <!-- 下次预约 -->
+      <view wx:if="{{nextAppoint}}" class="card appoint-card" bindtap="goAppointments">
+        <view class="row-between">
+          <view class="col gap-8">
+            <view class="meta">下次预约</view>
+            <view class="subtitle">{{nextAppoint.label}} {{nextAppoint.weekday}} {{nextAppoint.time}}</view>
+          </view>
+          <view class="chevron">›</view>
+        </view>
+      </view>
+
+      <!-- 快捷入口 -->
+      <view class="quick-grid">
+        <view class="quick-item" bindtap="goBooking">
+          <view class="quick-icon">◷</view>
+          <view class="quick-text">在线预约</view>
+        </view>
+        <view class="quick-item" bindtap="goShop">
+          <view class="quick-icon">◈</view>
+          <view class="quick-text">商城选购</view>
+        </view>
+        <view class="quick-item" bindtap="goCards">
+          <view class="quick-icon">▣</view>
+          <view class="quick-text">我的卡包</view>
+        </view>
+        <view class="quick-item" bindtap="goOrders">
+          <view class="quick-icon">▤</view>
+          <view class="quick-text">我的订单</view>
+        </view>
+      </view>
+
+      <view class="card mt-24">
+        <view class="subtitle">到店须知</view>
+        <view class="body mt-12">· 预约请提前 2 小时，取消请提前 1 小时</view>
+        <view class="body mt-8">· 会员卡仅限本人使用，不可转让</view>
+        <view class="body mt-8">· 储值余额不可提现，可转赠亲友消费</view>
+      </view>
+    </view>
+  </block>
+</view>

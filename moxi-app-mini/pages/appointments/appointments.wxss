@@ -1,0 +1,53 @@
+.filter-bar {
+  display: flex;
+  gap: 12rpx;
+  padding: 24rpx 32rpx;
+}
+
+.filter-item {
+  flex: 1;
+  text-align: center;
+  padding: 14rpx 0;
+  border-radius: 10rpx;
+  font-size: 26rpx;
+  color: var(--ink-2);
+  background: var(--surface);
+  border: 1rpx solid var(--hair);
+}
+
+.filter-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fffdf9;
+}
+
+.appoint-item {
+  background: var(--surface);
+  border: 1rpx solid var(--hair);
+  border-radius: 20rpx;
+  padding: 28rpx;
+  margin-bottom: 20rpx;
+}
+
+.appoint-date {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.appoint-project {
+  font-size: 26rpx;
+  color: var(--ink-2);
+}
+
+.appoint-foot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 20rpx;
+  padding-top: 20rpx;
+  border-top: 1rpx solid var(--hair);
+}
+
+.empty-btn {
+  margin-top: 32rpx;
+}
