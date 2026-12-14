@@ -40,4 +40,12 @@ public interface MemberCardService {
      * 退回次数（撤销核销时使用）。与扣次走同一张表，但流水类型区分，便于对账。
      */
     MemberCard restoreTimes(Long memberCardId, int times, String bizNo, String operator, String remark);
+
+    /**
+     * 把到期的卡置为「已过期」，返回处理张数。
+     *
+     * <p>状态 3 早就定义好了，但一直没人写——卡过期后仍停在「生效」，
+     * 列表上显示生效、扣次时却报「已过期」，两边对不上。
+     */
+    int expireOverdueCards();
 }

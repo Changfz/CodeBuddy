@@ -1749,6 +1749,41 @@ GET /admin/member-archive/<id>
 建档接口只回 `id/phone/levelId` 三个字段，占位 openid 不露给页面（有单测盯着）。
 测试数据已从库里清掉。
 
+## 十八期：会员卡到期状态落库
+
+`MemberCardStatus` 里 `EXPIRED(3)` 早就定义了，前端 `members.html` 也早就备好了
+「已过期」的文案和配色——但**全仓库没有任何代码写过这个状态**。结果是卡过期后
+在列表上一直显示「生效」，扣次时才被 `requireActiveCard` 拦下报「会员卡已过期」，
+两处对不上。库里实测就有一张：`艾灸 10 次卡`，`expire_time=2026-12-13`，
+`status` 仍是 1，还剩 7 次。
+
+到期没有事件可挂——时间到了就是到了，没人来触发。只能定时扫表：
+
+- `MemberCardMapper.expireOverdue()`：一条 SQL 改完，
+  `WHERE status = 1 AND expire_time IS NOT NULL AND expire_time < NOW()`。
+  不逐张查出来再回写；没有 `expire_time` 的卡（储值卡）天然不受影响。
+- `MemberCardService.expireOverdueCards()`：透出处理张数。
+- `moxi-account/src/main/java/com/moxi/account/task/CardExpireScheduler.java`：
+  每小时扫一次（`fixedDelay = 3_600_000L`，`initialDelay = 120_000L`）。
+  到期判断精确到分钟，一小时内的延迟对业务没有影响。
+
+顺带修了档案统计口径：`remainTimes` 原来把所有卡的剩余次数加起来，
+过期卡上的次数也算进去，于是「生效卡 0 张」和「剩余 7 次」同时出现在页面上。
+现在只加生效卡。**余额不按状态过滤**——储值卡即使过期，里面的钱仍是顾客的，
+从「卡内余额」里扣掉等于让这笔钱凭空消失，柜台上对不上账。
+
+实测（本机 8081）：
+
+```
+重启前：acc_member_card id=2130907849098993666 status=1 expire_time=2026-12-13 14:09:57
+启动 2 分钟后日志：会员卡到期处理：1 张卡置为已过期
+DB：同一条 status=3，另一张无到期时间的储值卡 status 仍为 1（未被误伤）
+GET /admin/member-cards/members/1 → 次卡 status=3；储值卡 status=1 balance=5022.00
+GET /admin/member-archive/1 → cardCount=2 activeCards=1 remainTimes=0 cardBalance=5022.0
+```
+
+`remainTimes` 从 7 变成 0 正是这次要修的效果；`cardBalance` 保持 5022 也是对的。
+
 ## 下一步
 
 - 微信支付对接（`moxi-pay` 的微信通道仍是桩实现）—— 门店暂时只用支付宝
@@ -1769,3 +1804,5 @@ GET /admin/member-archive/<id>
 - 会员建档入口已补齐（十七期）：顾客不扫码也能用手机号建档，之后扫码按手机号认回；
   会员详情里能直接开卡。剩下的会员侧缺口是**档案编辑**——手机号改不了、
   等级只能靠消费自动升，手动升降级还没有入口
+- 会员卡到期状态已落库（十八期）：每小时扫一次，把过期卡置为「已过期」，
+  不再出现「列表显示生效、扣次报已过期」；档案「剩余次数」只算生效卡

@@ -66,11 +66,16 @@ public class MemberArchiveController {
         int totalRemainTimes = 0;
         java.math.BigDecimal cardBalance = java.math.BigDecimal.ZERO;
         for (MemberCard c : cards) {
-            if (c.getStatus() != null && c.getStatus() == 1) {
+            boolean active = c.getStatus() != null && c.getStatus() == 1;
+            if (active) {
                 activeCards++;
+                // 只算生效卡的次数：过期卡上的次数用不了，算进来会让店员以为顾客还能来
+                totalRemainTimes += c.getRemainingTimes() == null ? 0 : c.getRemainingTimes();
             }
-            totalRemainTimes += c.getRemainingTimes() == null ? 0 : c.getRemainingTimes();
-            cardBalance = cardBalance.add(c.getBalance() == null ? java.math.BigDecimal.ZERO : c.getBalance());
+            // 余额不按卡状态过滤：储值卡即使过期，里面的钱仍是顾客的，
+            // 从「卡内余额」里扣掉等于让这笔钱凭空消失，柜台上会对不上账
+            cardBalance = cardBalance.add(
+                    c.getBalance() == null ? java.math.BigDecimal.ZERO : c.getBalance());
         }
 
         Map<String, Object> out = new HashMap<>();

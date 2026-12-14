@@ -217,6 +217,11 @@ public class MemberCardServiceImpl extends ServiceImpl<MemberCardMapper, MemberC
         return card;
     }
 
+    @Override
+    public int expireOverdueCards() {
+        return getBaseMapper().expireOverdue();
+    }
+
     private void writeTransaction(MemberCard card, AccBizType bizType,
                                   int changeTimes, int beforeTimes, int afterTimes,
                                   BigDecimal changeAmount, BigDecimal beforeAmount, BigDecimal afterAmount,

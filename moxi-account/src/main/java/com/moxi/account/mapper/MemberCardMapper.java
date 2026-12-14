@@ -42,4 +42,15 @@ public interface MemberCardMapper extends BaseMapper<MemberCard> {
             + "status = CASE WHEN status = 2 THEN 1 ELSE status END, "
             + "version = version + 1, update_time = CURRENT_TIMESTAMP WHERE id = #{id}")
     int addTimes(@Param("id") Long id, @Param("times") int times);
+
+    /**
+     * 把已过期但仍标生效的卡置为过期。
+     *
+     * <p>到期这件事没有事件可挂，只能靠扫表。放在 SQL 里一次改完，
+     * 不逐张查出来再回写。
+     */
+    @Update("UPDATE acc_member_card SET status = 3, version = version + 1, "
+            + "update_time = CURRENT_TIMESTAMP "
+            + "WHERE status = 1 AND expire_time IS NOT NULL AND expire_time < NOW()")
+    int expireOverdue();
 }

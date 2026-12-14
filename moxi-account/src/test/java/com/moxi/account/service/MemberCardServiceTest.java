@@ -252,4 +252,19 @@ class MemberCardServiceTest {
                 () -> service.consumeTimes(100L, 1, "HS-1", "admin"));
         assertTrue(ex.getMessage().contains("状态不可用"));
     }
+
+    @Test
+    void expireOverdueCardsReturnsAffectedRows() {
+        when(memberCardMapper.expireOverdue()).thenReturn(3);
+
+        assertEquals(3, service.expireOverdueCards());
+        verify(memberCardMapper).expireOverdue();
+    }
+
+    @Test
+    void expireOverdueCardsReturnsZeroWhenNothingToDo() {
+        when(memberCardMapper.expireOverdue()).thenReturn(0);
+
+        assertEquals(0, service.expireOverdueCards());
+    }
 }

@@ -100,6 +100,23 @@ class MemberArchiveControllerTest {
     }
 
     @Test
+    void detailIgnoresExpiredCardTimesButKeepsBalance() {
+        when(memberMapper.selectById(1L)).thenReturn(member(1L));
+        when(levelMapper.selectList(any())).thenReturn(List.of());
+        when(memberCardService.listByMember(1L, null)).thenReturn(List.of(
+                card(10L, 1, 4, "200.00"),
+                // 已过期：还剩 7 次用不了，但卡里 300 元仍是顾客的钱，余额要算上
+                card(11L, 3, 7, "300.00")));
+
+        Map<String, Object> out = controller.detail(1L).getData();
+
+        assertEquals(2, out.get("cardCount"));
+        assertEquals(1, out.get("activeCards"));
+        assertEquals(4, out.get("remainTimes"));
+        assertEquals(0, new BigDecimal("500.00").compareTo((BigDecimal) out.get("cardBalance")));
+    }
+
+    @Test
     void missingMemberIsNotFound() {
         when(memberMapper.selectById(9L)).thenReturn(null);
 
