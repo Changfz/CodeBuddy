@@ -98,6 +98,9 @@
           <div class="tbl-wrap" id="memberList">
             <div class="skeleton">正在读取…</div>
           </div>
+          <div class="list-more" id="moreRow" hidden>
+            <button class="btn quiet" id="moreBtn">再看 20 位</button>
+          </div>
         </div>
       </section>
     </div>
@@ -126,7 +129,9 @@ const state = {
   levels: [],
   keyword: '',
   selectedId: null,
-  loading: false
+  loading: false,
+  stats: null,
+  hasMore: false
 };
 
 function levelTag(levelId) {
@@ -167,23 +172,38 @@ const BIZ_TYPE = {
 };
 
 /* ===================== 取数 ===================== */
-async function loadMembers() {
+const PAGE_SIZE = 20;
+
+async function loadMembers(append) {
   if (state.loading) return;
   state.loading = true;
   $('reloadBtn').disabled = true;
 
+  const offset = append ? state.members.length : 0;
+  const qs = [];
+  if (state.keyword) qs.push('keyword=' + encodeURIComponent(state.keyword));
+  qs.push('limit=' + PAGE_SIZE, 'offset=' + offset);
+
   try {
-    const qs = state.keyword ? '?keyword=' + encodeURIComponent(state.keyword) : '';
-    const [rows, levels] = await Promise.all([
-      api('/admin/members' + qs),
-      state.levels.length ? Promise.resolve(state.levels) : api('/admin/member-levels')
+    const [rows, levels, stats] = await Promise.all([
+      api('/admin/members?' + qs.join('&')),
+      state.levels.length ? Promise.resolve(state.levels) : api('/admin/member-levels'),
+      api('/admin/members/stats')
     ]);
     state.levels = levels || [];
-    state.members = rows || [];
+    state.members = append ? state.members.concat(rows || []) : (rows || []);
+    state.stats = stats || null;
+    state.hasMore = (rows || []).length >= PAGE_SIZE;
     renderKpis();
     renderList();
-    $('countLabel').innerHTML = '共 <b>' + (rows || []).length + '</b> 位';
-    $('listNote').textContent = (rows || []).length ? '点任一张卡查看持卡与流水' : '';
+    /* 列表最多 20 条，写「共 20 位」会让人以为全店就 20 个会员。
+       有筛选时说「筛出几位」，没筛选时直接说「最近建档」。 */
+    const shown = state.members.length;
+    $('countLabel').innerHTML = state.keyword
+      ? '筛出 <b>' + shown + '</b> 位'
+      : '已列出 <b>' + shown + '</b> 位';
+    $('listNote').textContent = shown ? '点任一张卡查看持卡与流水' : '';
+    $('moreRow').hidden = !state.hasMore;
   } catch (e) {
     toast(e.message, true);
     $('memberList').innerHTML = '<div class="empty"><span class="mark">·</span>' + esc(e.message) + '</div>';
@@ -211,18 +231,17 @@ async function loadDetail(memberId) {
 }
 
 /* ===================== 渲染 ===================== */
+/* 顶部三个数取服务端汇总，不拿当前这页的 20 条去加。
+   列表最多返回 20 条，会员超过 20 个时按行累加出来的「总数」「积分」「余额」
+   会少算，而且看着和真数一样，没人会发现。 */
 function renderKpis() {
-  const rows = state.members;
-  let balance = 0;
-  let points = 0;
-  for (const m of rows) {
-    balance += num(m.cardBalance);
-    points += num(m.points);
-  }
+  const s = state.stats || {};
+  const total = num(s.memberCount);
   const cards = [
-    { lbl: '会员总数', val: String(rows.length), sub: state.keyword ? '匹配「' + state.keyword + '」' : '最近建档', lead: true },
-    { lbl: '卡内余额合计', val: '¥' + plainMoney(balance), sub: '储值卡可用余额' },
-    { lbl: '积分合计', val: String(points), sub: '可用于兑换' }
+    { lbl: '会员总数', val: String(total),
+      sub: state.keyword ? '当前筛出 ' + state.members.length + ' 位' : '全店建档会员', lead: true },
+    { lbl: '卡内余额合计', val: '¥' + plainMoney(num(s.totalBalance)), sub: '储值卡可用余额' },
+    { lbl: '积分合计', val: String(num(s.totalPoints)), sub: '可用于兑换' }
   ];
   $('kpis').innerHTML = cards.map(c => `
     <div class="kpi${c.lead ? ' lead' : ''}">
@@ -639,7 +658,10 @@ $('kw').addEventListener('input', debounce((e) => {
   loadMembers();
 }, 260));
 
-$('reloadBtn').addEventListener('click', loadMembers);
+/* 传包装函数而不是 loadMembers 本身：直接挂上去的话浏览器会把 click 事件
+   当第一个参数（append）传进去，每次刷新都变成「追加一页」 */
+$('reloadBtn').addEventListener('click', () => loadMembers());
+$('moreBtn').addEventListener('click', () => loadMembers(true));
 
 $('createBtn').addEventListener('click', openCreateMember);
 

@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.moxi.account.entity.MemberCard;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
 import org.apache.ibatis.annotations.Update;
 
 import java.math.BigDecimal;
@@ -42,6 +43,16 @@ public interface MemberCardMapper extends BaseMapper<MemberCard> {
             + "status = CASE WHEN status = 2 THEN 1 ELSE status END, "
             + "version = version + 1, update_time = CURRENT_TIMESTAMP WHERE id = #{id}")
     int addTimes(@Param("id") Long id, @Param("times") int times);
+
+    /**
+     * 全店储值卡余额合计。
+     *
+     * <p>会员页顶部的「卡内余额合计」原先是在列表那 20 条上累加的，
+     * 会员一超过一页就少算。这种数只能由数据库汇总。
+     */
+    @Select("SELECT COALESCE(SUM(balance), 0) FROM acc_member_card "
+            + "WHERE card_type = 'STORED' AND status = 1")
+    BigDecimal sumStoredBalance();
 
     /**
      * 把已过期但仍标生效的卡置为过期。

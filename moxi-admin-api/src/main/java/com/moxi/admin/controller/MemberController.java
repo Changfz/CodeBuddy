@@ -3,6 +3,7 @@ package com.moxi.admin.controller;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.moxi.account.entity.MemberCard;
 import com.moxi.account.mapper.MemberCardMapper;
+import com.moxi.account.service.PointsService;
 import com.moxi.admin.dto.MemberCreateRequest;
 import com.moxi.admin.dto.MemberUpdateRequest;
 import com.moxi.common.Result;
@@ -38,13 +39,16 @@ public class MemberController {
     private final MemberMapper memberMapper;
     private final MemberCardMapper memberCardMapper;
     private final MemberService memberService;
+    private final PointsService pointsService;
 
     public MemberController(MemberMapper memberMapper,
                             MemberCardMapper memberCardMapper,
-                            MemberService memberService) {
+                            MemberService memberService,
+                            PointsService pointsService) {
         this.memberMapper = memberMapper;
         this.memberCardMapper = memberCardMapper;
         this.memberService = memberService;
+        this.pointsService = pointsService;
     }
 
     /**
@@ -84,13 +88,34 @@ public class MemberController {
     }
 
     /**
+     * 会员概览：总数 / 积分总量 / 储值余额合计。
+     *
+     * <p>这三个数必须由数据库汇总。页面原先是把列表返回的那 20 条加起来，
+     * 会员一超过一页，「会员总数」「积分合计」「卡内余额合计」就全都不对了，
+     * 而且错得没有任何提示——看着像真数。
+     */
+    @GetMapping("/stats")
+    public Result<Map<String, Object>> stats() {
+        PointsService.PointsStats s = pointsService.stats(null);
+        BigDecimal balance = memberCardMapper.sumStoredBalance();
+
+        Map<String, Object> out = new HashMap<>();
+        out.put("memberCount", s.getMemberCount());
+        out.put("totalPoints", s.getTotalPoints());
+        out.put("totalBalance", balance == null ? BigDecimal.ZERO : balance);
+        return Result.ok(out);
+    }
+
+    /**
      * 按手机号后几位或会员 ID 找人。
      * 没给关键字时返回最近建档的几位，方便收银员直接点选。
      */
     @GetMapping
     public Result<List<Map<String, Object>>> list(@RequestParam(required = false) String keyword,
-                                                  @RequestParam(defaultValue = "20") Integer limit) {
+                                                  @RequestParam(defaultValue = "20") Integer limit,
+                                                  @RequestParam(defaultValue = "0") Integer offset) {
         int size = limit == null || limit <= 0 ? 20 : Math.min(limit, 50);
+        int skip = offset == null || offset < 0 ? 0 : offset;
 
         LambdaQueryWrapper<Member> query = new LambdaQueryWrapper<>();
         if (StringUtils.hasText(keyword)) {
@@ -103,7 +128,8 @@ public class MemberController {
                 query.like(Member::getPhone, kw);
             }
         }
-        query.orderByDesc(Member::getId).last("limit " + size);
+        // 一页 20 条，但会员总数远不止 20：不带 offset 的话第 21 个人永远看不到
+        query.orderByDesc(Member::getId).last("limit " + skip + ", " + size);
 
         List<Member> members = memberMapper.selectList(query);
         Map<Long, BigDecimal> cardBalance = sumCardBalance(members);

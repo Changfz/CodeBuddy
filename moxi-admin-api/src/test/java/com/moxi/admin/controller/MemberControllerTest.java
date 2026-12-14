@@ -4,6 +4,7 @@ import com.moxi.admin.dto.MemberCreateRequest;
 import com.moxi.admin.dto.MemberUpdateRequest;
 import com.moxi.account.entity.MemberCard;
 import com.moxi.account.mapper.MemberCardMapper;
+import com.moxi.account.service.PointsService;
 import com.moxi.member.entity.Member;
 import com.moxi.member.mapper.MemberMapper;
 import com.moxi.member.service.MemberService;
@@ -21,8 +22,9 @@ class MemberControllerTest {
     private final MemberMapper memberMapper = mock(MemberMapper.class);
     private final MemberCardMapper memberCardMapper = mock(MemberCardMapper.class);
     private final MemberService memberService = mock(MemberService.class);
+    private final PointsService pointsService = mock(PointsService.class);
     private final MemberController controller =
-            new MemberController(memberMapper, memberCardMapper, memberService);
+            new MemberController(memberMapper, memberCardMapper, memberService, pointsService);
 
     @Test
     void longDigitKeywordDoesNotThrow() {
@@ -30,7 +32,7 @@ class MemberControllerTest {
         // NumberFormatException，收银员敲错一位就变成 500
         when(memberMapper.selectList(any())).thenReturn(List.of());
 
-        assertDoesNotThrow(() -> controller.list("9999999999999999999", 20));
+        assertDoesNotThrow(() -> controller.list("9999999999999999999", 20, 0));
         verify(memberMapper).selectList(any());
     }
 
@@ -38,18 +40,18 @@ class MemberControllerTest {
     void absurdlyLongDigitsDoNotThrow() {
         when(memberMapper.selectList(any())).thenReturn(List.of());
 
-        assertDoesNotThrow(() -> controller.list("12345678901234567890", 20));
+        assertDoesNotThrow(() -> controller.list("12345678901234567890", 20, 0));
     }
 
     @Test
     void limitIsCappedAndDefaults() {
         when(memberMapper.selectList(any())).thenReturn(List.of());
 
-        controller.list(null, 500);
-        verify(memberMapper).selectList(argThat(q -> lastSql(q).contains("limit 50")));
+        controller.list(null, 500, 0);
+        verify(memberMapper).selectList(argThat(q -> lastSql(q).contains("limit 0, 50")));
 
-        controller.list(null, 0);
-        verify(memberMapper).selectList(argThat(q -> lastSql(q).contains("limit 20")));
+        controller.list(null, 0, 0);
+        verify(memberMapper).selectList(argThat(q -> lastSql(q).contains("limit 0, 20")));
     }
 
     @Test
@@ -63,7 +65,7 @@ class MemberControllerTest {
         when(memberMapper.selectList(any())).thenReturn(List.of(m));
         when(memberCardMapper.selectList(any())).thenReturn(List.of());
 
-        var rows = controller.list(null, 20).getData();
+        var rows = controller.list(null, 20, 0).getData();
 
         assertEquals(1, rows.size());
         assertEquals("13800000001", rows.get(0).get("phone"));
@@ -87,7 +89,7 @@ class MemberControllerTest {
         MemberCard b = storedCard(1L, "22.50");
         when(memberCardMapper.selectList(any())).thenReturn(List.of(a, b));
 
-        var row = controller.list(null, 20).getData().get(0);
+        var row = controller.list(null, 20, 0).getData().get(0);
 
         assertEquals(new BigDecimal("1022.50"), row.get("cardBalance"));
         // 原始字段保持不动，避免影响别处对 balance 的既有理解
@@ -101,7 +103,7 @@ class MemberControllerTest {
         when(memberMapper.selectList(any())).thenReturn(List.of(m));
         when(memberCardMapper.selectList(any())).thenReturn(List.of());
 
-        var row = controller.list(null, 20).getData().get(0);
+        var row = controller.list(null, 20, 0).getData().get(0);
 
         assertEquals(BigDecimal.ZERO, row.get("cardBalance"));
     }
@@ -111,8 +113,57 @@ class MemberControllerTest {
     void skipsCardQueryWhenNoMembers() {
         when(memberMapper.selectList(any())).thenReturn(List.of());
 
-        assertTrue(controller.list(null, 20).getData().isEmpty());
+        assertTrue(controller.list(null, 20, 0).getData().isEmpty());
         verify(memberCardMapper, never()).selectList(any());
+    }
+
+    /**
+     * 一页 20 条但会员不止 20 个：不带 offset 的话第 21 个人永远翻不到。
+     */
+    @Test
+    void offsetPagesThroughMembers() {
+        when(memberMapper.selectList(any())).thenReturn(List.of());
+
+        controller.list(null, 20, 40);
+
+        verify(memberMapper).selectList(argThat(q -> lastSql(q).contains("limit 40, 20")));
+    }
+
+    @Test
+    void negativeOffsetFallsBackToZero() {
+        when(memberMapper.selectList(any())).thenReturn(List.of());
+
+        controller.list(null, 20, -5);
+
+        verify(memberMapper).selectList(argThat(q -> lastSql(q).contains("limit 0, 20")));
+    }
+
+    /**
+     * 顶部「会员总数 / 积分合计 / 卡内余额合计」取数据库汇总。
+     * 以前是页面拿当前这页的 20 条去加，会员一超过一页三个数就全错。
+     */
+    @Test
+    void statsComeFromAggregates() {
+        when(pointsService.stats(null))
+                .thenReturn(new PointsService.PointsStats(37, 1200L, 300));
+        when(memberCardMapper.sumStoredBalance()).thenReturn(new BigDecimal("8888.50"));
+
+        var out = controller.stats().getData();
+
+        assertEquals(37, out.get("memberCount"));
+        assertEquals(1200L, out.get("totalPoints"));
+        assertEquals(new BigDecimal("8888.50"), out.get("totalBalance"));
+    }
+
+    @Test
+    void statsTolerateEmptyCardTable() {
+        when(pointsService.stats(null))
+                .thenReturn(new PointsService.PointsStats(0, 0L, 0));
+        when(memberCardMapper.sumStoredBalance()).thenReturn(null);
+
+        var out = controller.stats().getData();
+
+        assertEquals(BigDecimal.ZERO, out.get("totalBalance"));
     }
 
     /** 建档只回三个字段，不把整个实体丢给前端。 */
