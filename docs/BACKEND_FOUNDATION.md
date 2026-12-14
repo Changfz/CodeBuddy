@@ -2045,7 +2045,7 @@ BigDecimal actual = amount.min(remain);
 
 ### 验证
 
-938 个测试通过（新增 `OrderServiceTest` 3 个、`MemberCardServiceTest` 5 个）。
+473 个测试通过（新增 `OrderServiceTest` 3 个、`MemberCardServiceTest` 5 个）。
 真服务跑了四条路径：
 
 - 余额单全退 128：`acc_transaction` 新增 `REFUND +128`，卡余额 5022 → 5150，订单变已退款。
@@ -2054,6 +2054,63 @@ BigDecimal actual = amount.min(remain);
 - 卡项单全退 1254：`acc_member_card.status` 由 1 变 4，日志打出「作废会员卡 1 张」。
 
 测试数据已清理（订单状态与卡状态复位）。
+
+## 二十五期：商品销售扣库存
+
+### 问题
+
+查库才发现：`ord_order` 里有 7 张 `order_type='GOODS'` 的订单，
+而 `inv_transaction` 里只有 `SERVICE_CONSUME` 三条，一条 `SALE_OUT` 都没有。
+`InvBizType` 早就定义了 `SALE_OUT`（销售出库）和 `REFUND_IN`（退货入库），
+全项目零调用——**卖商品从来不扣库存**。
+
+收银台 `cashier.html` 只在前端拦「已无库存」（`soldOut` 时按钮置灰），
+后端 `createOrder` 完全不校验也不扣减。前端能改，接口不能指望前端。
+
+### 三个改动点
+
+**下单校验（`createOrder` → `checkStock`）**：商品明细逐行比对
+`stockService.availableQuantity(storeId, skuId)`，不够就抛
+「「艾条 10 支装」库存不足，当前可用 98.000，需要 200」。
+这里**只查不扣**——未付款的单不该占着库存，否则顾客下单不付钱就把货锁死了。
+
+**收款出库（`markPaid` → `deductGoods`）**：挂在 `markPaid` 里，
+与 `openCards`、`accrueCommission`、`grantPoints` 同一层，
+靠 `getBaseMapper().markPaid(...) == 0` 的状态机幂等天然防重复扣减。
+按明细件数调 `stockService.deduct(..., InvBizType.SALE_OUT.name(), orderNo, ...)`，
+remark 写「销售出库：艾条 10 支装」便于人工对账。
+
+这段**不吞异常**：库存不够就不该把订单标成已付，整笔回滚让收银员重来，
+比事后对账补库存便宜得多。
+
+**退款回库（`refund` → `restoreGoods`）**：只在**全额退款**分支里调，
+与作废会员卡、收回积分同一层。部分退款不处理——退几件说不清，
+强行按金额比例折算件数只会造出半件商品。
+
+这段**吞异常**（`catch (RuntimeException)` 只记 warn）：钱已经退出去了，
+不能因为库存记录被删这种极端情况让退款回滚。与 `refundBalance` 故意不 catch
+正好相反，两者判断标准是「哪一步错了更不可接受」。
+
+### 为什么不是在下单时扣
+
+下单扣、未付款取消再退回，要额外维护「预占库存」（`inv_stock.locked_quantity`
+字段已存在但没用）。这层复杂度当前不值得：门店收银是「顾客站柜台前当场付」，
+下单到付款只隔几十秒，中间被抢库存的概率远低于多一套预占逻辑出错的风险。
+真要做线上商城时再补。
+
+### 验证
+
+473 个测试通过（`OrderServiceTest` 从 25 增到 29，新增 4 个：
+下单库存不足拦截、收款按件扣减且卡项不扣、全额退款回库、部分退款不动库存）。
+
+真服务跑通三条：
+
+- 下单 5 件（库存 98）：订单创建成功，**库存仍是 98**（只校验不扣）。
+- 确认收款 290 元：库存 98 → 93，流水 `SALE_OUT -5.000 98.000→93.000`。
+- 全额退款 290：库存 93 → 98，流水 `REFUND_IN +5.000 93.000→98.000`。
+- 下单 200 件（库存 98）：400「库存不足，当前可用 98.000，需要 200」，库存未变。
+
+测试数据已清理（订单、流水删除，库存复位 98）。
 
 ## 下一步
 
@@ -2085,3 +2142,6 @@ BigDecimal actual = amount.min(remain);
 - 订单退款已闭环（二十四期）：卡项单全额退款会作废开出去的卡，余额支付的单按流水
   封顶退回储值卡。**系统没有第三方退款接口**，支付宝/微信收到的钱仍需到各自后台
   原路退回，管理端只记本店账目
+- 商品销售扣库存已闭环（二十五期）：下单只校验不占货，收款成功才出库，
+  全额退款自动回库。部分退款不退库存——退几件说不清，按金额折算会造出半件商品。
+  库存没记录（`inv_stock` 无该 SKU）时收款会报错，新商品要先入库一次

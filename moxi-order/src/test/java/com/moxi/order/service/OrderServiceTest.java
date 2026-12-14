@@ -10,6 +10,7 @@ import com.moxi.account.service.MemberLevelService;
 import com.moxi.account.service.PointsService;
 import com.moxi.goods.service.CardService;
 import com.moxi.goods.service.ProjectService;
+import com.moxi.goods.service.StockService;
 import com.moxi.marketing.service.CommissionService;
 import com.moxi.order.dto.CreateOrderRequest;
 import com.moxi.order.dto.OrderView;
@@ -57,6 +58,8 @@ class OrderServiceTest {
     private MemberLevelService memberLevelService;
     @Mock
     private OrderQueryMapper orderQueryMapper;
+    @Mock
+    private StockService stockService;
 
     private OrderServiceImpl service;
 
@@ -64,7 +67,7 @@ class OrderServiceTest {
     void setUp() {
         service = spy(new OrderServiceImpl(orderItemMapper, projectService, cardService,
                 skuMapper, commissionService, memberCardService,
-                pointsService, memberLevelService, orderQueryMapper));
+                pointsService, memberLevelService, orderQueryMapper, stockService));
         lenient().doReturn(orderMapper).when(service).getBaseMapper();
         lenient().doReturn(true).when(service).save(any(Order.class));
         lenient().doReturn(true).when(service).updateById(any(Order.class));
@@ -194,6 +197,7 @@ class OrderServiceTest {
     void createOrderHandlesCardAndGoodsLines() {
         when(cardService.findById(1L)).thenReturn(card(1, "艾灸 10 次卡", "1080.00"));
         when(skuMapper.selectById(5L)).thenReturn(sku(5, "艾条 10 支装", "58.00"));
+        when(stockService.availableQuantity(1L, 5L)).thenReturn(new BigDecimal("10"));
 
         CreateOrderRequest req = new CreateOrderRequest();
         req.setOrderType("CARD");
@@ -203,6 +207,119 @@ class OrderServiceTest {
 
         assertEquals(0, new BigDecimal("1196.00").compareTo(order.getTotalAmount()));
         verify(orderItemMapper, times(2)).insert(any(OrderItem.class));
+        // 下单只校验不扣减，未付款的单不该占着库存
+        verify(stockService, never()).deduct(any(), any(), any(), any(), any(), any(), any());
+    }
+
+    /** 接口自己拦库存：前端能改，不能指望前端。 */
+    @Test
+    void createOrderRejectsWhenStockInsufficient() {
+        when(skuMapper.selectById(5L)).thenReturn(sku(5, "艾条 10 支装", "58.00"));
+        when(stockService.availableQuantity(1L, 5L)).thenReturn(new BigDecimal("1"));
+
+        CreateOrderRequest req = new CreateOrderRequest();
+        req.setItems(List.of(item("GOODS", 5, 2, null)));
+
+        BusinessException ex = assertThrows(BusinessException.class, () -> service.createOrder(req));
+        assertTrue(ex.getMessage().contains("库存不足"));
+        verify(orderItemMapper, never()).insert(any(OrderItem.class));
+    }
+
+    /** 收款即出库：商品明细按件数扣库存，写 SALE_OUT 流水。 */
+    @Test
+    void markPaidDeductsStockForGoodsItems() {
+        when(orderMapper.markPaid(eq(1L), any(), eq("CASH"))).thenReturn(1);
+        Order order = new Order();
+        order.setId(1L);
+        order.setOrderNo("MO202612141500001111");
+        order.setStoreId(1L);
+        order.setCashier("张三");
+        doReturn(order).when(service).findById(1L);
+
+        OrderItem cardItem = new OrderItem();
+        cardItem.setItemType("CARD");
+        cardItem.setItemId(3L);
+        cardItem.setQuantity(1);
+        cardItem.setAmount(new BigDecimal("1080.00"));
+        OrderItem goodsItem = new OrderItem();
+        goodsItem.setItemType("GOODS");
+        goodsItem.setItemId(5L);
+        goodsItem.setItemName("艾条 10 支装");
+        goodsItem.setQuantity(3);
+        goodsItem.setAmount(new BigDecimal("174.00"));
+        when(orderItemMapper.selectList(any())).thenReturn(List.of(cardItem, goodsItem));
+
+        service.markPaid(1L, new BigDecimal("1254.00"), "CASH");
+
+        verify(stockService).deduct(eq(1L), eq(5L), eq(new BigDecimal("3")),
+                eq("SALE_OUT"), eq("MO202612141500001111"), eq("张三"), any());
+        // 卡项不扣库存
+        verify(stockService, never()).deduct(any(), eq(3L), any(), any(), any(), any(), any());
+    }
+
+    /** 全额退款商品回库，写 REFUND_IN 流水。 */
+    @Test
+    void fullRefundRestoresGoodsStock() {
+        Order paid = new Order();
+        paid.setId(4L);
+        paid.setOrderNo("MO202612141600002222");
+        paid.setStoreId(1L);
+        paid.setStatus(OrderStatus.PAID.getCode());
+        paid.setPaidAmount(new BigDecimal("174.00"));
+        paid.setRefundAmount(BigDecimal.ZERO);
+        paid.setPayType("CASH");
+
+        Order refunded = new Order();
+        refunded.setId(4L);
+        refunded.setOrderNo("MO202612141600002222");
+        refunded.setStoreId(1L);
+        refunded.setStatus(OrderStatus.REFUNDED.getCode());
+        refunded.setPaidAmount(new BigDecimal("174.00"));
+        refunded.setRefundAmount(new BigDecimal("174.00"));
+        refunded.setPayType("CASH");
+
+        doReturn(paid).doReturn(refunded).when(service).findById(4L);
+        when(orderMapper.addRefund(eq(4L), any())).thenReturn(1);
+        OrderItem goodsItem = new OrderItem();
+        goodsItem.setItemType("GOODS");
+        goodsItem.setItemId(5L);
+        goodsItem.setItemName("艾条 10 支装");
+        goodsItem.setQuantity(3);
+        when(orderItemMapper.selectList(any())).thenReturn(List.of(goodsItem));
+
+        service.refund(4L, new BigDecimal("174.00"), "顾客退货");
+
+        verify(stockService).increase(eq(1L), eq(5L), eq(new BigDecimal("3")),
+                eq("REFUND_IN"), eq("MO202612141600002222"), any(), any());
+    }
+
+    /** 部分退款不猜件数：按金额折算会造出半件商品。 */
+    @Test
+    void partialRefundKeepsStock() {
+        Order paid = new Order();
+        paid.setId(5L);
+        paid.setOrderNo("MO202612141600003333");
+        paid.setStoreId(1L);
+        paid.setStatus(OrderStatus.PAID.getCode());
+        paid.setPaidAmount(new BigDecimal("174.00"));
+        paid.setRefundAmount(BigDecimal.ZERO);
+        paid.setPayType("CASH");
+
+        Order partial = new Order();
+        partial.setId(5L);
+        partial.setOrderNo("MO202612141600003333");
+        partial.setStoreId(1L);
+        partial.setStatus(OrderStatus.PARTIAL_REFUNDED.getCode());
+        partial.setPaidAmount(new BigDecimal("174.00"));
+        partial.setRefundAmount(new BigDecimal("58.00"));
+        partial.setPayType("CASH");
+
+        doReturn(paid).doReturn(partial).when(service).findById(5L);
+        when(orderMapper.addRefund(eq(5L), any())).thenReturn(1);
+
+        service.refund(5L, new BigDecimal("58.00"), "退一件");
+
+        verify(stockService, never()).increase(any(), any(), any(), any(), any(), any(), any());
     }
 
     @Test

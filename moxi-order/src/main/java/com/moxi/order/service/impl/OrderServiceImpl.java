@@ -10,9 +10,11 @@ import com.moxi.common.ErrorCode;
 import com.moxi.goods.entity.Card;
 import com.moxi.goods.entity.Project;
 import com.moxi.goods.entity.Sku;
+import com.moxi.goods.enums.InvBizType;
 import com.moxi.goods.mapper.SkuMapper;
 import com.moxi.goods.service.CardService;
 import com.moxi.goods.service.ProjectService;
+import com.moxi.goods.service.StockService;
 import com.moxi.marketing.service.CommissionService;
 import com.moxi.order.dto.CreateOrderRequest;
 import com.moxi.order.dto.OrderView;
@@ -49,6 +51,7 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
     private final PointsService pointsService;
     private final MemberLevelService memberLevelService;
     private final OrderQueryMapper orderQueryMapper;
+    private final StockService stockService;
 
     public OrderServiceImpl(OrderItemMapper orderItemMapper,
                             ProjectService projectService,
@@ -58,7 +61,8 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
                             MemberCardService memberCardService,
                             PointsService pointsService,
                             MemberLevelService memberLevelService,
-                            OrderQueryMapper orderQueryMapper) {
+                            OrderQueryMapper orderQueryMapper,
+                            StockService stockService) {
         this.orderItemMapper = orderItemMapper;
         this.projectService = projectService;
         this.cardService = cardService;
@@ -68,6 +72,7 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         this.pointsService = pointsService;
         this.memberLevelService = memberLevelService;
         this.orderQueryMapper = orderQueryMapper;
+        this.stockService = stockService;
     }
 
     @Override
@@ -100,6 +105,7 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
 
         for (CreateOrderRequest.Item reqItem : request.getItems()) {
             OrderItem item = buildItem(order.getId(), reqItem);
+            checkStock(order.getStoreId(), item);
             total = total.add(item.getAmount());
             orderItemMapper.insert(item);
         }
@@ -113,6 +119,24 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         this.updateById(order);
 
         return order;
+    }
+
+    /**
+     * 下单时先校验商品库存：收银台前端拦了「已无库存」，
+     * 但接口必须自己拦一遍——前端能改，接口不能指望前端。
+     * 这里只查不扣，真正的扣减在收款成功时做，未付款的单不该占着库存。
+     */
+    private void checkStock(Long storeId, OrderItem item) {
+        if (!"GOODS".equals(item.getItemType())) {
+            return;
+        }
+        BigDecimal need = BigDecimal.valueOf(item.getQuantity() == null ? 1 : item.getQuantity());
+        BigDecimal available = stockService.availableQuantity(storeId, item.getItemId());
+        if (available.compareTo(need) < 0) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR,
+                    "「" + item.getItemName() + "」库存不足，当前可用 "
+                            + available.toPlainString() + "，需要 " + need.toPlainString());
+        }
     }
 
     /** 明细价格以服务端商品库为准，防止前端篡改；只有显式传入 price 才采用改价。 */
@@ -194,7 +218,58 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         openCards(orderId);
         accrueCommission(orderId);
         grantPoints(orderId);
+        deductGoods(orderId);
         return true;
+    }
+
+    /**
+     * 商品明细收款即出库：钱收了货才算真的卖出去，所以挂在这里。
+     * 与开卡同理，靠 markPaid 的状态机幂等防重复扣减。
+     *
+     * <p>这里**不吞异常**：库存不够就不该把订单标成已付，
+     * 整笔回滚让收银员重来，比事后对账补库存便宜得多。
+     */
+    private void deductGoods(Long orderId) {
+        Order order = findById(orderId);
+        if (order == null) {
+            return;
+        }
+        List<OrderItem> items = orderItemMapper.selectList(
+                new LambdaQueryWrapper<OrderItem>().eq(OrderItem::getOrderId, orderId));
+        for (OrderItem item : items) {
+            if (!"GOODS".equals(item.getItemType())) {
+                continue;
+            }
+            int quantity = item.getQuantity() == null ? 1 : item.getQuantity();
+            stockService.deduct(order.getStoreId(), item.getItemId(),
+                    BigDecimal.valueOf(quantity), InvBizType.SALE_OUT.name(),
+                    order.getOrderNo(), order.getCashier(),
+                    "销售出库：" + item.getItemName());
+        }
+    }
+
+    /**
+     * 全额退款把商品退回库存。部分退款不处理——退几件说不清，
+     * 强行按金额比例折算件数只会造出半件商品。
+     */
+    private void restoreGoods(Order order) {
+        List<OrderItem> items = orderItemMapper.selectList(
+                new LambdaQueryWrapper<OrderItem>().eq(OrderItem::getOrderId, order.getId()));
+        for (OrderItem item : items) {
+            if (!"GOODS".equals(item.getItemType())) {
+                continue;
+            }
+            int quantity = item.getQuantity() == null ? 1 : item.getQuantity();
+            try {
+                stockService.increase(order.getStoreId(), item.getItemId(),
+                        BigDecimal.valueOf(quantity), InvBizType.REFUND_IN.name(),
+                        order.getOrderNo(), order.getCashier(),
+                        "退货入库：" + item.getItemName());
+            } catch (RuntimeException e) {
+                // 库存记录被删等极端情况，不该让退款回滚：钱已经退出去了
+                log.warn("订单 {} 商品退回库存失败：{}", order.getOrderNo(), e.getMessage());
+            }
+        }
     }
 
     /**
@@ -324,6 +399,8 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
                     log.warn("订单 {} 收回积分失败：{}", updated.getOrderNo(), e.getMessage());
                 }
             }
+            // 商品退回库存，与作废会员卡同一层：全额退款才退
+            restoreGoods(updated);
         }
         return updated;
     }
