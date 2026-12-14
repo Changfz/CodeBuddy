@@ -36,7 +36,8 @@ public class OrderController {
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
-            @RequestParam(defaultValue = "50") int limit) {
+            @RequestParam(defaultValue = "50") int limit,
+            @RequestParam(defaultValue = "0") int offset) {
         OrderView.Query q = new OrderView.Query();
         q.setOrderNo(trimToNull(orderNo));
         q.setPhone(trimToNull(phone));
@@ -46,6 +47,7 @@ public class OrderController {
         q.setFrom(from == null ? null : from.atStartOfDay());
         q.setTo(to == null ? null : to.plusDays(1).atStartOfDay());
         q.setLimit(limit);
+        q.setOffset(offset);
         return Result.ok(orderService.listViews(q));
     }
 

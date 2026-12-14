@@ -69,5 +69,7 @@ public class OrderView {
         /** 不含，调用方传「结束日期 + 1 天」的零点。 */
         private LocalDateTime to;
         private Integer limit;
+        /** 跳过多少条。不带这个，第 51 单之后在页面上永远翻不到。 */
+        private Integer offset;
     }
 }

@@ -255,18 +255,38 @@ class NoticeServiceTest {
 
     @Test
     void listViewsClampsLimit() {
-        when(queryMapper.selectViews(any(NoticeView.Query.class), anyInt())).thenReturn(List.of());
+        when(queryMapper.selectViews(any(NoticeView.Query.class), anyInt(), anyInt())).thenReturn(List.of());
         NoticeView.Query q = new NoticeView.Query();
         q.setLimit(9999);
         service.listViews(q);
-        verify(queryMapper).selectViews(any(NoticeView.Query.class), eq(200));
+        verify(queryMapper).selectViews(any(NoticeView.Query.class), eq(200), eq(0));
     }
 
     @Test
     void listViewsDefaultsToFifty() {
-        when(queryMapper.selectViews(any(NoticeView.Query.class), anyInt())).thenReturn(List.of());
+        when(queryMapper.selectViews(any(NoticeView.Query.class), anyInt(), anyInt())).thenReturn(List.of());
         service.listViews(null);
-        verify(queryMapper).selectViews(any(NoticeView.Query.class), eq(50));
+        verify(queryMapper).selectViews(any(NoticeView.Query.class), eq(50), eq(0));
+    }
+
+    /** 没有 offset 的话第 51 条之后在页面上永远翻不到。 */
+    @Test
+    void listViewsPassesOffset() {
+        when(queryMapper.selectViews(any(NoticeView.Query.class), anyInt(), anyInt())).thenReturn(List.of());
+        NoticeView.Query q = new NoticeView.Query();
+        q.setOffset(50);
+        service.listViews(q);
+        verify(queryMapper).selectViews(any(NoticeView.Query.class), eq(50), eq(50));
+    }
+
+    /** 负数 offset 会让 MySQL 直接语法报错，必须先夹到 0。 */
+    @Test
+    void listViewsClampsNegativeOffset() {
+        when(queryMapper.selectViews(any(NoticeView.Query.class), anyInt(), anyInt())).thenReturn(List.of());
+        NoticeView.Query q = new NoticeView.Query();
+        q.setOffset(-1);
+        service.listViews(q);
+        verify(queryMapper).selectViews(any(NoticeView.Query.class), eq(50), eq(0));
     }
 
     @Test

@@ -138,6 +138,9 @@
           <div class="cards" id="orderList">
             <div class="skeleton">正在读取…</div>
           </div>
+          <div class="list-more" id="moreRow" hidden>
+            <button class="btn quiet" id="moreBtn">再看 50 单</button>
+          </div>
         </div>
       </section>
     </div>
@@ -164,8 +167,13 @@
 const state = {
   orders: [],
   filters: { keyword: '', orderType: '', status: '', from: '', to: '' },
-  loading: false
+  loading: false,
+  hasMore: false
 };
+
+/* 一次 50 单。以前列表硬顶 50 条且没有翻页，第 51 单之后永远看不到，
+   页面上却写「共 50 单」——看着像全店只有 50 单。 */
+const PAGE_SIZE = 50;
 
 /* 状态码 → 文案与颜色，与库里的 status 注释一一对应 */
 const STATUS = {
@@ -221,7 +229,7 @@ async function loadStats() {
   }
 }
 
-async function loadOrders() {
+async function loadOrders(append) {
   if (state.loading) return;
   state.loading = true;
   $('reloadBtn').disabled = true;
@@ -238,12 +246,21 @@ async function loadOrders() {
   if (f.from) qs.push('from=' + encodeURIComponent(f.from));
   if (f.to) qs.push('to=' + encodeURIComponent(f.to));
 
+  const offset = append ? state.orders.length : 0;
+  qs.push('limit=' + PAGE_SIZE, 'offset=' + offset);
+
   try {
     const rows = await api('/admin/orders' + (qs.length ? '?' + qs.join('&') : '')) || [];
-    state.orders = rows;
+    state.orders = append ? state.orders.concat(rows) : rows;
+    state.hasMore = rows.length >= PAGE_SIZE;
     renderList();
-    $('countLabel').innerHTML = '共 <b>' + rows.length + '</b> 单';
-    $('listNote').textContent = rows.length ? '点「详情」看明细' : '';
+    const shown = state.orders.length;
+    const filtered = f.keyword || f.orderType || f.status || f.from || f.to;
+    $('countLabel').innerHTML = filtered
+      ? '筛出 <b>' + shown + '</b> 单'
+      : '已列出 <b>' + shown + '</b> 单';
+    $('listNote').textContent = shown ? '点「详情」看明细' : '';
+    $('moreRow').hidden = !state.hasMore;
   } catch (e) {
     toast(e.message, true);
     $('orderList').innerHTML = '<div class="empty"><span class="mark">·</span>' + esc(e.message) + '</div>';
@@ -382,6 +399,7 @@ $('resetBtn').addEventListener('click', () => {
 });
 
 $('reloadBtn').addEventListener('click', refresh);
+$('moreBtn').addEventListener('click', () => loadOrders(true));
 $('gotoCashier').addEventListener('click', () => { MOXI_NAV.go('/cashier.html'); });
 
 bootPage(refresh);

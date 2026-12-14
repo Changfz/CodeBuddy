@@ -36,6 +36,8 @@ public class NoticeView {
         /** 会员手机号，精确。 */
         private String phone;
         private Integer limit;
+        /** 跳过多少条。不带这个，第 51 条之后在页面上永远翻不到。 */
+        private Integer offset;
     }
 
     /** 概览：待发、已发、失败、今日新增。 */

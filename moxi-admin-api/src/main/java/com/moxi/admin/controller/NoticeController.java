@@ -44,13 +44,15 @@ public class NoticeController {
             @RequestParam(required = false) String channel,
             @RequestParam(required = false) Integer sendStatus,
             @RequestParam(required = false) String phone,
-            @RequestParam(defaultValue = "50") int limit) {
+            @RequestParam(defaultValue = "50") int limit,
+            @RequestParam(defaultValue = "0") int offset) {
         NoticeView.Query q = new NoticeView.Query();
         q.setNoticeType(trimToNull(noticeType));
         q.setChannel(trimToNull(channel));
         q.setSendStatus(sendStatus);
         q.setPhone(trimToNull(phone));
         q.setLimit(limit);
+        q.setOffset(offset);
         return Result.ok(noticeService.listViews(q));
     }
 

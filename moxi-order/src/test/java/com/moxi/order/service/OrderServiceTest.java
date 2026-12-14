@@ -290,21 +290,43 @@ class OrderServiceTest {
 
     @Test
     void listViewsCapsLimit() {
-        when(orderQueryMapper.selectViews(any(OrderView.Query.class), anyInt()))
+        when(orderQueryMapper.selectViews(any(OrderView.Query.class), anyInt(), anyInt()))
                 .thenReturn(List.of());
         OrderView.Query q = new OrderView.Query();
         q.setLimit(9999);
         service.listViews(q);
         // 一次拉太多会拖垮页面，硬顶 200
-        verify(orderQueryMapper).selectViews(any(OrderView.Query.class), eq(200));
+        verify(orderQueryMapper).selectViews(any(OrderView.Query.class), eq(200), eq(0));
     }
 
     @Test
     void listViewsDefaultsToFifty() {
-        when(orderQueryMapper.selectViews(any(OrderView.Query.class), anyInt()))
+        when(orderQueryMapper.selectViews(any(OrderView.Query.class), anyInt(), anyInt()))
                 .thenReturn(List.of());
         service.listViews(null);
-        verify(orderQueryMapper).selectViews(any(OrderView.Query.class), eq(50));
+        verify(orderQueryMapper).selectViews(any(OrderView.Query.class), eq(50), eq(0));
+    }
+
+    /** 没有 offset 的话第 51 单之后在页面上永远翻不到。 */
+    @Test
+    void listViewsPassesOffset() {
+        when(orderQueryMapper.selectViews(any(OrderView.Query.class), anyInt(), anyInt()))
+                .thenReturn(List.of());
+        OrderView.Query q = new OrderView.Query();
+        q.setOffset(100);
+        service.listViews(q);
+        verify(orderQueryMapper).selectViews(any(OrderView.Query.class), eq(50), eq(100));
+    }
+
+    /** 负数 offset 会让 MySQL 直接语法报错，必须先夹到 0。 */
+    @Test
+    void listViewsClampsNegativeOffset() {
+        when(orderQueryMapper.selectViews(any(OrderView.Query.class), anyInt(), anyInt()))
+                .thenReturn(List.of());
+        OrderView.Query q = new OrderView.Query();
+        q.setOffset(-10);
+        service.listViews(q);
+        verify(orderQueryMapper).selectViews(any(OrderView.Query.class), eq(50), eq(0));
     }
 
     @Test

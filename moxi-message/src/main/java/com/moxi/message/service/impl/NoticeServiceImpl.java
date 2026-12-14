@@ -146,7 +146,9 @@ public class NoticeServiceImpl extends ServiceImpl<NoticeMapper, Notice> impleme
     public List<NoticeView> listViews(NoticeView.Query query) {
         NoticeView.Query q = query == null ? new NoticeView.Query() : query;
         int limit = q.getLimit() == null ? 50 : Math.min(Math.max(q.getLimit(), 1), 200);
-        return noticeQueryMapper.selectViews(q, limit);
+        // 负数 offset 会让 MySQL 直接报语法错，这里先夹住
+        int offset = q.getOffset() == null || q.getOffset() < 0 ? 0 : q.getOffset();
+        return noticeQueryMapper.selectViews(q, limit, offset);
     }
 
     @Override

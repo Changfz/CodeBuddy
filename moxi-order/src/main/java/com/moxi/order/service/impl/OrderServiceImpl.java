@@ -326,7 +326,9 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
     public List<OrderView> listViews(OrderView.Query query) {
         OrderView.Query q = query == null ? new OrderView.Query() : query;
         int limit = q.getLimit() == null ? 50 : Math.min(Math.max(q.getLimit(), 1), 200);
-        return orderQueryMapper.selectViews(q, limit);
+        // 负数 offset 会让 MySQL 直接报语法错，这里先夹住
+        int offset = q.getOffset() == null || q.getOffset() < 0 ? 0 : q.getOffset();
+        return orderQueryMapper.selectViews(q, limit, offset);
     }
 
     @Override

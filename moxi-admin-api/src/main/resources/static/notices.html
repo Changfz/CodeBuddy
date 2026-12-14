@@ -137,6 +137,9 @@
           <div class="cards" id="noticeList">
             <div class="skeleton">正在读取…</div>
           </div>
+          <div class="list-more" id="moreRow" hidden>
+            <button class="btn quiet" id="moreBtn">再看 50 条</button>
+          </div>
         </div>
       </section>
     </div>
@@ -162,6 +165,7 @@
 const state = {
   notices: [],
   filters: { phone: '', noticeType: '', sendStatus: '', channel: '' },
+  hasMore: false,
   loading: false
 };
 
@@ -216,7 +220,11 @@ async function loadStats() {
   }
 }
 
-async function loadNotices() {
+/* 一次 50 条。以前没有翻页，第 51 条之后永远看不到，
+   页面上却写「共 50 条」——看着像队列里只有 50 条。 */
+const PAGE_SIZE = 50;
+
+async function loadNotices(append) {
   if (state.loading) return;
   state.loading = true;
   $('reloadBtn').disabled = true;
@@ -228,12 +236,21 @@ async function loadNotices() {
   if (f.sendStatus) qs.push('sendStatus=' + encodeURIComponent(f.sendStatus));
   if (f.channel) qs.push('channel=' + encodeURIComponent(f.channel));
 
+  const offset = append ? state.notices.length : 0;
+  qs.push('limit=' + PAGE_SIZE, 'offset=' + offset);
+
   try {
     const rows = await api('/admin/notices' + (qs.length ? '?' + qs.join('&') : '')) || [];
-    state.notices = rows;
+    state.notices = append ? state.notices.concat(rows) : rows;
+    state.hasMore = rows.length >= PAGE_SIZE;
     renderList();
-    $('countLabel').innerHTML = '共 <b>' + rows.length + '</b> 条';
-    $('listNote').textContent = rows.length ? '点「详情」看全文' : '';
+    const shown = state.notices.length;
+    const filtered = f.phone || f.noticeType || f.sendStatus || f.channel;
+    $('countLabel').innerHTML = filtered
+      ? '筛出 <b>' + shown + '</b> 条'
+      : '已列出 <b>' + shown + '</b> 条';
+    $('listNote').textContent = shown ? '点「详情」看全文' : '';
+    $('moreRow').hidden = !state.hasMore;
   } catch (e) {
     toast(e.message, true);
     $('noticeList').innerHTML = '<div class="empty"><span class="mark">·</span>' + esc(e.message) + '</div>';
@@ -396,6 +413,7 @@ $('resetBtn').addEventListener('click', () => {
 });
 
 $('reloadBtn').addEventListener('click', refresh);
+$('moreBtn').addEventListener('click', () => loadNotices(true));
 $('generateBtn').addEventListener('click', generate);
 $('dispatchBtn').addEventListener('click', dispatch);
 

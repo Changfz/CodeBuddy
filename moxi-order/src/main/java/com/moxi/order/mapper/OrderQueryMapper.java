@@ -40,9 +40,11 @@ public interface OrderQueryMapper {
             + "</if>"
             + "<if test='q.from != null'> AND o.create_time &gt;= #{q.from} </if>"
             + "<if test='q.to != null'> AND o.create_time &lt; #{q.to} </if>"
-            + "ORDER BY o.id DESC LIMIT #{limit}"
+            + "ORDER BY o.id DESC LIMIT #{limit} OFFSET #{offset}"
             + "</script>")
-    List<OrderView> selectViews(@Param("q") OrderView.Query query, @Param("limit") int limit);
+    List<OrderView> selectViews(@Param("q") OrderView.Query query,
+                                @Param("limit") int limit,
+                                @Param("offset") int offset);
 
     /** 单个会员的手机号，详情页显示「谁买的」。散客或会员已删返回 null。 */
     @Select("SELECT phone FROM mbr_member WHERE id = #{memberId} AND deleted = 0")

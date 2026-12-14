@@ -35,9 +35,11 @@ public interface NoticeQueryMapper {
             + "<if test='q.sendStatus != null and q.sendStatus != -1'>"
             + "  AND n.send_status = #{q.sendStatus} "
             + "</if>"
-            + "ORDER BY n.id DESC LIMIT #{limit}"
+            + "ORDER BY n.id DESC LIMIT #{limit} OFFSET #{offset}"
             + "</script>")
-    List<NoticeView> selectViews(@Param("q") NoticeView.Query query, @Param("limit") int limit);
+    List<NoticeView> selectViews(@Param("q") NoticeView.Query query,
+                                 @Param("limit") int limit,
+                                 @Param("offset") int offset);
 
     @Select("SELECT COUNT(*) FROM msg_notice WHERE send_status = 0")
     int countPending();
