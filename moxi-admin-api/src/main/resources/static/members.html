@@ -81,6 +81,7 @@
     </div>
     <span class="range-label" id="countLabel">—</span>
     <div class="spacer"></div>
+    <button class="btn" id="createBtn">新增会员</button>
     <button class="btn quiet" id="reloadBtn">刷新</button>
   </div>
 
@@ -236,7 +237,7 @@ function renderList() {
   if (!rows.length) {
     $('memberList').innerHTML = state.keyword
       ? '<div class="empty"><span class="mark">·</span>没有匹配「' + esc(state.keyword) + '」的会员<br>试试手机号后四位</div>'
-      : '<div class="empty"><span class="mark">·</span>还没有会员建档<br>顾客首次扫码进小程序时会自动建</div>';
+      : '<div class="empty"><span class="mark">·</span>还没有会员建档<br>点右上角「新增会员」用手机号先建一份，顾客扫码后会自动认回</div>';
     return;
   }
 
@@ -326,8 +327,10 @@ function renderDetail(a, cards, txs, pts) {
     </dl>
 
     <div>
-      <div class="panel-head" style="padding:0 0 8px">
-        <h2>持卡</h2><span class="note">${cards.length} 张</span>
+      <div class="panel-head" style="padding:0 0 8px;align-items:center">
+        <h2>持卡</h2>
+        <span class="note">${cards.length} 张</span>
+        ${canManageMember() ? '<button class="btn quiet sm" id="openCardBtn" data-id="' + esc(a.id) + '">开卡</button>' : ''}
       </div>
       <div class="tbl-wrap">
         <table class="tbl">
@@ -376,12 +379,145 @@ function renderDetail(a, cards, txs, pts) {
   if (adj) {
     adj.addEventListener('click', () => openPointsAdjust(adj.dataset.id, a.points));
   }
+
+  const openBtn = $('openCardBtn');
+  if (openBtn) {
+    openBtn.addEventListener('click', () => openCard(openBtn.dataset.id));
+  }
 }
 
 /* 积分能不能人工调，看后端给的权限码；拿不到时按角色兜底（技师不给） */
 function canAdjustPoints() {
   if (window.MOXI_ROLE && MOXI_ROLE.can) return MOXI_ROLE.can('points.adjust');
   return true;
+}
+
+/* 建档和开卡都归「会员管理」这一个权限码 */
+function canManageMember() {
+  if (window.MOXI_ROLE && MOXI_ROLE.can) return MOXI_ROLE.can('member.manage');
+  return true;
+}
+
+/* 店员替顾客建档：只要手机号，等级不选就先按普通会员建 */
+function openCreateMember() {
+  openDrawer('新增会员', `
+    <div class="field">
+      <label for="mPhone">手机号</label>
+      <input id="mPhone" type="tel" inputmode="numeric" maxlength="11" placeholder="11 位手机号">
+      <small class="hint">必填：会员靠手机号认人，同一手机号只能建一份档案</small>
+    </div>
+    <div class="field">
+      <label for="mLevel">初始等级</label>
+      <select id="mLevel">
+        ${state.levels.map(l =>
+          '<option value="' + esc(l.id) + '"' + (num(l.levelNo) === 1 ? ' selected' : '') + '>' + esc(l.name) + '</option>'
+        ).join('') || '<option value="0">普通会员</option>'}
+      </select>
+      <small class="hint">不选就按最低档建，之后按累计消费自动升</small>
+    </div>
+    <div class="form-row">
+      <button class="btn" id="mOk">建档</button>
+      <button class="btn quiet" id="mCancel">取消</button>
+    </div>`);
+
+  $('mCancel').addEventListener('click', closeDrawer);
+  $('mOk').addEventListener('click', async () => {
+    const phone = $('mPhone').value.trim();
+    if (!/^1[3-9]\d{9}$/.test(phone)) {
+      toast('请填写 11 位手机号', true);
+      return;
+    }
+    const levelId = Number($('mLevel').value) || 0;
+    $('mOk').disabled = true;
+    $('mOk').textContent = '建档中…';
+    try {
+      const created = await api('/admin/members', {
+        method: 'POST',
+        body: JSON.stringify({ phone, levelId })
+      });
+      closeDrawer();
+      toast('已建档，会员号 #' + created.id);
+      // 建完直接开这张卡，省得店员再去列表里翻一遍
+      loadMembers().then(() => loadDetail(created.id));
+    } catch (e) {
+      $('mOk').disabled = false;
+      $('mOk').textContent = '建档';
+      toast(e.message, true);
+    }
+  });
+}
+
+/* 开卡：只列在售卡项；储值卡填实收，次卡按卡项配置的次数开 */
+async function openCard(memberId) {
+  let cards;
+  try {
+    cards = await api('/admin/member-archive/openable-cards');
+  } catch (e) {
+    toast(e.message, true);
+    return;
+  }
+  if (!cards || !cards.length) {
+    toast('还没有在售卡项，先去项目页建一张', true);
+    return;
+  }
+
+  const isTimes = (c) => c.cardType === 'TIMES' || c.cardType === 'PACKAGE';
+  const priceOf = (c) => isTimes(c) ? num(c.price) : num(c.faceValue);
+
+  openDrawer('开卡', `
+    <div class="field">
+      <label for="cCard">卡项</label>
+      <select id="cCard">
+        ${cards.map(c => '<option value="' + esc(c.id) + '">' + esc(c.name) + ' · '
+          + (c.cardType === 'STORED' ? '储值 ¥' + plainMoney(c.faceValue) : '次卡 ' + num(c.times) + ' 次')
+          + ' · 售价 ¥' + plainMoney(c.price) + '</option>').join('')}
+      </select>
+      <small class="hint">只列在售卡项；下架的卡开不出来</small>
+    </div>
+    <div class="field">
+      <label for="cPaid">实收金额</label>
+      <input id="cPaid" type="number" min="0" step="0.01" placeholder="按实际收款填">
+      <small class="hint" id="cPaidHint"></small>
+    </div>
+    <div class="form-row">
+      <button class="btn" id="cOk">确认开卡</button>
+      <button class="btn quiet" id="cCancel">取消</button>
+    </div>`);
+
+  const syncPaid = () => {
+    const c = cards.find(x => String(x.id) === String($('cCard').value));
+    if (!c) return;
+    $('cPaid').value = isTimes(c) ? num(c.price) : num(c.faceValue);
+    $('cPaidHint').textContent = isTimes(c)
+      ? '次卡：按 ' + num(c.times) + ' 次开，售价 ¥' + plainMoney(c.price)
+      : '储值卡：充进卡里的到账金额是 ¥' + plainMoney(c.faceValue) + '，售价 ¥' + plainMoney(c.price);
+  };
+  $('cCard').addEventListener('change', syncPaid);
+  syncPaid();
+
+  $('cCancel').addEventListener('click', closeDrawer);
+  $('cOk').addEventListener('click', async () => {
+    const cardId = $('cCard').value;
+    const paid = Number($('cPaid').value);
+    if (!(paid >= 0)) {
+      toast('请填写实收金额', true);
+      return;
+    }
+    $('cOk').disabled = true;
+    $('cOk').textContent = '开卡中…';
+    try {
+      await api('/admin/member-cards/members/' + memberId + '/open'
+        + '?cardId=' + encodeURIComponent(cardId)
+        + '&paidAmount=' + encodeURIComponent(paid), { method: 'POST' });
+      closeDrawer();
+      toast('已开卡');
+      loadMembers().then(() => loadDetail(memberId));
+    } catch (e) {
+      $('cOk').disabled = false;
+      $('cOk').textContent = '确认开卡';
+      toast(e.message, true);
+    }
+  });
 }
 
 /* 人工调整积分。加减都走同一个入口，正负由输入框的符号决定。 */
@@ -438,7 +574,13 @@ $('kw').addEventListener('input', debounce((e) => {
 
 $('reloadBtn').addEventListener('click', loadMembers);
 
-bootPage(loadMembers);
+$('createBtn').addEventListener('click', openCreateMember);
+
+bootPage(() => {
+  // 建档要落一份永久档案，只读岗不给入口；后端同样按 member.manage 挡
+  if (!canManageMember()) $('createBtn').hidden = true;
+  loadMembers();
+});
 </script>
 <script src="/select.js"></script>
 <script src="/shell.js"></script>

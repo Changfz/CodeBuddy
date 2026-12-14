@@ -1,9 +1,11 @@
 package com.moxi.admin.controller;
 
+import com.moxi.admin.dto.MemberCreateRequest;
 import com.moxi.account.entity.MemberCard;
 import com.moxi.account.mapper.MemberCardMapper;
 import com.moxi.member.entity.Member;
 import com.moxi.member.mapper.MemberMapper;
+import com.moxi.member.service.MemberService;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -17,7 +19,9 @@ class MemberControllerTest {
 
     private final MemberMapper memberMapper = mock(MemberMapper.class);
     private final MemberCardMapper memberCardMapper = mock(MemberCardMapper.class);
-    private final MemberController controller = new MemberController(memberMapper, memberCardMapper);
+    private final MemberService memberService = mock(MemberService.class);
+    private final MemberController controller =
+            new MemberController(memberMapper, memberCardMapper, memberService);
 
     @Test
     void longDigitKeywordDoesNotThrow() {
@@ -108,6 +112,43 @@ class MemberControllerTest {
 
         assertTrue(controller.list(null, 20).getData().isEmpty());
         verify(memberCardMapper, never()).selectList(any());
+    }
+
+    /** 建档只回三个字段，不把整个实体丢给前端。 */
+    @Test
+    void createReturnsOnlySafeFields() {
+        Member created = new Member();
+        created.setId(9L);
+        created.setPhone("13800000009");
+        created.setLevelId(2L);
+        created.setOpenid("staff:13800000009");
+        when(memberService.createByStaff("13800000009", 2L)).thenReturn(created);
+
+        MemberCreateRequest body = new MemberCreateRequest();
+        body.setPhone("13800000009");
+        body.setLevelId(2L);
+
+        var row = controller.create(body).getData();
+
+        assertEquals(9L, row.get("id"));
+        assertEquals("13800000009", row.get("phone"));
+        assertEquals(2L, row.get("levelId"));
+        // 占位 openid 属于内部实现，不能露给页面
+        assertEquals(3, row.size());
+        assertFalse(row.containsKey("openid"));
+    }
+
+    /** 手机号重复时业务层抛的异常要原样冒到全局处理器，不能被控制器吞成 500。 */
+    @Test
+    void createPropagatesBusinessException() {
+        when(memberService.createByStaff(any(), any()))
+                .thenThrow(new com.moxi.common.BusinessException(
+                        com.moxi.common.ErrorCode.PHONE_EXISTS, "该手机号已建档"));
+
+        MemberCreateRequest body = new MemberCreateRequest();
+        body.setPhone("13800000001");
+
+        assertThrows(com.moxi.common.BusinessException.class, () -> controller.create(body));
     }
 
     private static MemberCard storedCard(Long memberId, String balance) {

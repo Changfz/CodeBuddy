@@ -9,6 +9,8 @@ public interface MemberService {
 
     Member create(String openid);
 
+    Member createByStaff(String phone, Long levelId);
+
     Member findById(Long memberId);
 
     boolean bindPhone(Long memberId, String phone);

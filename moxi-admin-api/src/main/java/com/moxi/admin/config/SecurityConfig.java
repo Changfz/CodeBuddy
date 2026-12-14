@@ -124,6 +124,9 @@ public class SecurityConfig {
                         // 开卡、储值、扣次都会动到顾客的钱
                         .requestMatchers(HttpMethod.POST, "/admin/member-cards/**")
                         .hasAuthority(perm(PermissionCatalog.MEMBER_MANAGE))
+                        // 替顾客建档本身不动钱，但档案是所有权益的挂靠点，仍归会员管理岗
+                        .requestMatchers(HttpMethod.POST, "/admin/members")
+                        .hasAuthority(perm(PermissionCatalog.MEMBER_MANAGE))
                         // 充值确认与作废
                         .requestMatchers(HttpMethod.POST, "/admin/recharges",
                                 "/admin/recharges/*/confirm", "/admin/recharges/*/void")

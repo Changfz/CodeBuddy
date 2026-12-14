@@ -42,6 +42,29 @@ public class MemberServiceImpl extends ServiceImpl<MemberMapper, Member> impleme
     }
 
     @Override
+    public Member createByStaff(String phone, Long levelId) {
+        if (phone == null || !phone.matches("1[3-9]\\d{9}")) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR, "手机号格式不正确");
+        }
+        Member exists = this.getOne(new LambdaQueryWrapper<Member>().eq(Member::getPhone, phone));
+        if (exists != null) {
+            throw new BusinessException(ErrorCode.PHONE_EXISTS, "该手机号已建档，会员号 #" + exists.getId());
+        }
+        Member member = new Member();
+        // 微信登录时 openid 由微信给；前台建档的人还没扫过码，但这一列非空且唯一，
+        // 所以造一个占位值。前缀带冒号，不会和真 openid 撞。
+        member.setOpenid("staff:" + phone);
+        member.setPhone(phone);
+        member.setStoreId(1L);
+        member.setLevelId(levelId == null ? 0L : levelId);
+        member.setPoints(0);
+        member.setBalance(BigDecimal.ZERO);
+        member.setVersion(0);
+        this.save(member);
+        return member;
+    }
+
+    @Override
     public boolean bindPhone(Long memberId, String phone) {
         Member exists = this.getOne(new LambdaQueryWrapper<Member>().eq(Member::getPhone, phone));
         if (exists != null && !exists.getId().equals(memberId)) {

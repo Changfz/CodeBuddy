@@ -3,11 +3,15 @@ package com.moxi.admin.controller;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.moxi.account.entity.MemberCard;
 import com.moxi.account.mapper.MemberCardMapper;
+import com.moxi.admin.dto.MemberCreateRequest;
 import com.moxi.common.Result;
 import com.moxi.member.entity.Member;
 import com.moxi.member.mapper.MemberMapper;
+import com.moxi.member.service.MemberService;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -30,10 +34,30 @@ public class MemberController {
 
     private final MemberMapper memberMapper;
     private final MemberCardMapper memberCardMapper;
+    private final MemberService memberService;
 
-    public MemberController(MemberMapper memberMapper, MemberCardMapper memberCardMapper) {
+    public MemberController(MemberMapper memberMapper,
+                            MemberCardMapper memberCardMapper,
+                            MemberService memberService) {
         this.memberMapper = memberMapper;
         this.memberCardMapper = memberCardMapper;
+        this.memberService = memberService;
+    }
+
+    /**
+     * 店员替顾客建档。
+     *
+     * <p>以前会员只能靠小程序扫码自动建，顾客不扫码就没档案，开卡和收银都挂不上。
+     * 顾客站在柜台前报个手机号就能先建，之后扫码登录会按手机号认回同一份档案。
+     */
+    @PostMapping
+    public Result<Map<String, Object>> create(@RequestBody MemberCreateRequest body) {
+        Member created = memberService.createByStaff(body.getPhone(), body.getLevelId());
+        Map<String, Object> row = new HashMap<>();
+        row.put("id", created.getId());
+        row.put("phone", created.getPhone());
+        row.put("levelId", created.getLevelId());
+        return Result.ok(row);
     }
 
     /**
