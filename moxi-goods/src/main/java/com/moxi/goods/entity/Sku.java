@@ -19,4 +19,6 @@ public class Sku {
     /** 库存预警值。 */
     private Integer warnStock;
     private Integer status;
+    /** 1 已删除 / 0 正常。删掉的规格不能出现在选单和目录里。 */
+    private Integer deleted;
 }

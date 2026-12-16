@@ -280,6 +280,79 @@ class InventoryControllerTest {
         verify(stockService).increase(any(), any(), any(), anyString(), any(), eq("admin"), any());
     }
 
+    /* ---------- 采购入库 ---------- */
+
+    @Test
+    void purchaseRejectsEmptyItems() {
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> controller.purchase(Map.of("items", List.of()), null));
+        assertEquals(ErrorCode.PARAM_ERROR.getCode(), ex.getCode());
+        verifyNoInteractions(stockService);
+    }
+
+    @Test
+    void purchaseRejectsNonPositiveQuantity() {
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> controller.purchase(Map.of("items",
+                        List.of(Map.of("skuId", 3L, "quantity", 0))), null));
+        assertEquals(ErrorCode.PARAM_ERROR.getCode(), ex.getCode());
+        verifyNoInteractions(stockService);
+    }
+
+    @Test
+    void purchaseRejectsMissingSku() {
+        when(skuMapper.selectById(3L)).thenReturn(null);
+
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> controller.purchase(Map.of("items",
+                        List.of(Map.of("skuId", 3L, "quantity", 5))), null));
+        assertEquals(ErrorCode.NOT_FOUND.getCode(), ex.getCode());
+        verifyNoInteractions(stockService);
+    }
+
+    @Test
+    void purchaseIncreasesEachLineWithSharedBizNo() {
+        when(skuMapper.selectById(3L)).thenReturn(sku(3L, "艾条", "20", 0));
+        when(skuMapper.selectById(4L)).thenReturn(sku(4L, "艾柱", "10", 0));
+
+        var out = controller.purchase(Map.of(
+                "storeId", 1L,
+                "items", List.of(
+                        Map.of("skuId", 3L, "quantity", 5),
+                        Map.of("skuId", 4L, "quantity", "2")),
+                "remark", "供应商补货"), null).getData();
+
+        String bizNo = (String) out.get("bizNo");
+        assertNotNull(bizNo);
+        assertTrue(bizNo.startsWith("PO"));
+        assertEquals(2, out.get("lines"));
+        assertEquals(0, new BigDecimal("7").compareTo((BigDecimal) out.get("totalQuantity")));
+        verify(stockService).increase(eq(1L), eq(3L), eq(new BigDecimal("5")),
+                eq("PURCHASE_IN"), eq(bizNo), eq("system"), eq("供应商补货"));
+        verify(stockService).increase(eq(1L), eq(4L), eq(new BigDecimal("2")),
+                eq("PURCHASE_IN"), eq(bizNo), eq("system"), eq("供应商补货"));
+    }
+
+    @Test
+    void purchaseBlankRemarkFallsBackToDefault() {
+        when(skuMapper.selectById(3L)).thenReturn(sku(3L, "艾条", "20", 0));
+
+        controller.purchase(Map.of("items", List.of(Map.of("skuId", 3L, "quantity", 1))), null);
+
+        verify(stockService).increase(any(), any(), any(), anyString(), any(), any(), eq("采购入库"));
+    }
+
+    @Test
+    void purchaseRejectsDeletedSku() {
+        Sku deleted = sku(3L, "旧艾条", "20", 0);
+        deleted.setDeleted(1);
+        when(skuMapper.selectById(3L)).thenReturn(deleted);
+
+        assertThrows(BusinessException.class, () -> controller.purchase(
+                Map.of("items", List.of(Map.of("skuId", 3L, "quantity", 1))), null));
+        verifyNoInteractions(stockService);
+    }
+
     /** lastSql 没有公开 getter，只能读字段。 */
     private static String lastSql(com.baomidou.mybatisplus.core.conditions.Wrapper<?> q) {
         try {

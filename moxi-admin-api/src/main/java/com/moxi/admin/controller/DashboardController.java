@@ -135,7 +135,9 @@ public class DashboardController {
      * 全量清单在库存页看。
      */
     private List<Map<String, Object>> lowStocks(Long storeId) {
-        List<Sku> skus = skuMapper.selectList(new LambdaQueryWrapper<Sku>().eq(Sku::getStatus, 1));
+        List<Sku> skus = skuMapper.selectList(new LambdaQueryWrapper<Sku>()
+                .eq(Sku::getStatus, 1)
+                .eq(Sku::getDeleted, 0));
         if (skus.isEmpty()) {
             return List.of();
         }

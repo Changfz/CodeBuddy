@@ -40,6 +40,8 @@ class CatalogAdminControllerTest {
         com.baomidou.mybatisplus.core.metadata.TableInfoHelper.initTableInfo(assistant, Sku.class);
         com.baomidou.mybatisplus.core.metadata.TableInfoHelper.initTableInfo(assistant, Project.class);
         com.baomidou.mybatisplus.core.metadata.TableInfoHelper.initTableInfo(assistant, Card.class);
+        com.baomidou.mybatisplus.core.metadata.TableInfoHelper.initTableInfo(assistant,
+                com.moxi.goods.entity.CardProject.class);
     }
 
     private final ProjectMapper projectMapper = mock(ProjectMapper.class);
@@ -311,6 +313,140 @@ class CatalogAdminControllerTest {
 
         verify(skuMapper).selectList(argThat((Wrapper<Sku> q) ->
                 !q.getSqlSegment().toLowerCase().contains("status")));
+    }
+
+    /* ---------- 新建项目 ---------- */
+
+    @Test
+    void projectCreateRejectsBlankName() {
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> controller.projectCreate(Map.of("name", "  ")));
+        assertEquals(ErrorCode.PARAM_ERROR.getCode(), ex.getCode());
+        verify(projectMapper, never()).insert(any(Project.class));
+    }
+
+    @Test
+    void projectCreateRejectsNonPositiveDuration() {
+        assertThrows(BusinessException.class, () -> controller.projectCreate(
+                Map.of("name", "肩颈艾灸", "durationMin", 0)));
+        verify(projectMapper, never()).insert(any(Project.class));
+    }
+
+    @Test
+    void projectCreateInsertsWithDefaults() {
+        var created = controller.projectCreate(Map.of(
+                "name", "肩颈艾灸", "category", "艾灸",
+                "price", "128.50", "durationMin", "45")).getData();
+
+        assertNotNull(created);
+        assertEquals("肩颈艾灸", created.getName());
+        assertEquals("艾灸", created.getCategory());
+        assertEquals(0, new BigDecimal("128.50").compareTo(created.getPrice()));
+        assertEquals(45, created.getDurationMin());
+        assertEquals(1, created.getPointsEligible());
+        assertEquals(1, created.getCommissionEligible());
+        assertEquals(1, created.getStatus());
+        assertEquals(0, created.getDeleted());
+        verify(projectMapper).insert(any(Project.class));
+    }
+
+    /* ---------- 新建/修改卡项 ---------- */
+
+    @Test
+    void cardCreateRejectsTimesCardWithoutTimes() {
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> controller.cardCreate(Map.of("name", "10 次卡", "cardType", "TIMES", "times", 0)));
+        assertEquals(ErrorCode.PARAM_ERROR.getCode(), ex.getCode());
+        verify(cardMapper, never()).insert(any(Card.class));
+    }
+
+    @Test
+    void cardCreateRejectsUnknownCardType() {
+        assertThrows(BusinessException.class, () -> controller.cardCreate(
+                Map.of("name", "奇怪的卡", "cardType", "FOO")));
+        verify(cardMapper, never()).insert(any(Card.class));
+    }
+
+    @Test
+    void cardCreateSavesScopeRows() {
+        when(projectMapper.selectById(7L)).thenReturn(project(7L));
+        doAnswer(inv -> {
+            Card c = inv.getArgument(0);
+            c.setId(11L);
+            return 1;
+        }).when(cardMapper).insert(any(Card.class));
+
+        var created = controller.cardCreate(Map.of(
+                "name", "10 次卡", "cardType", "TIMES", "price", "980",
+                "times", 10, "validDays", 365,
+                "projects", List.of(Map.of("projectId", 7, "times", 5)))).getData();
+
+        assertEquals(11L, created.getId());
+        assertEquals("TIMES", created.getCardType());
+        verify(cardProjectMapper).insert(argThat((com.moxi.goods.entity.CardProject cp) ->
+                cp.getCardId().equals(11L) && cp.getProjectId().equals(7L)
+                        && cp.getTimes().equals(5)));
+    }
+
+    @Test
+    void cardCreateRejectsMissingProjectInScope() {
+        when(projectMapper.selectById(7L)).thenReturn(null);
+        doAnswer(inv -> {
+            Card c = inv.getArgument(0);
+            c.setId(11L);
+            return 1;
+        }).when(cardMapper).insert(any(Card.class));
+
+        assertThrows(BusinessException.class, () -> controller.cardCreate(Map.of(
+                "name", "10 次卡", "cardType", "TIMES", "times", 10,
+                "projects", List.of(Map.of("projectId", 7, "times", 5)))));
+        verify(cardProjectMapper, never()).insert(any(com.moxi.goods.entity.CardProject.class));
+    }
+
+    @Test
+    void cardUpdateOnMissingCardIsNotFound() {
+        when(cardMapper.selectById(5L)).thenReturn(null);
+
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> controller.cardUpdate(5L, Map.of("name", "新名字")));
+        assertEquals(ErrorCode.NOT_FOUND.getCode(), ex.getCode());
+        verify(cardMapper, never()).update(any(), any());
+    }
+
+    @Test
+    void cardUpdateReplacesScopeOnlyWhenProvided() {
+        Card c = new Card();
+        c.setId(5L);
+        c.setName("旧名字");
+        c.setCardType("STORED");
+        c.setDeleted(0);
+        when(cardMapper.selectById(5L)).thenReturn(c);
+        when(projectMapper.selectById(7L)).thenReturn(project(7L));
+
+        controller.cardUpdate(5L, Map.of(
+                "name", "新名字",
+                "projects", List.of(Map.of("projectId", 7, "times", 3))));
+
+        verify(cardMapper).update(isNull(), any());
+        verify(cardProjectMapper).delete(any());
+        verify(cardProjectMapper).insert(argThat((com.moxi.goods.entity.CardProject cp) ->
+                cp.getCardId().equals(5L) && cp.getProjectId().equals(7L)
+                        && cp.getTimes().equals(3)));
+    }
+
+    @Test
+    void cardUpdateWithoutProjectsKeepsScope() {
+        Card c = new Card();
+        c.setId(5L);
+        c.setName("旧名字");
+        c.setCardType("STORED");
+        c.setDeleted(0);
+        when(cardMapper.selectById(5L)).thenReturn(c);
+
+        controller.cardUpdate(5L, Map.of("price", "100"));
+
+        verify(cardMapper).update(isNull(), any());
+        verifyNoInteractions(cardProjectMapper);
     }
 
     /** lastSql 没有公开 getter，只能读字段。 */

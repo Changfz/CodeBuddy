@@ -69,7 +69,8 @@ public class GoodsCatalogServiceImpl implements GoodsCatalogService {
         List<Long> spuIds = spus.stream().map(GoodsSpu::getId).toList();
         List<Sku> allSkus = skuMapper.selectList(new LambdaQueryWrapper<Sku>()
                 .in(Sku::getSpuId, spuIds)
-                .eq(Sku::getStatus, 1));
+                .eq(Sku::getStatus, 1)
+                .eq(Sku::getDeleted, 0));
         Map<Long, BigDecimal> stockBySku = loadStock(storeId,
                 allSkus.stream().map(Sku::getId).toList());
 
@@ -117,6 +118,7 @@ public class GoodsCatalogServiceImpl implements GoodsCatalogService {
         List<Sku> skus = skuMapper.selectList(new LambdaQueryWrapper<Sku>()
                 .eq(Sku::getSpuId, spuId)
                 .eq(Sku::getStatus, 1)
+                .eq(Sku::getDeleted, 0)
                 .orderByAsc(Sku::getId));
         Map<Long, BigDecimal> stockBySku = loadStock(storeId,
                 skus.stream().map(Sku::getId).toList());

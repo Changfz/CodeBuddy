@@ -9,19 +9,24 @@ import com.moxi.goods.entity.CardProject;
 import com.moxi.goods.entity.Project;
 import com.moxi.goods.entity.ProjectMaterial;
 import com.moxi.goods.entity.Sku;
+import com.moxi.goods.enums.CardType;
 import com.moxi.goods.mapper.CardMapper;
 import com.moxi.goods.mapper.CardProjectMapper;
 import com.moxi.goods.mapper.ProjectMapper;
 import com.moxi.goods.mapper.ProjectMaterialMapper;
 import com.moxi.goods.mapper.SkuMapper;
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -104,6 +109,36 @@ public class CatalogAdminController {
             data.add(m);
         }
         return Result.ok(data);
+    }
+
+    /** 新建项目。建完再到详情抽屉里配耗材。 */
+    @PostMapping("/projects")
+    public Result<Project> projectCreate(@RequestBody Map<String, Object> body) {
+        String name = str(body.get("name"));
+        if (name == null || name.isEmpty()) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR, "项目名称不能为空");
+        }
+        BigDecimal price = decimal(body.get("price"), BigDecimal.ZERO);
+        if (price.signum() < 0) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR, "价格不能为负");
+        }
+        Integer durationMin = integer(body.get("durationMin"), 60);
+        if (durationMin == null || durationMin <= 0) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR, "时长必须大于 0 分钟");
+        }
+        Project p = new Project();
+        p.setStoreId(longVal(body.get("storeId"), 1L));
+        p.setName(name);
+        p.setCategory(str(body.get("category")));
+        p.setPrice(price);
+        p.setDurationMin(durationMin);
+        p.setPointsEligible(flag(body.get("pointsEligible"), 1, "积分"));
+        p.setCommissionEligible(flag(body.get("commissionEligible"), 1, "提成"));
+        p.setStatus(flag(body.get("status"), 1, "状态"));
+        p.setRemark(str(body.get("remark")));
+        p.setDeleted(0);
+        projectMapper.insert(p);
+        return Result.ok(p);
     }
 
     /** 上下架项目。 */
@@ -261,10 +296,204 @@ public class CatalogAdminController {
         return Result.ok(cardMapper.selectById(id));
     }
 
+    /** 新建卡项，可同时配好可用项目范围。 */
+    @PostMapping("/cards")
+    @Transactional(rollbackFor = Exception.class)
+    public Result<Card> cardCreate(@RequestBody Map<String, Object> body) {
+        Card c = new Card();
+        c.setStoreId(longVal(body.get("storeId"), 1L));
+        c.setName(requireText(body.get("name"), "卡项名称不能为空"));
+        c.setCardType(parseCardType(body.get("cardType")));
+        c.setPrice(nonNegDecimal(body.get("price"), "售价"));
+        c.setFaceValue(nonNegDecimal(body.get("faceValue"), "面值"));
+        c.setTimes(nonNegInt(body.get("times"), "次数"));
+        if (CardType.TIMES.name().equals(c.getCardType()) && c.getTimes() <= 0) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR, "次卡次数必须大于 0");
+        }
+        c.setValidDays(nonNegInt(body.get("validDays"), "有效期"));
+        c.setRules(str(body.get("rules")));
+        c.setPointsEligible(flag(body.get("pointsEligible"), 1, "积分"));
+        c.setCommissionEligible(flag(body.get("commissionEligible"), 1, "提成"));
+        c.setStatus(flag(body.get("status"), 1, "状态"));
+        c.setSortNo(integer(body.get("sortNo"), 0));
+        c.setDeleted(0);
+        cardMapper.insert(c);
+        replaceCardScope(c.getId(), body.get("projects"));
+        return Result.ok(c);
+    }
+
+    /**
+     * 改卡项基本信息；body 里带 projects 时同时重置可用项目范围。
+     * 范围整单替换，和项目耗材清单同一个思路：调用方给完整的一份，库里才没有半截状态。
+     */
+    @PostMapping("/cards/{id}")
+    @Transactional(rollbackFor = Exception.class)
+    public Result<Card> cardUpdate(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+        Card c = cardMapper.selectById(id);
+        if (c == null || Objects.equals(c.getDeleted(), 1)) {
+            throw new BusinessException(ErrorCode.NOT_FOUND, "卡项不存在，id=" + id);
+        }
+        if (body.containsKey("name")) c.setName(requireText(body.get("name"), "卡项名称不能为空"));
+        if (body.containsKey("cardType")) c.setCardType(parseCardType(body.get("cardType")));
+        if (body.containsKey("price")) c.setPrice(nonNegDecimal(body.get("price"), "售价"));
+        if (body.containsKey("faceValue")) c.setFaceValue(nonNegDecimal(body.get("faceValue"), "面值"));
+        if (body.containsKey("times")) c.setTimes(nonNegInt(body.get("times"), "次数"));
+        if (CardType.TIMES.name().equals(c.getCardType()) && c.getTimes() != null && c.getTimes() <= 0) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR, "次卡次数必须大于 0");
+        }
+        if (body.containsKey("validDays")) c.setValidDays(nonNegInt(body.get("validDays"), "有效期"));
+        if (body.containsKey("rules")) c.setRules(str(body.get("rules")));
+        if (body.containsKey("pointsEligible")) c.setPointsEligible(flag(body.get("pointsEligible"), 1, "积分"));
+        if (body.containsKey("commissionEligible")) c.setCommissionEligible(flag(body.get("commissionEligible"), 1, "提成"));
+        if (body.containsKey("status")) c.setStatus(flag(body.get("status"), 1, "状态"));
+        if (body.containsKey("sortNo")) c.setSortNo(integer(body.get("sortNo"), 0));
+
+        // 显式 set 每一列：updateById 会跳过 null，而「清空 rules」是合法操作
+        cardMapper.update(null, new UpdateWrapper<Card>()
+                .eq("id", id)
+                .set("name", c.getName())
+                .set("card_type", c.getCardType())
+                .set("price", c.getPrice())
+                .set("face_value", c.getFaceValue())
+                .set("times", c.getTimes())
+                .set("valid_days", c.getValidDays())
+                .set("rules", c.getRules())
+                .set("points_eligible", c.getPointsEligible())
+                .set("commission_eligible", c.getCommissionEligible())
+                .set("status", c.getStatus())
+                .set("sort_no", c.getSortNo()));
+
+        if (body.containsKey("projects")) {
+            replaceCardScope(id, body.get("projects"));
+        }
+        return Result.ok(c);
+    }
+
     /** 商品清单（含停用），耗材对话框选料用。 */
     @GetMapping("/skus")
     public Result<List<Sku>> skus() {
         return Result.ok(skuMapper.selectList(
-                new LambdaQueryWrapper<Sku>().orderByAsc(Sku::getSkuName)));
+                new LambdaQueryWrapper<Sku>()
+                        .eq(Sku::getDeleted, 0)
+                        .orderByAsc(Sku::getSkuName)));
+    }
+
+    /* ===================== 内部 ===================== */
+
+    private void replaceCardScope(Long cardId, Object raw) {
+        if (raw == null) return;
+        if (!(raw instanceof List<?> list)) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR, "卡项可用项目格式不对");
+        }
+        List<CardProject> rows = new ArrayList<>();
+        Set<Long> seen = new HashSet<>();
+        for (Object item : list) {
+            if (!(item instanceof Map<?, ?> m)) {
+                throw new BusinessException(ErrorCode.PARAM_ERROR, "卡项可用项目格式不对");
+            }
+            Long projectId = longVal(m.get("projectId"), null);
+            if (projectId == null) {
+                throw new BusinessException(ErrorCode.PARAM_ERROR, "可用项目缺少项目 id");
+            }
+            if (!seen.add(projectId)) {
+                throw new BusinessException(ErrorCode.PARAM_ERROR, "同一项目不能重复配置");
+            }
+            Project p = projectMapper.selectById(projectId);
+            if (p == null || Objects.equals(p.getDeleted(), 1)) {
+                throw new BusinessException(ErrorCode.PARAM_ERROR, "项目不存在，id=" + projectId);
+            }
+            Integer times = integer(m.get("times"), 0);
+            if (times == null || times < 0) {
+                throw new BusinessException(ErrorCode.PARAM_ERROR, "项目次数不能为负");
+            }
+            CardProject cp = new CardProject();
+            cp.setCardId(cardId);
+            cp.setProjectId(projectId);
+            cp.setTimes(times);
+            rows.add(cp);
+        }
+        cardProjectMapper.delete(new LambdaQueryWrapper<CardProject>()
+                .eq(CardProject::getCardId, cardId));
+        for (CardProject cp : rows) {
+            cardProjectMapper.insert(cp);
+        }
+    }
+
+    private static String parseCardType(Object v) {
+        String raw = str(v);
+        if (raw == null) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR, "卡项类型不能为空");
+        }
+        try {
+            return CardType.valueOf(raw).name();
+        } catch (IllegalArgumentException e) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR,
+                    "卡项类型只能是 TIMES、STORED 或 PACKAGE");
+        }
+    }
+
+    private static String str(Object v) {
+        if (v == null) return null;
+        String s = String.valueOf(v).trim();
+        return s.isEmpty() ? null : s;
+    }
+
+    private static String requireText(Object v, String message) {
+        String s = str(v);
+        if (s == null) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR, message);
+        }
+        return s;
+    }
+
+    private static Long longVal(Object v, Long def) {
+        if (v == null || String.valueOf(v).isBlank()) return def;
+        try {
+            return Long.valueOf(String.valueOf(v).trim());
+        } catch (NumberFormatException e) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR, "数字格式不对：" + v);
+        }
+    }
+
+    private static Integer integer(Object v, Integer def) {
+        if (v == null || String.valueOf(v).isBlank()) return def;
+        try {
+            return new BigDecimal(String.valueOf(v).trim()).intValue();
+        } catch (NumberFormatException e) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR, "数字格式不对：" + v);
+        }
+    }
+
+    private static BigDecimal decimal(Object v, BigDecimal def) {
+        if (v == null || String.valueOf(v).isBlank()) return def;
+        try {
+            return new BigDecimal(String.valueOf(v).trim());
+        } catch (NumberFormatException e) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR, "金额格式不对：" + v);
+        }
+    }
+
+    private static Integer flag(Object v, Integer def, String label) {
+        Integer n = integer(v, def);
+        if (n == null || (n != 0 && n != 1)) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR, label + "只能是 0 或 1");
+        }
+        return n;
+    }
+
+    private static BigDecimal nonNegDecimal(Object v, String label) {
+        BigDecimal d = decimal(v, BigDecimal.ZERO);
+        if (d == null || d.signum() < 0) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR, label + "不能为负");
+        }
+        return d;
+    }
+
+    private static Integer nonNegInt(Object v, String label) {
+        Integer n = integer(v, 0);
+        if (n == null || n < 0) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR, label + "不能为负");
+        }
+        return n;
     }
 }

@@ -2193,6 +2193,80 @@ Spring Security 默认给未认证请求回 403 且 body 为空；而 `request.j
 
 测试数据已清理（订单、流水、新开卡、预约删除，库存复位 98，余额复位 5022）。
 
+## 二十七期：商品档案、新建入口与采购入库
+
+### 问题
+
+管理端之前只能看项目、卡项列表和上下架，**不能新建**；商品分类/SPU/SKU
+完全没有管理入口，只能改库；库存页只能按单个 SKU 盘点调整，进货没有批量入口。
+
+### 改动
+
+**商品档案**：新增 `GoodsAdminController`（`/admin/catalog-admin/goods`）。
+
+- 分类：`GET/POST/PUT/DELETE /categories`。名称不能空、不能重名；分类下还有商品时
+  拒绝删除（提示「分类下还有 N 个商品，先移走再删」）。
+- SPU：`GET/POST/PUT/DELETE /spus`，列表带 `categoryName`、`skuCount`、
+  `minPrice/maxPrice`；删除 SPU 时 SKU 一起软删。
+- SKU：`POST /spus/{spuId}/skus`、`PUT /skus/{id}`、`DELETE /skus/{id}`。
+  售价/成本价不能为负；条码全店唯一（空条码存 null，不参与唯一）。
+- 主图：`POST /spus/{id}/image` 复用 `ImageFiles`（png/jpg/jpeg/webp ≤4MB），
+  换图时删旧文件（同一毫秒同名时跳过删除）；管理端 `GET /spus/{id}/image`
+  带 JWT 用 blob 显示，小程序走公开的 `GET /app/catalog/goods/{id}/image`。
+
+**Sku 实体补 `deleted`**：`goods_sku` 表早就有 `deleted` 列，实体却没这个字段，
+软删的规格还会出现在库存、商品列表里，收银台也还能卖。补字段后所有查 SKU 的
+地方（`GoodsCatalogServiceImpl`、`CatalogController`、`DashboardController`、
+`InventoryController`、`CatalogAdminController`）都加了 `deleted=0` 过滤。
+
+**项目/卡项新建**：`CatalogAdminController` 加 `POST /projects`、`POST /cards`、
+`POST /cards/{id}`（改名/改价/改规则/整单替换可用项目范围）。项目编辑仍只支持
+价格、时长、备注，改名等字段没放开，保持最小改动。
+
+**采购入库**：`InventoryController` 加 `POST /admin/inventory/purchase`。
+控制器方法上开 `@Transactional`——`StockService.increase` 每行自己有事务，
+但整张采购单中途某行失败时，前面已加的库存不能留着。一次提交多行生成一个
+`POyyyyMMddHHmmssSSS` 单号，逐行调 `stockService.increase(..., PURCHASE_IN, ...)`，
+已删 SKU 返回 404「商品不存在，id=...」。
+
+**越权修复**：`SecurityConfig` 原来只给 `POST /admin/catalog-admin/**` 配了
+`CATALOG_MANAGE`，PUT/DELETE 落到「登录即可」——技师也能改项目、卡项、商品。
+这期补上 PUT/DELETE 两条规则。
+
+**小程序主图**：SPU 接口的 `mainImage` 是相对路径，`<image src>` 直接显示不出来；
+`shop.js`/`goods.js` 拼 `api.BASE + '/app/catalog/goods/' + id + '/image'`。
+app-api 的 `application.yml` 补 `moxi.upload.dir`，与管理端指向同一目录。
+
+**页面**：`catalog.html` 加第三 tab「商品」（分类抽屉、商品抽屉：主图上传、
+规格增删改、上下架、删除）和「新增项目/新增卡项」按钮与抽屉；
+`inventory.html` toolbar 加「采购入库」抽屉（多行商品 + 数量 + 备注）。
+只读角色隐藏这些按钮（`canEdit()`）。
+
+### 踩过的坑
+
+- **Sku 没有 deleted 字段**：表里有列、实体没字段，软删的 SKU 仍能被查到。
+- **`Map.of().get(null)` 抛 NPE**：`categoryId` 为空时直接 `categoryNames.get(id)` 会炸。
+- **主图相对路径**：管理端用 blob + JWT 取图没问题，小程序需要公开接口 + 拼 BASE。
+
+### 验证
+
+全量 **543 个测试通过**（admin-api 189、app-api 55，其余模块见 surefire）。
+新增：`GoodsAdminControllerTest` 21 个、`AppCatalogImageControllerTest` 6 个、
+`CatalogAdminControllerTest` +10、`InventoryControllerTest` +6。
+
+真服务（8081/8082）+ curl + 浏览器点过：
+
+- 分类新建/重名拦截/有商品拒删；商品新建带规格、改价、加规格、改规格、软删；
+  主图上传后管理端 200 取图、小程序公开接口 200 取图；`GET /app/catalog/goods/{skuId}`
+  404（按设计只认 SPU id）。
+- 新建项目、新建卡项（带可用项目范围）、改卡项范围、采购入库多行生成单号、
+  库存与流水同步；错误 SKU 404。
+- 浏览器：商品抽屉/分类抽屉/新增项目/新增卡项/采购入库抽屉都能打开、提交成功，
+  无控制台报错。
+
+测试数据已清理（分类、商品、SKU、项目、卡项、范围、库存流水全部删除，
+艾条 10 支装库存复位 98，测试上传图片删除）。
+
 ## 下一步
 
 - 微信支付对接（`moxi-pay` 的微信通道仍是桩实现）—— 门店暂时只用支付宝
@@ -2228,3 +2302,6 @@ Spring Security 默认给未认证请求回 403 且 body 为空；而 `request.j
 - 商品销售扣库存已闭环（二十五期）：下单只校验不占货，收款成功才出库，
   全额退款自动回库。部分退款不退库存——退几件说不清，按金额折算会造出半件商品。
   库存没记录（`inv_stock` 无该 SKU）时收款会报错，新商品要先入库一次
+- 商品档案/新建入口/采购入库已补齐（二十七期）：`catalog.html` 第三 tab「商品」
+  维护分类、SPU、SKU 与主图，可新建项目/卡项；`inventory.html` 可批量采购入库。
+  项目改名/分类/积分/提成字段仍只读；卡项删除还没有入口

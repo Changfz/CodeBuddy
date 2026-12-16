@@ -27,6 +27,9 @@ Page({
         if (!active && skus.length) {
           active = skus[0];
         }
+        goods.imageUrl = goods.mainImage
+          ? api.BASE + '/app/catalog/goods/' + goods.id + '/image'
+          : '';
         this.setData({
           loading: false,
           goods,

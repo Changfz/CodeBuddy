@@ -57,7 +57,7 @@
         bindtap="goGoods"
       >
         <view class="goods-thumb">
-          <image wx:if="{{item.mainImage}}" src="{{item.mainImage}}" mode="aspectFill" class="goods-img" />
+          <image wx:if="{{item.imageUrl}}" src="{{item.imageUrl}}" mode="aspectFill" class="goods-img" />
           <text wx:else class="goods-thumb-ph">◈</text>
         </view>
         <view class="goods-info">

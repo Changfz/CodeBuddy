@@ -52,7 +52,9 @@ public class CatalogController {
     @GetMapping("/skus")
     public Result<List<Map<String, Object>>> skus(@RequestParam(defaultValue = "1") Long storeId) {
         List<Sku> skus = skuMapper.selectList(
-                new LambdaQueryWrapper<Sku>().eq(Sku::getStatus, 1));
+                new LambdaQueryWrapper<Sku>()
+                        .eq(Sku::getStatus, 1)
+                        .eq(Sku::getDeleted, 0));
         List<Map<String, Object>> data = skus.stream().map(s -> {
             Map<String, Object> m = new HashMap<>();
             m.put("id", s.getId());

@@ -120,6 +120,7 @@
       <button type="button" data-type="REFUND_IN">退货入库</button>
     </div>
     <div class="spacer"></div>
+    <button class="btn" id="purchaseBtn">采购入库</button>
     <button class="btn quiet" id="reloadBtn">刷新</button>
   </div>
 
@@ -389,6 +390,78 @@ async function loadDrawerFlow(skuId) {
   }
 }
 
+/* ---------- 采购入库抽屉 ---------- */
+function openPurchase() {
+  if (!state.stocks.length) {
+    toast('没有可选商品，先确认库存总览已加载', true);
+    return;
+  }
+  openDrawer('采购入库', `
+    <p class="muted-text" style="font-size:var(--fs-meta);margin:0 0 8px;line-height:1.6">
+      一次提交整单，任何一行出错都不会入库；每行数量按库存单位填。
+    </p>
+    <div id="poRows"></div>
+    <div class="form-row" style="margin-top:10px">
+      <button class="btn quiet" id="addPoRow" type="button">加一行</button>
+    </div>
+    <div class="field" style="margin-top:10px">
+      <label for="poNote">备注</label>
+      <input id="poNote" type="text" placeholder="如：供应商补货">
+    </div>
+    <button class="btn" id="doPurchase" style="width:100%;margin-top:12px">提交采购入库</button>`);
+
+  addPoRow();
+
+  $('addPoRow').addEventListener('click', addPoRow);
+
+  $('doPurchase').addEventListener('click', async () => {
+    const items = [];
+    document.querySelectorAll('#poRows .po-row').forEach(row => {
+      const skuId = row.querySelector('.po-sku').value;
+      const quantity = row.querySelector('.po-qty').value;
+      if (skuId && Number(quantity) > 0) items.push({ skuId: skuId, quantity: quantity });
+    });
+    if (!items.length) { toast('至少填一行商品与数量', true); return; }
+    try {
+      const res = await api('/admin/inventory/purchase', {
+        method: 'POST',
+        body: JSON.stringify({ items: items, remark: $('poNote').value.trim() })
+      });
+      toast('采购入库完成，单号 ' + (res && res.bizNo ? res.bizNo : ''));
+      closeDrawer();
+      await loadCurrent();
+    } catch (e) { toast(e.message, true); }
+  });
+}
+
+function addPoRow() {
+  const wrap = $('poRows');
+  if (!wrap) return;
+  const div = document.createElement('div');
+  div.className = 'po-row form-row';
+  div.style.marginTop = '8px';
+  const opts = state.stocks.map(s =>
+    `<option value="${esc(s.skuId)}">${esc(s.skuName)}${s.spec ? '（' + esc(s.spec) + '）' : ''}</option>`
+  ).join('');
+  div.innerHTML = `
+    <div class="field" style="flex:2;min-width:140px">
+      <label>商品</label>
+      <select class="po-sku">${opts}</select>
+    </div>
+    <div class="field" style="flex:1;min-width:86px">
+      <label>数量</label>
+      <input class="po-qty" type="number" min="1" step="1" value="1">
+    </div>
+    <button class="btn sm quiet" type="button" data-delrow>移除</button>`;
+  div.querySelector('[data-delrow]').addEventListener('click', () => {
+    if (wrap.querySelectorAll('.po-row').length > 1) div.remove();
+  });
+  wrap.appendChild(div);
+  // 新插入的 select 补一遍自绘增强（select.js 自己也有观察器，这里显式调一次保证同步）
+  const sel = div.querySelector('select');
+  if (sel && window.MOXI_SELECT && window.MOXI_SELECT.enhance) window.MOXI_SELECT.enhance(sel);
+}
+
 /* ===================== 事件 ===================== */
 document.querySelectorAll('.tabs button').forEach(btn => {
   btn.addEventListener('click', () => {
@@ -418,6 +491,12 @@ $('kw').addEventListener('input', debounce((e) => {
 }, 260));
 
 $('reloadBtn').addEventListener('click', loadCurrent);
+
+if (canEdit()) {
+  $('purchaseBtn').addEventListener('click', openPurchase);
+} else {
+  $('purchaseBtn').hidden = true;
+}
 
 // 首屏只显示与当前 tab 相关的控件
 $('typeSeg').hidden = state.tab !== 'flow';

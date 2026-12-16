@@ -163,6 +163,10 @@ public class SecurityConfig {
                         .hasAuthority(perm(PermissionCatalog.SCHEDULE_MANAGE))
                         .requestMatchers(HttpMethod.POST, "/admin/catalog-admin/**")
                         .hasAuthority(perm(PermissionCatalog.CATALOG_MANAGE))
+                        .requestMatchers(HttpMethod.PUT, "/admin/catalog-admin/**")
+                        .hasAuthority(perm(PermissionCatalog.CATALOG_MANAGE))
+                        .requestMatchers(HttpMethod.DELETE, "/admin/catalog-admin/**")
+                        .hasAuthority(perm(PermissionCatalog.CATALOG_MANAGE))
 
                         // 其余（预约、排班、会员、项目、消息、积分）登录即可，
                         // 技师要靠这些看自己今天的活

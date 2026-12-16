@@ -17,3 +17,7 @@ jwt:
 mybatis-plus:
   configuration:
     map-underscore-to-camel-case: true
+moxi:
+  upload:
+    # 与 admin-api 指向同一个目录：商品主图由管理端上传，小程序按 SPU id 读取
+    dir: ${MOXI_UPLOAD_DIR:data/uploads}

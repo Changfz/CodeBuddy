@@ -7,19 +7,23 @@ import com.moxi.common.Result;
 import com.moxi.goods.entity.InvStock;
 import com.moxi.goods.entity.InvTransaction;
 import com.moxi.goods.entity.Sku;
+import com.moxi.goods.enums.InvBizType;
 import com.moxi.goods.mapper.InvStockMapper;
 import com.moxi.goods.mapper.InvTransactionMapper;
 import com.moxi.goods.mapper.SkuMapper;
 import com.moxi.goods.service.StockService;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.core.Authentication;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -60,7 +64,9 @@ public class InventoryController {
     @GetMapping("/stocks")
     public Result<List<Map<String, Object>>> stocks(@RequestParam(defaultValue = "1") Long storeId,
                                                     @RequestParam(required = false) String keyword) {
-        LambdaQueryWrapper<Sku> q = new LambdaQueryWrapper<Sku>().eq(Sku::getStatus, 1);
+        LambdaQueryWrapper<Sku> q = new LambdaQueryWrapper<Sku>()
+                .eq(Sku::getStatus, 1)
+                .eq(Sku::getDeleted, 0);
         if (keyword != null && !keyword.isBlank()) {
             q.like(Sku::getSkuName, keyword.trim());
         }
@@ -198,11 +204,88 @@ public class InventoryController {
         return Result.ok(out);
     }
 
+    /**
+     * 采购入库：一次提交多行商品，生成一个采购单号。
+     *
+     * <p>控制器方法上开事务：StockService.increase 每条自己有事务，但一张采购单
+     * 中途某行失败时，前面已经加进去的库存不能留着，否则账上多出一堆无来源库存。
+     */
+    @PostMapping("/purchase")
+    @Transactional(rollbackFor = Exception.class)
+    public Result<Map<String, Object>> purchase(@RequestBody Map<String, Object> body,
+                                                Authentication authentication) {
+        Long storeId = longVal(body.get("storeId"), 1L);
+        Object rawItems = body.get("items");
+        if (!(rawItems instanceof List<?> items) || items.isEmpty()) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR, "请至少填写一行采购商品");
+        }
+        String remark = strVal(body.get("remark"));
+        String note = remark == null ? "采购入库" : remark;
+        String operator = authentication == null ? "system" : authentication.getName();
+        String bizNo = "PO" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmssSSS"));
+
+        BigDecimal totalQuantity = BigDecimal.ZERO;
+        int lines = 0;
+        for (Object item : items) {
+            if (!(item instanceof Map<?, ?> raw)) {
+                throw new BusinessException(ErrorCode.PARAM_ERROR, "采购明细格式不对");
+            }
+            Long skuId = longVal(raw.get("skuId"), null);
+            if (skuId == null) {
+                throw new BusinessException(ErrorCode.PARAM_ERROR, "采购明细缺少商品");
+            }
+            BigDecimal quantity = decVal(raw.get("quantity"));
+            if (quantity == null || quantity.signum() <= 0) {
+                throw new BusinessException(ErrorCode.PARAM_ERROR, "采购数量必须大于 0");
+            }
+            Sku sku = skuMapper.selectById(skuId);
+            if (sku == null || Integer.valueOf(1).equals(sku.getDeleted())) {
+                throw new BusinessException(ErrorCode.NOT_FOUND, "商品不存在，id=" + skuId);
+            }
+            stockService.increase(storeId, skuId, quantity,
+                    InvBizType.PURCHASE_IN.name(), bizNo, operator, note);
+            totalQuantity = totalQuantity.add(quantity);
+            lines++;
+        }
+
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("bizNo", bizNo);
+        data.put("lines", lines);
+        data.put("totalQuantity", totalQuantity);
+        return Result.ok(data);
+    }
+
     /** 某商品最近若干条流水，用于在库存表里展开查看。 */
     @GetMapping("/stocks/{skuId}/transactions")
     public Result<List<Map<String, Object>>> skuTransactions(@PathVariable Long skuId,
                                                              @RequestParam(defaultValue = "1") Long storeId,
                                                              @RequestParam(defaultValue = "20") Integer limit) {
         return transactions(storeId, skuId, null, null, null, limit);
+    }
+
+    /* ===================== 内部 ===================== */
+
+    private static String strVal(Object v) {
+        if (v == null) return null;
+        String s = String.valueOf(v).trim();
+        return s.isEmpty() ? null : s;
+    }
+
+    private static Long longVal(Object v, Long def) {
+        if (v == null || String.valueOf(v).isBlank()) return def;
+        try {
+            return Long.valueOf(String.valueOf(v).trim());
+        } catch (NumberFormatException e) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR, "数字格式不对：" + v);
+        }
+    }
+
+    private static BigDecimal decVal(Object v) {
+        if (v == null || String.valueOf(v).isBlank()) return null;
+        try {
+            return new BigDecimal(String.valueOf(v).trim());
+        } catch (NumberFormatException e) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR, "数量格式不对：" + v);
+        }
     }
 }

@@ -59,7 +59,9 @@ Page({
             minPriceText: fmt.money(g.minPrice),
             // 「¥xx 起」只在有多个规格时才说，单规格直接给价更清楚
             priceLabel: g.skuCount > 1 ? '起' : '',
-            soldOut: !g.stock || g.stock <= 0
+            soldOut: !g.stock || g.stock <= 0,
+            // 库里存的是相对路径，不能直接当图片地址；按 SPU 走公开出图接口
+            imageUrl: g.mainImage ? api.BASE + '/app/catalog/goods/' + g.id + '/image' : ''
           }))
         });
       })

@@ -1,6 +1,6 @@
 <view class="page" wx:if="{{!loading && goods}}">
   <view class="hero-img">
-    <image wx:if="{{goods.mainImage}}" src="{{goods.mainImage}}" mode="aspectFill" class="hero-image" />
+    <image wx:if="{{goods.imageUrl}}" src="{{goods.imageUrl}}" mode="aspectFill" class="hero-image" />
     <view wx:else class="hero-placeholder">◈</view>
   </view>
 
