@@ -22,14 +22,14 @@
   height: 136rpx;
   margin: 0 auto;
   border-radius: 40rpx;
-  background: linear-gradient(150deg, #c2673c 0%, #9a4323 100%);
-  color: #fffdf8;
+  background: var(--accent-soft);
+  color: var(--accent-deep);
   font-size: 72rpx;
   font-weight: 600;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 20rpx 40rpx rgba(154, 67, 35, .28);
+  border: 1rpx solid rgba(180, 85, 47, .18);
 }
 
 .guest-name {
@@ -97,14 +97,14 @@
   width: 72rpx;
   height: 72rpx;
   border-radius: 22rpx;
-  background: linear-gradient(150deg, #c2673c 0%, #9a4323 100%);
-  color: #fffdf8;
+  background: var(--accent-soft);
+  color: var(--accent-deep);
   font-size: 38rpx;
   font-weight: 600;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 10rpx 22rpx rgba(154, 67, 35, .24);
+  border: 1rpx solid rgba(180, 85, 47, .18);
 }
 
 .brand-name {
@@ -167,9 +167,10 @@
   gap: 20rpx;
   padding: 34rpx 32rpx;
   border-radius: 28rpx;
-  background: linear-gradient(135deg, #2b2521 0%, #5a3324 52%, #a84a28 100%);
-  color: #fffdf8;
-  box-shadow: 0 20rpx 40rpx rgba(74, 40, 20, .22);
+  background: var(--surface);
+  border: 1rpx solid var(--hair);
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
 }
 
 .book-main {
@@ -179,7 +180,7 @@
 .book-eyebrow {
   font-size: 19rpx;
   letter-spacing: .32em;
-  color: rgba(246, 230, 216, .62);
+  color: var(--gold);
 }
 
 .book-title {
@@ -187,11 +188,12 @@
   font-weight: 600;
   letter-spacing: .06em;
   margin-top: 10rpx;
+  color: var(--ink);
 }
 
 .book-sub {
   font-size: 23rpx;
-  color: rgba(246, 230, 216, .72);
+  color: var(--muted);
   margin-top: 8rpx;
 }
 
@@ -200,8 +202,8 @@
   height: 64rpx;
   padding: 0 30rpx;
   border-radius: 999rpx;
-  background: rgba(255, 253, 248, .94);
-  color: var(--accent-deep);
+  background: var(--accent);
+  color: #ffffff;
   font-size: 25rpx;
   font-weight: 600;
   display: flex;
@@ -224,12 +226,12 @@
   width: 88rpx;
   height: 88rpx;
   border-radius: 50%;
-  background: linear-gradient(150deg, #c2673c 0%, #a34a28 100%);
+  background: var(--accent-soft);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  box-shadow: 0 10rpx 20rpx rgba(164, 74, 40, .22);
+  border: 1rpx solid rgba(180, 85, 47, .16);
 }
 
 .next-main {

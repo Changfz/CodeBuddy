@@ -145,14 +145,14 @@
 }
 
 .date-active {
-  background: linear-gradient(150deg, #c2673c 0%, #a34a28 100%);
+  background: var(--accent-soft);
   border-color: var(--accent);
-  box-shadow: 0 10rpx 22rpx rgba(164, 74, 40, .24);
+  box-shadow: none;
 }
 
 .date-active .date-label,
 .date-active .date-week {
-  color: #fffdf8;
+  color: var(--accent-deep);
 }
 
 /* ---------- 技师 ---------- */
@@ -175,11 +175,11 @@
 }
 
 .chip-active {
-  background: linear-gradient(150deg, #c2673c 0%, #a34a28 100%);
+  background: var(--accent-soft);
   border-color: var(--accent);
-  color: #fffdf8;
+  color: var(--accent-deep);
   font-weight: 500;
-  box-shadow: 0 8rpx 18rpx rgba(164, 74, 40, .22);
+  box-shadow: none;
 }
 
 /* ---------- 时段 ---------- */
@@ -199,9 +199,9 @@
 }
 
 .slot-active {
-  background: linear-gradient(150deg, #c2673c 0%, #a34a28 100%);
+  background: var(--accent-soft);
   border-color: var(--accent);
-  box-shadow: 0 8rpx 18rpx rgba(164, 74, 40, .22);
+  box-shadow: none;
 }
 
 .slot-off {
@@ -216,7 +216,7 @@
 }
 
 .slot-active .slot-time {
-  color: #fffdf8;
+  color: var(--accent-deep);
 }
 
 .slot-reason {
@@ -229,7 +229,7 @@
 }
 
 .slot-active .slot-reason {
-  color: rgba(255, 253, 248, .8);
+  color: var(--accent);
 }
 
 /* ---------- 备注 ---------- */

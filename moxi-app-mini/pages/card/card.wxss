@@ -5,38 +5,32 @@
 .card-hero {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(150deg, #2b2521 0%, #5a3324 52%, #a84a28 100%);
+  background: var(--surface);
   padding: 44rpx 40rpx 34rpx;
   border-radius: 0 0 40rpx 40rpx;
-  color: #fffdf8;
+  color: var(--ink);
+  border-bottom: 1rpx solid var(--hair);
 }
 
 .hero-dim {
-  background: linear-gradient(150deg, #6a5f54 0%, #8a7c6e 60%, #a39688 100%);
+  background: var(--surface-2);
 }
 
 .hero-glow {
-  position: absolute;
-  right: -120rpx;
-  top: -150rpx;
-  width: 380rpx;
-  height: 380rpx;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(226, 174, 111, .32) 0%, rgba(226, 174, 111, 0) 70%);
-  pointer-events: none;
+  display: none;
 }
 
 .hero-brand {
   font-size: 24rpx;
   letter-spacing: .2em;
-  color: rgba(255, 245, 232, .82);
+  color: var(--gold);
 }
 
 .hero-tag {
   font-size: 21rpx;
-  color: #f3e2d4;
-  background: rgba(255, 253, 249, .16);
-  border: 1rpx solid rgba(255, 253, 249, .22);
+  color: var(--accent-deep);
+  background: var(--accent-soft);
+  border: 1rpx solid rgba(180, 85, 47, .16);
   padding: 4rpx 18rpx;
   border-radius: 999rpx;
 }
@@ -46,11 +40,12 @@
   font-weight: 600;
   margin-top: 26rpx;
   letter-spacing: .06em;
+  color: var(--ink);
 }
 
 .hero-type {
   font-size: 23rpx;
-  color: rgba(246, 230, 216, .72);
+  color: var(--muted);
   margin-top: 8rpx;
   letter-spacing: .04em;
 }
@@ -62,13 +57,13 @@
 .hero-num {
   font-size: 68rpx;
   font-weight: 600;
-  color: #fffdf8;
+  color: var(--ink);
   line-height: 1.1;
 }
 
 .hero-unit {
   font-size: 22rpx;
-  color: rgba(246, 230, 216, .74);
+  color: var(--muted);
   margin-top: 8rpx;
   letter-spacing: .04em;
 }
@@ -78,9 +73,9 @@
   justify-content: space-between;
   margin-top: 30rpx;
   padding-top: 20rpx;
-  border-top: 1rpx solid rgba(255, 253, 249, .18);
+  border-top: 1rpx solid var(--hair);
   font-size: 22rpx;
-  color: rgba(246, 230, 216, .78);
+  color: var(--muted);
 }
 
 .tx-head {

@@ -7,18 +7,19 @@
   overflow: hidden;
   padding: 40rpx 40rpx 36rpx;
   border-radius: 0 0 40rpx 40rpx;
-  background: linear-gradient(150deg, #2f3a33 0%, #4a5a4c 55%, #6f7f63 100%);
-  color: #fffdf8;
+  background: var(--surface);
+  border-bottom: 1rpx solid var(--hair);
+  color: var(--ink);
 }
 
 .status-pending {
-  background: linear-gradient(150deg, #2b2521 0%, #5a3324 52%, #a84a28 100%);
+  background: var(--surface);
 }
 
 .status-eyebrow {
   font-size: 20rpx;
   letter-spacing: .32em;
-  color: rgba(246, 230, 216, .68);
+  color: var(--muted);
 }
 
 .status-text {
@@ -26,20 +27,21 @@
   font-weight: 600;
   letter-spacing: .08em;
   margin-top: 12rpx;
+  color: var(--ink);
 }
 
 .status-hint {
-  color: rgba(246, 230, 216, .78) !important;
+  color: var(--muted) !important;
   margin-top: 10rpx;
 }
 
 .status-no {
   margin-top: 26rpx;
   padding-top: 18rpx;
-  border-top: 1rpx solid rgba(255, 253, 248, .18);
+  border-top: 1rpx solid var(--hair);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 23rpx;
-  color: rgba(246, 230, 216, .74);
+  color: var(--muted);
   letter-spacing: .02em;
 }
 

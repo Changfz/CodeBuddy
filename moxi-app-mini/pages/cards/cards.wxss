@@ -12,20 +12,22 @@
   border-radius: 32rpx;
   padding: 34rpx 36rpx 30rpx;
   margin-bottom: 26rpx;
-  color: #fffdf8;
-  box-shadow: 0 18rpx 38rpx rgba(74, 40, 20, .22);
+  color: var(--ink);
+  background: var(--surface);
+  border: 1rpx solid var(--hair);
+  box-shadow: var(--shadow-sm);
 }
 
 .vip-stored {
-  background: linear-gradient(135deg, #2b2521 0%, #5a3324 54%, #a84a28 100%);
+  background: var(--surface);
 }
 
 .vip-times {
-  background: linear-gradient(135deg, #33291f 0%, #6d4a2a 55%, #b07a3c 100%);
+  background: var(--surface);
 }
 
 .vip-package {
-  background: linear-gradient(135deg, #2f3330 0%, #4c5b48 58%, #7d8a66 100%);
+  background: var(--surface);
 }
 
 .vip-dim {
@@ -40,28 +42,22 @@
 }
 
 .vip-glow {
-  position: absolute;
-  right: -110rpx;
-  top: -130rpx;
-  width: 340rpx;
-  height: 340rpx;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(226, 174, 111, .30) 0%, rgba(226, 174, 111, 0) 70%);
-  pointer-events: none;
+  display: none;
 }
 
 .vip-brand {
   font-size: 26rpx;
   letter-spacing: .3em;
-  color: rgba(255, 245, 232, .82);
+  color: var(--gold);
 }
 
 .vip-status {
   font-size: 21rpx;
   padding: 4rpx 18rpx;
   border-radius: 999rpx;
-  background: rgba(255, 253, 248, .16);
-  border: 1rpx solid rgba(255, 253, 248, .22);
+  background: var(--accent-soft);
+  border: 1rpx solid rgba(180, 85, 47, .16);
+  color: var(--accent-deep);
   letter-spacing: .04em;
 }
 
@@ -74,7 +70,7 @@
 
 .vip-type {
   font-size: 22rpx;
-  color: rgba(246, 230, 216, .70);
+  color: var(--muted);
   margin-top: 6rpx;
   letter-spacing: .04em;
 }
@@ -88,31 +84,31 @@
 
 .vip-unit {
   font-size: 26rpx;
-  color: rgba(255, 245, 232, .86);
+  color: var(--ink-2);
 }
 
 .vip-num {
   font-size: 60rpx;
   font-weight: 600;
   line-height: 1.1;
-  color: #fffdf8;
+  color: var(--ink);
 }
 
 .vip-label {
   font-size: 22rpx;
-  color: rgba(246, 230, 216, .72);
+  color: var(--muted);
   margin-left: 6rpx;
 }
 
 .vip-foot {
   margin-top: 26rpx;
   padding-top: 20rpx;
-  border-top: 1rpx solid rgba(255, 253, 248, .18);
+  border-top: 1rpx solid var(--hair);
 }
 
 .vip-expire {
   font-size: 22rpx;
-  color: rgba(246, 230, 216, .74);
+  color: var(--muted);
 }
 
 .empty-sub {

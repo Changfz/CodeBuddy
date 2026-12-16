@@ -50,7 +50,7 @@
     <view class="wrap home-body">
       <view wx:if="{{nextAppoint}}" class="next-card" bindtap="goAppointments" hover-class="tap-hover">
         <view class="next-date">
-          <image class="ic" src="/images/icons/calendar-white.png" mode="aspectFit" />
+          <image class="ic" src="/images/icons/calendar-accent.png" mode="aspectFit" />
         </view>
         <view class="next-main">
           <view class="next-label">下次预约</view>
