@@ -45,31 +45,9 @@
           <view wx:if="{{unread > 0}}" class="notice-badge">{{unread}}</view>
         </view>
       </view>
-
-      <view class="member-card">
-        <view class="mc-glow"></view>
-        <view class="mc-ring"></view>
-        <view class="mc-top">
-          <view class="mc-level">{{levelName}}</view>
-          <view class="mc-brand">沐溪会员</view>
-        </view>
-        <view class="mc-balance-label">储值余额（元）</view>
-        <view class="mc-balance serif num">{{balance}}</view>
-        <view class="mc-stats">
-          <view class="mc-stat">
-            <view class="mc-stat-num serif num">{{remainingTimes}}</view>
-            <view class="mc-stat-label">剩余次数</view>
-          </view>
-          <view class="mc-stat-divider"></view>
-          <view class="mc-stat">
-            <view class="mc-stat-num serif num">{{points}}</view>
-            <view class="mc-stat-label">积分</view>
-          </view>
-        </view>
-      </view>
     </view>
 
-    <view class="wrap">
+    <view class="wrap home-body">
       <view wx:if="{{nextAppoint}}" class="next-card" bindtap="goAppointments" hover-class="tap-hover">
         <view class="next-date">
           <image class="ic" src="/images/icons/calendar-white.png" mode="aspectFit" />
@@ -79,6 +57,15 @@
           <view class="next-time serif">{{nextAppoint.label}} {{nextAppoint.weekday}} {{nextAppoint.time}}</view>
         </view>
         <image class="ic-sm" src="/images/icons/arrow-muted.png" mode="aspectFit" />
+      </view>
+
+      <view wx:else class="book-card" bindtap="goBooking" hover-class="tap-hover">
+        <view class="book-main">
+          <view class="book-eyebrow">APPOINTMENT</view>
+          <view class="book-title serif">预约一次艾灸</view>
+          <view class="book-sub">给身体松松绑，慢下来一会儿</view>
+        </view>
+        <view class="book-btn">去预约</view>
       </view>
 
       <view class="quick-card">

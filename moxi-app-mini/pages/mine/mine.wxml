@@ -16,10 +16,29 @@
     <view class="wrap">
       <view class="me-card">
         <view class="me-glow"></view>
-        <view class="avatar serif">沐</view>
-        <view class="col flex-1">
-          <view class="me-phone serif">{{phoneText}}</view>
-          <view class="me-sub">会员编号 {{me.id}}</view>
+        <view class="me-ring"></view>
+        <view class="me-top">
+          <view class="me-ident">
+            <view class="avatar serif">沐</view>
+            <view class="col flex-1">
+              <view class="me-phone serif">{{phoneText}}</view>
+              <view class="me-sub">会员编号 {{me.id}}</view>
+            </view>
+          </view>
+          <view class="me-level">{{levelName}}</view>
+        </view>
+        <view class="me-balance-label">储值余额（元）</view>
+        <view class="me-balance serif num">{{balanceText}}</view>
+        <view class="me-stats">
+          <view class="me-stat">
+            <view class="me-stat-num serif num">{{remainingTimes}}</view>
+            <view class="me-stat-label">剩余次数</view>
+          </view>
+          <view class="me-stat-divider"></view>
+          <view class="me-stat">
+            <view class="me-stat-num serif num">{{points}}</view>
+            <view class="me-stat-label">积分</view>
+          </view>
         </view>
       </view>
 

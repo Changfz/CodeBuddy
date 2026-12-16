@@ -7,10 +7,6 @@ Page({
     loading: true,
     logged: false,
     home: null,
-    levelName: '普通会员',
-    balance: '0',
-    remainingTimes: 0,
-    points: 0,
     unread: 0,
     nextAppoint: null
   },
@@ -59,10 +55,6 @@ Page({
       loading: false,
       logged: true,
       home: data,
-      levelName: (data.level && data.level.name) || '普通会员',
-      balance: fmt.money(cards.balance || 0),
-      remainingTimes: cards.remainingTimes || 0,
-      points: data.points || 0,
       unread: data.unreadNotices || 0,
       nextAppoint: next ? {
         date: next.appointDate,

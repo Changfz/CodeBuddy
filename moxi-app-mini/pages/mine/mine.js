@@ -7,6 +7,10 @@ Page({
     logged: false,
     me: null,
     phoneText: '',
+    levelName: '普通会员',
+    balanceText: '0',
+    remainingTimes: 0,
+    points: 0,
     counts: { cards: 0, orders: 0, appointments: 0 }
   },
 
@@ -34,16 +38,22 @@ Page({
   load() {
     this.setData({ loading: true });
     return Promise.all([
+      api.get('/app/home'),
       api.get('/app/member/me'),
       api.get('/app/cards'),
       api.get('/app/orders?limit=50'),
       api.get('/app/appointments')
     ])
-      .then(([me, cards, orders, appointments]) => {
+      .then(([home, me, cards, orders, appointments]) => {
+        const homeCards = (home && home.cards) || {};
         this.setData({
           loading: false,
           me,
           phoneText: me.phone ? fmt.maskPhone(me.phone) : '未绑定手机号',
+          levelName: (home && home.level && home.level.name) || '普通会员',
+          balanceText: fmt.money(homeCards.balance || 0),
+          remainingTimes: homeCards.remainingTimes || 0,
+          points: (home && home.points) || 0,
           counts: {
             cards: (cards || []).length,
             orders: (orders || []).length,
@@ -88,7 +98,15 @@ Page({
           return;
         }
         api.clearToken();
-        this.setData({ logged: false, me: null, counts: { cards: 0, orders: 0, appointments: 0 } });
+        this.setData({
+          logged: false,
+          me: null,
+          levelName: '普通会员',
+          balanceText: '0',
+          remainingTimes: 0,
+          points: 0,
+          counts: { cards: 0, orders: 0, appointments: 0 }
+        });
         wx.showToast({ title: '已退出', icon: 'success' });
       }
     });
