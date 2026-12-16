@@ -5,7 +5,8 @@
  * 后台返回 401 或 code=401，这里统一清 token 并跳登录页，页面不用各写一遍。
  */
 
-const BASE = 'http://127.0.0.1:8082';
+// 真机预览用电脑的局域网 IP（手机与电脑需在同一 Wi-Fi）；换网络后改这里
+const BASE = 'http://10.83.65.69:8082';
 const TOKEN_KEY = 'moxi.token';
 const MEMBER_KEY = 'moxi.memberId';
 
