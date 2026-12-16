@@ -84,7 +84,7 @@ button{cursor:pointer;background:none;border:0}
 .search .ico{color:var(--muted);flex:0 0 auto;display:grid;place-items:center}
 
 .board{overflow:auto;padding:18px 24px 48px;min-height:0}
-.wrap{max-width:1180px;display:grid;gap:16px}
+.wrap{width:100%;max-width:none;display:grid;gap:16px}
 
 /* ---------- 指标卡 ---------- */
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(176px,1fr));gap:12px}
