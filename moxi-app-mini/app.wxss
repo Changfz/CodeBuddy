@@ -36,6 +36,11 @@ view, text, button, input, textarea, scroll-view, swiper, image {
   padding: 0 0 40rpx;
 }
 
+/* 四个带底部自定义 tabBar 的页面：给固定定位的 tabBar 留出空间 */
+.has-tabbar {
+  padding-bottom: calc(148rpx + env(safe-area-inset-bottom));
+}
+
 .wrap {
   padding: 0 32rpx;
 }

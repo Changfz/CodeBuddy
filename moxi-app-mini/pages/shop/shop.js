@@ -12,6 +12,12 @@ Page({
     keyword: ''
   },
 
+  onShow() {
+    if (typeof this.getTabBar === 'function' && this.getTabBar()) {
+      this.getTabBar().sync(1);
+    }
+  },
+
   onLoad() {
     this.loadCategories();
     this.loadGoods();

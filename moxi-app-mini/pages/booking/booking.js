@@ -18,6 +18,12 @@ Page({
     canSubmit: false
   },
 
+  onShow() {
+    if (typeof this.getTabBar === 'function' && this.getTabBar()) {
+      this.getTabBar().sync(2);
+    }
+  },
+
   onLoad() {
     this.buildDates();
     this.loadProjects();

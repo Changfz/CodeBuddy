@@ -4,7 +4,9 @@ App({
   globalData: {
     // 首页聚合数据缓存一份，从别的页返回首页时先渲染缓存再刷新，
     // 避免每次回来都白屏闪一下
-    home: null
+    home: null,
+    // 当前选中的底部 tab 下标，用于判断是否真的换了 tab（决定是否重播动效）
+    tabIndex: undefined
   },
 
   onLaunch() {

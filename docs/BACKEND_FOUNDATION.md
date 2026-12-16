@@ -2267,6 +2267,45 @@ app-api 的 `application.yml` 补 `moxi.upload.dir`，与管理端指向同一�
 测试数据已清理（分类、商品、SKU、项目、卡项、范围、库存流水全部删除，
 艾条 10 支装库存复位 98，测试上传图片删除）。
 
+## 二十八期：小程序自定义底部 TabBar 动效
+
+### 问题
+
+小程序底部 Tab 栏原来是原生 `tabBar`，只有文字没有图标，切页也没有任何反馈；
+用户发来一段动效参考视频，要求做出同款：切页时新图标从小点弹出回弹、
+选中图标由线框变深色描边并自下而上灌入品牌色、选中文字加粗。
+
+### 改动
+
+- 新增 `moxi-app-mini/custom-tab-bar/`（`index.js/wxml/wxss/json`），
+  `app.json` 的 `tabBar` 打开 `"custom": true`，list 补上 `iconPath/selectedIconPath`。
+- 图标资产 `images/tab/`：每个 tab 三态 PNG（`xxx.png` 灰线框、`xxx-dark.png`
+  深色描边、`xxx-fill.png` 深描边 + 品牌色 `#b4552f` 填充），由 SVG 经
+  headless Chrome 透明背景渲染成 144×144，共 12 个。
+- 动效：`.icon-wrap` 上 `tabPopA/tabPopB`（0.52s 弹性曲线：缩放 0.12→1.12→0.95→1.04→1，
+  旋转 -42°→8°→-4°→2°→0）；`.liquid` 容器从底部向上长（0.5s，延迟 0.3s）裁出填充图，
+  形成「液体灌入」；选中标签颜色变深、字重 600。两个同款 keyframes 交替，
+  切 tab 时改 `tick-0/tick-1` class 名让 CSS 动画重新播放。
+- 切换判定：`app.js` 的 `globalData.tabIndex` 记录当前 tab，组件 `sync(index)`
+  只在 `prev !== undefined && prev !== index` 时让 `animTick + 1`；从子页面返回同一 tab
+  不重播，首次进入也不播（默认就是填满的选中态）。
+- 四个 tab 页 `onShow` 调 `this.getTabBar().sync(N)`；页面根节点加 `has-tabbar`，
+  `app.wxss` 给底部留白 `calc(148rpx + env(safe-area-inset-bottom))`。
+- `.gitignore` 忽略微信开发者工具生成的 `project.private.config.json`。
+
+### 踩过的坑
+
+- 自定义 tabBar 的样式隔离：组件里用 CSS 变量时补了 fallback，不依赖 `app.wxss` 是否穿透。
+- `.liquid` 默认高度必须 100%：否则首次进入/不播动画时选中图标只有线框没有填充。
+- 微信开发者工具会改动 `project.config.json` 的 setting 并生成私有配置，提交前要还原。
+
+### 验证
+
+- `node --check` 通过 6 个改动/新增 JS 文件。
+- 用同一份 `index.wxss` 转 px 后在浏览器里按时间点冻结动画截图，逐帧确认
+  「弹出回弹 → 自下而上填充 → 标签变深加粗」与参考视频节奏一致；初始态为满填充。
+- 开发者工具内真机/模拟器效果需重新编译后确认。
+
 ## 下一步
 
 - 微信支付对接（`moxi-pay` 的微信通道仍是桩实现）—— 门店暂时只用支付宝

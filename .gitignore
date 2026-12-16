@@ -14,3 +14,6 @@ target/
 
 # 上传的图片（门店收款码等），属于运行时数据，不进版本库
 data/uploads/
+
+# 微信开发者工具个人配置（不进版本库）
+moxi-app-mini/project.private.config.json

@@ -11,6 +11,9 @@ Page({
   },
 
   onShow() {
+    if (typeof this.getTabBar === 'function' && this.getTabBar()) {
+      this.getTabBar().sync(3);
+    }
     const logged = !!api.token();
     this.setData({ logged });
     if (logged) {
