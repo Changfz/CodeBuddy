@@ -15,10 +15,10 @@
   ],
   "window": {
     "backgroundTextStyle": "dark",
-    "navigationBarBackgroundColor": "#f7f2ea",
+    "navigationBarBackgroundColor": "#f6f1e8",
     "navigationBarTitleText": "沐溪",
     "navigationBarTextStyle": "black",
-    "backgroundColor": "#f7f2ea"
+    "backgroundColor": "#f6f1e8"
   },
   "tabBar": {
     "color": "#6f6459",

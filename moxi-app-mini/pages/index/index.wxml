@@ -1,79 +1,136 @@
 <view class="page has-tabbar">
-  <!-- 未登录：只给入口，不摆一堆空数据 -->
-  <block wx:if="{{!logged && !loading}}">
-    <view class="hero">
-      <view class="hero-title">沐溪</view>
-      <view class="hero-sub">会员权益 · 在线预约 · 商城选购</view>
-      <button class="btn hero-btn" bindtap="goLogin">登录 / 注册</button>
+  <view wx:if="{{loading}}" class="loading">
+    <view class="spinner"></view>
+    <text>沐溪</text>
+  </view>
+
+  <!-- 未登录：品牌迎宾，只给入口 -->
+  <block wx:elif="{{!logged}}">
+    <view class="guest">
+      <image class="guest-branch" src="/images/deco/leaf-branch.png" mode="aspectFit" />
+      <view class="guest-seal serif">沐</view>
+      <view class="guest-name serif">沐溪</view>
+      <view class="guest-sub">艾灸 · 经络 · 养生</view>
+      <view class="guest-slogan">让每一次到店，都值得记住</view>
+      <button class="btn guest-btn" bindtap="goLogin" hover-class="btn-hover">登录 / 注册</button>
+      <view class="guest-features">
+        <view class="gf-item">
+          <image class="ic-sm" src="/images/icons/card-accent.png" mode="aspectFit" />
+          <text>会员卡包</text>
+        </view>
+        <view class="gf-item">
+          <image class="ic-sm" src="/images/icons/calendar-accent.png" mode="aspectFit" />
+          <text>在线预约</text>
+        </view>
+        <view class="gf-item">
+          <image class="ic-sm" src="/images/icons/bag-accent.png" mode="aspectFit" />
+          <text>商城选购</text>
+        </view>
+      </view>
     </view>
   </block>
 
   <block wx:else>
-    <!-- 会员卡概览 -->
-    <view class="hero-member">
-      <view class="row-between">
-        <view class="member-level">{{levelName}}</view>
-        <view class="notice-entry" bindtap="goNotices">
-          <text class="notice-icon">✉</text>
-          <text wx:if="{{unread > 0}}" class="notice-dot">{{unread}}</text>
+    <view class="home-top">
+      <view class="brand-row">
+        <view class="brand-left">
+          <view class="seal serif">沐</view>
+          <view class="col">
+            <view class="brand-name serif">沐溪</view>
+            <view class="brand-sub">艾灸 · 经络 · 养生</view>
+          </view>
+        </view>
+        <view class="notice-btn" bindtap="goNotices" hover-class="tap-hover">
+          <image class="ic" src="/images/icons/bell-ink.png" mode="aspectFit" />
+          <view wx:if="{{unread > 0}}" class="notice-badge">{{unread}}</view>
         </view>
       </view>
 
-      <view class="balance-row">
-        <view class="balance-item">
-          <view class="balance-num num">{{balance}}</view>
-          <view class="balance-label">储值余额（元）</view>
+      <view class="member-card">
+        <view class="mc-glow"></view>
+        <view class="mc-ring"></view>
+        <view class="mc-top">
+          <view class="mc-level">{{levelName}}</view>
+          <view class="mc-brand">沐溪会员</view>
         </view>
-        <view class="balance-divider"></view>
-        <view class="balance-item">
-          <view class="balance-num num">{{remainingTimes}}</view>
-          <view class="balance-label">剩余次数</view>
-        </view>
-        <view class="balance-divider"></view>
-        <view class="balance-item">
-          <view class="balance-num num">{{points}}</view>
-          <view class="balance-label">积分</view>
+        <view class="mc-balance-label">储值余额（元）</view>
+        <view class="mc-balance serif num">{{balance}}</view>
+        <view class="mc-stats">
+          <view class="mc-stat">
+            <view class="mc-stat-num serif num">{{remainingTimes}}</view>
+            <view class="mc-stat-label">剩余次数</view>
+          </view>
+          <view class="mc-stat-divider"></view>
+          <view class="mc-stat">
+            <view class="mc-stat-num serif num">{{points}}</view>
+            <view class="mc-stat-label">积分</view>
+          </view>
         </view>
       </view>
     </view>
 
-    <view class="wrap mt-24">
-      <!-- 下次预约 -->
-      <view wx:if="{{nextAppoint}}" class="card appoint-card" bindtap="goAppointments">
-        <view class="row-between">
-          <view class="col gap-8">
-            <view class="meta">下次预约</view>
-            <view class="subtitle">{{nextAppoint.label}} {{nextAppoint.weekday}} {{nextAppoint.time}}</view>
-          </view>
-          <view class="chevron">›</view>
+    <view class="wrap">
+      <view wx:if="{{nextAppoint}}" class="next-card" bindtap="goAppointments" hover-class="tap-hover">
+        <view class="next-date">
+          <image class="ic" src="/images/icons/calendar-white.png" mode="aspectFit" />
         </view>
+        <view class="next-main">
+          <view class="next-label">下次预约</view>
+          <view class="next-time serif">{{nextAppoint.label}} {{nextAppoint.weekday}} {{nextAppoint.time}}</view>
+        </view>
+        <image class="ic-sm" src="/images/icons/arrow-muted.png" mode="aspectFit" />
       </view>
 
-      <!-- 快捷入口 -->
-      <view class="quick-grid">
-        <view class="quick-item" bindtap="goBooking">
-          <view class="quick-icon">◷</view>
+      <view class="quick-card">
+        <view class="quick-item" bindtap="goBooking" hover-class="tap-hover">
+          <view class="quick-ic">
+            <image class="ic" src="/images/icons/calendar-accent.png" mode="aspectFit" />
+          </view>
           <view class="quick-text">在线预约</view>
         </view>
-        <view class="quick-item" bindtap="goShop">
-          <view class="quick-icon">◈</view>
+        <view class="quick-item" bindtap="goShop" hover-class="tap-hover">
+          <view class="quick-ic">
+            <image class="ic" src="/images/icons/bag-accent.png" mode="aspectFit" />
+          </view>
           <view class="quick-text">商城选购</view>
         </view>
-        <view class="quick-item" bindtap="goCards">
-          <view class="quick-icon">▣</view>
+        <view class="quick-item" bindtap="goCards" hover-class="tap-hover">
+          <view class="quick-ic">
+            <image class="ic" src="/images/icons/card-accent.png" mode="aspectFit" />
+          </view>
           <view class="quick-text">我的卡包</view>
         </view>
-        <view class="quick-item" bindtap="goOrders">
-          <view class="quick-icon">▤</view>
+        <view class="quick-item" bindtap="goOrders" hover-class="tap-hover">
+          <view class="quick-ic">
+            <image class="ic" src="/images/icons/receipt-accent.png" mode="aspectFit" />
+          </view>
           <view class="quick-text">我的订单</view>
         </view>
       </view>
 
-      <view class="card mt-24">
-        <view class="subtitle">到店须知</view>
-        <view class="body mt-12">· 预约请提前 2 小时，取消请提前 1 小时</view>
-        <view class="body mt-8">· 会员卡仅限本人使用，不可转让</view>
-        <view class="body mt-8">· 储值余额不可提现，可转赠亲友消费</view>
+      <view class="card tips-card">
+        <view class="tips-head">
+          <image class="ic" src="/images/icons/leaf-gold.png" mode="aspectFit" />
+          <view class="tips-title serif">到店须知</view>
+        </view>
+        <view class="tips-item">
+          <view class="tips-dot"></view>
+          <text>预约请提前 2 小时，取消请提前 1 小时</text>
+        </view>
+        <view class="tips-item">
+          <view class="tips-dot"></view>
+          <text>会员卡仅限本人使用，不可转让</text>
+        </view>
+        <view class="tips-item">
+          <view class="tips-dot"></view>
+          <text>储值余额不可提现，可转赠亲友消费</text>
+        </view>
+      </view>
+
+      <view class="brand-quote">
+        <view class="quote-line"></view>
+        <view class="quote-text serif">以艾传心 · 温养身心</view>
+        <view class="quote-line"></view>
       </view>
     </view>
   </block>

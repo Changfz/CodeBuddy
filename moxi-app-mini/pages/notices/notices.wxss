@@ -1,32 +1,85 @@
-.notice-item {
+.notices-page {
+  padding-bottom: 60rpx;
+}
+
+.notice-list {
+  padding-top: 8rpx;
+}
+
+.notice-card {
+  display: flex;
+  gap: 20rpx;
   background: var(--surface);
   border: 1rpx solid var(--hair);
-  border-radius: 16rpx;
-  padding: 26rpx 28rpx;
-  margin-bottom: 18rpx;
+  border-radius: 28rpx;
+  padding: 26rpx;
+  margin-bottom: 20rpx;
+  box-shadow: var(--shadow-sm);
 }
 
 .notice-unread {
-  border-left: 4rpx solid var(--accent);
+  border-color: rgba(180, 85, 47, .32);
+  background: linear-gradient(160deg, #fffdf8 0%, #fbf3ea 100%);
 }
 
-.dot {
-  width: 12rpx;
-  height: 12rpx;
+.tap-hover {
+  opacity: .86;
+}
+
+.notice-ic {
+  position: relative;
+  width: 68rpx;
+  height: 68rpx;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--accent-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
 }
 
+.dot {
+  position: absolute;
+  top: 4rpx;
+  right: 4rpx;
+  width: 16rpx;
+  height: 16rpx;
+  border-radius: 50%;
+  background: var(--bad);
+  border: 2rpx solid var(--surface);
+}
+
+.notice-main {
+  flex: 1;
+  min-width: 0;
+}
+
 .notice-title {
-  font-size: 28rpx;
-  font-weight: 500;
+  font-size: 29rpx;
+  font-weight: 600;
   color: var(--ink);
+  letter-spacing: .03em;
+}
+
+.notice-time {
+  flex-shrink: 0;
+  margin-left: 12rpx;
+  font-size: 21rpx;
 }
 
 .notice-content {
-  font-size: 26rpx;
+  font-size: 25rpx;
   color: var(--ink-2);
   line-height: 1.7;
-  margin-top: 12rpx;
+  margin-top: 10rpx;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+.empty-sub {
+  font-size: 23rpx;
+  color: var(--muted);
+  margin-top: 10rpx;
 }

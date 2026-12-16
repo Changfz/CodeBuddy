@@ -6,8 +6,9 @@
   z-index: 999;
   display: flex;
   align-items: stretch;
-  background: var(--surface, #fffdf9);
-  border-top: 1rpx solid var(--hair, #e9e1d5);
+  background: var(--surface, #fffdf8);
+  border-top: 1rpx solid var(--hair, #e8ded0);
+  box-shadow: 0 -8rpx 24rpx rgba(74, 48, 26, .06);
   padding-bottom: env(safe-area-inset-bottom);
 }
 
@@ -143,7 +144,7 @@
   margin-top: 4rpx;
   font-size: 20rpx;
   line-height: 1.2;
-  color: var(--muted, #6f6459);
+  color: var(--muted, #8b7f72);
   transition: color 0.2s ease, font-weight 0.2s ease;
 }
 

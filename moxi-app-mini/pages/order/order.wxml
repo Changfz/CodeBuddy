@@ -1,19 +1,23 @@
-<view class="page" wx:if="{{!loading && order}}">
-  <view class="status-bar">
-    <view class="status-text">{{order.statusText}}</view>
+<view class="page order-detail-page" wx:if="{{!loading && order}}">
+  <view class="status-hero {{order.canPay ? 'status-pending' : ''}}">
+    <view class="status-eyebrow">ORDER STATUS</view>
+    <view class="status-text serif">{{order.statusText}}</view>
     <view wx:if="{{order.canPay}}" class="meta status-hint">请尽快完成支付</view>
     <view wx:elif="{{order.payTimeText}}" class="meta status-hint">{{order.payTimeText}}</view>
+    <view class="status-no">{{order.orderNo}}</view>
   </view>
 
   <view class="wrap mt-24">
     <view class="card">
       <view class="row-between">
-        <text class="subtitle">订单明细</text>
-        <text class="meta order-no">{{order.orderNo}}</text>
+        <text class="subtitle serif">订单明细</text>
       </view>
 
       <view class="item-list mt-16">
         <view wx:for="{{items}}" wx:key="index" class="item-row">
+          <view class="item-ic">
+            <image class="ic-sm" src="/images/icons/bag-accent.png" mode="aspectFit" />
+          </view>
           <view class="item-main">
             <view class="item-name">{{item.itemName}}</view>
             <view class="meta mt-4">¥{{item.priceText}} × {{item.quantity}}</view>
@@ -32,13 +36,13 @@
         <text class="meta">优惠</text>
         <text class="body num discount">−¥{{order.discountText}}</text>
       </view>
-      <view class="row-between mt-12">
+      <view class="row-between mt-16 pay-row">
         <text class="body">应付</text>
-        <text class="money pay-amount">¥{{order.payText}}</text>
+        <text class="money pay-amount serif">¥{{order.payText}}</text>
       </view>
     </view>
 
-    <view class="card">
+    <view class="card info-card">
       <view class="row-between">
         <text class="meta">下单时间</text>
         <text class="body">{{order.createText}}</text>
@@ -55,12 +59,15 @@
   </view>
 
   <view wx:if="{{order.canPay}}" class="footer-bar">
-    <view class="col">
+    <view class="col footer-info">
       <view class="meta">应付</view>
-      <view class="money total">¥{{order.payText}}</view>
+      <view class="money total serif">¥{{order.payText}}</view>
     </view>
-    <button class="btn flex-1" bindtap="onPayBalance" loading="{{paying}}">储值余额支付</button>
+    <button class="btn flex-1" bindtap="onPayBalance" loading="{{paying}}" hover-class="btn-hover">储值余额支付</button>
   </view>
 </view>
 
-<view wx:elif="{{loading}}" class="empty">加载中…</view>
+<view wx:elif="{{loading}}" class="loading">
+  <view class="spinner"></view>
+  <text>加载中</text>
+</view>

@@ -1,32 +1,22 @@
-.filter-bar {
-  display: flex;
-  gap: 12rpx;
-  padding: 24rpx 32rpx;
+.orders-page {
+  padding-bottom: 60rpx;
 }
 
-.filter-item {
-  flex: 1;
-  text-align: center;
-  padding: 14rpx 0;
-  border-radius: 10rpx;
-  font-size: 26rpx;
-  color: var(--ink-2);
+.order-list {
+  padding-top: 8rpx;
+}
+
+.order-card {
   background: var(--surface);
   border: 1rpx solid var(--hair);
-}
-
-.filter-active {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #fffdf9;
-}
-
-.order-item {
-  background: var(--surface);
-  border: 1rpx solid var(--hair);
-  border-radius: 20rpx;
+  border-radius: 28rpx;
   padding: 28rpx;
-  margin-bottom: 20rpx;
+  margin-bottom: 22rpx;
+  box-shadow: var(--shadow-sm);
+}
+
+.tap-hover {
+  opacity: .86;
 }
 
 .order-no {
@@ -34,16 +24,28 @@
   letter-spacing: .02em;
 }
 
+.order-ic {
+  width: 68rpx;
+  height: 68rpx;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
 .order-type {
-  font-size: 28rpx;
+  font-size: 30rpx;
+  font-weight: 600;
   color: var(--ink);
-  font-weight: 500;
+  letter-spacing: .04em;
 }
 
 .order-amount {
-  font-size: 34rpx;
+  font-size: 36rpx;
   font-weight: 600;
-  color: var(--ink);
+  color: var(--accent-deep);
 }
 
 .order-foot {
@@ -52,14 +54,17 @@
   justify-content: space-between;
   margin-top: 20rpx;
   padding-top: 20rpx;
-  border-top: 1rpx solid var(--hair);
+  border-top: 1rpx dashed var(--hair-2);
 }
 
 .pay-hint {
   font-size: 26rpx;
   color: var(--accent);
+  font-weight: 500;
 }
 
-.mt-4 {
-  margin-top: 4rpx;
+.empty-sub {
+  font-size: 23rpx;
+  color: var(--muted);
+  margin-top: 10rpx;
 }

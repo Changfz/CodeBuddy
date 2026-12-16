@@ -1,53 +1,77 @@
-.filter-bar {
+.appointments-page {
+  padding-bottom: 60rpx;
+}
+
+.appoint-list {
+  padding-top: 8rpx;
+}
+
+.appoint-card {
   display: flex;
-  gap: 12rpx;
-  padding: 24rpx 32rpx;
-}
-
-.filter-item {
-  flex: 1;
-  text-align: center;
-  padding: 14rpx 0;
-  border-radius: 10rpx;
-  font-size: 26rpx;
-  color: var(--ink-2);
+  gap: 24rpx;
   background: var(--surface);
   border: 1rpx solid var(--hair);
-}
-
-.filter-active {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #fffdf9;
-}
-
-.appoint-item {
-  background: var(--surface);
-  border: 1rpx solid var(--hair);
-  border-radius: 20rpx;
+  border-radius: 28rpx;
   padding: 28rpx;
-  margin-bottom: 20rpx;
+  margin-bottom: 22rpx;
+  box-shadow: var(--shadow-sm);
 }
 
-.appoint-date {
-  font-size: 30rpx;
+.appoint-date-col {
+  width: 118rpx;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 12rpx 0;
+  border-right: 1rpx dashed var(--hair-2);
+}
+
+.appoint-day {
+  font-size: 34rpx;
   font-weight: 600;
-  color: var(--ink);
+  color: var(--accent-deep);
+  letter-spacing: .04em;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.appoint-weekday {
+  font-size: 21rpx;
+  color: var(--muted);
+  margin-top: 8rpx;
+  letter-spacing: .04em;
+}
+
+.appoint-main {
+  flex: 1;
+  min-width: 0;
 }
 
 .appoint-project {
-  font-size: 26rpx;
-  color: var(--ink-2);
+  font-size: 31rpx;
+  font-weight: 600;
+  color: var(--ink);
+  letter-spacing: .04em;
 }
 
 .appoint-foot {
+  margin-top: 18rpx;
+  padding-top: 18rpx;
+  border-top: 1rpx dashed var(--hair-2);
   display: flex;
   justify-content: flex-end;
-  margin-top: 20rpx;
-  padding-top: 20rpx;
-  border-top: 1rpx solid var(--hair);
+}
+
+.empty-sub {
+  font-size: 23rpx;
+  color: var(--muted);
+  margin-top: 10rpx;
 }
 
 .empty-btn {
   margin-top: 32rpx;
+  display: flex;
+  justify-content: center;
 }

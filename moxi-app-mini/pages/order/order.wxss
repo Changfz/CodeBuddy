@@ -1,34 +1,69 @@
-.status-bar {
-  background: linear-gradient(160deg, #8f3f22 0%, #b4552f 58%, #c1734d 100%);
+.order-detail-page {
+  padding-bottom: 200rpx;
+}
+
+.status-hero {
+  position: relative;
+  overflow: hidden;
   padding: 40rpx 40rpx 36rpx;
+  border-radius: 0 0 40rpx 40rpx;
+  background: linear-gradient(150deg, #2f3a33 0%, #4a5a4c 55%, #6f7f63 100%);
+  color: #fffdf8;
+}
+
+.status-pending {
+  background: linear-gradient(150deg, #2b2521 0%, #5a3324 52%, #a84a28 100%);
+}
+
+.status-eyebrow {
+  font-size: 20rpx;
+  letter-spacing: .32em;
+  color: rgba(246, 230, 216, .68);
 }
 
 .status-text {
-  font-size: 40rpx;
+  font-size: 52rpx;
   font-weight: 600;
-  color: #fffdf9;
+  letter-spacing: .08em;
+  margin-top: 12rpx;
 }
 
 .status-hint {
-  color: #edd9c9;
-  margin-top: 8rpx;
+  color: rgba(246, 230, 216, .78) !important;
+  margin-top: 10rpx;
 }
 
-.order-no {
+.status-no {
+  margin-top: 26rpx;
+  padding-top: 18rpx;
+  border-top: 1rpx solid rgba(255, 253, 248, .18);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-}
-
-.item-list {
-  display: flex;
-  flex-direction: column;
-  gap: 20rpx;
+  font-size: 23rpx;
+  color: rgba(246, 230, 216, .74);
+  letter-spacing: .02em;
 }
 
 .item-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 20rpx;
+  gap: 18rpx;
+  padding: 18rpx 0;
+  border-bottom: 1rpx dashed var(--hair-2);
+}
+
+.item-row:last-child {
+  border-bottom: none;
+}
+
+.item-ic {
+  width: 60rpx;
+  height: 60rpx;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
 .item-main {
@@ -42,28 +77,34 @@
 }
 
 .item-amount {
-  font-size: 28rpx;
+  font-size: 30rpx;
+  font-weight: 600;
+  color: var(--ink);
   flex-shrink: 0;
 }
 
-.discount {
-  color: var(--accent);
+.pay-row {
+  padding-top: 8rpx;
 }
 
 .pay-amount {
-  font-size: 38rpx;
-  font-weight: 600;
+  font-size: 40rpx;
+}
+
+.discount {
+  color: var(--ok);
 }
 
 .remark {
-  max-width: 420rpx;
+  max-width: 60%;
   text-align: right;
 }
 
-.total {
-  font-size: 38rpx;
+.footer-info {
+  margin-right: 8rpx;
+  min-width: 150rpx;
 }
 
-.page {
-  padding-bottom: 180rpx;
+.total {
+  font-size: 40rpx;
 }
