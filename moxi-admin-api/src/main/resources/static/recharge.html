@@ -1,480 +1,387 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>充值中心 · 艾灸养生</title>
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/app.css">
-<link rel="stylesheet" href="/daterange.css">
-<script src="/role-guard.js"></script>
-<link rel="stylesheet" href="/shell.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#103e35">
+  <title>会员充值 · 艾灸养生店</title>
+  <link rel="icon" href="/assets/mark.svg">
+  <link rel="stylesheet" href="/moxa.css">
+  <link rel="stylesheet" href="/daterange.css">
+  <script src="/role-guard.js"></script>
+  <style>
+    [hidden] { display: none !important; }
+    .recharge-avatar { width: 32px; height: 32px; font-size: 13px; background: #e5f1e9; color: #176550; }
+    .notice-box a { color: var(--green); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+  </style>
 </head>
 <body>
-
-<div class="gate" id="gate">
-  <form class="gate-card" id="loginForm">
-    <div class="gate-brand">
-      <span class="seal" aria-hidden="true">艾</span>
-      <div><b>艾灸养生</b><span class="sub">充值中心</span></div>
-    </div>
-    <div class="gate-field">
-      <label for="username">账号</label>
-      <input id="username" name="username" type="text" autocomplete="username" required>
-    </div>
-    <div class="gate-field">
-      <label for="password">密码</label>
-      <input id="password" type="password" autocomplete="current-password" required>
-    </div>
-    <p class="gate-err" id="loginErr" role="alert"></p>
-    <button class="btn" type="submit" id="loginBtn" style="width:100%;height:46px">登录</button>
-  </form>
-</div>
-
-<div class="app" id="app" hidden>
-  <aside class="sidebar" id="sidebar">
-    <div class="brand">
-      <span class="seal" aria-hidden="true">艾</span>
-      <div><b>艾灸养生店</b><span class="sub">门店管理</span></div>
-    </div>
-    <nav class="sidenav" aria-label="主导航">
-      <p class="nav-group">门店</p>
-      <a class="nav-item" href="/index.html"><svg aria-hidden="true"><use href="/icons.svg#i-grid"/></svg><span>概览</span></a>
-      <a class="nav-item" href="/cashier.html"><svg aria-hidden="true"><use href="/icons.svg#i-cash"/></svg><span>收银台</span></a>
-      <a class="nav-item" href="/orders.html"><svg aria-hidden="true"><use href="/icons.svg#i-list"/></svg><span>订单</span></a>
-      <a class="nav-item" href="/appointments.html"><svg aria-hidden="true"><use href="/icons.svg#i-calendar"/></svg><span>预约</span></a>
-      <a class="nav-item" href="/schedule.html"><svg aria-hidden="true"><use href="/icons.svg#i-book"/></svg><span>排班</span></a>
-      <a class="nav-item" href="/notices.html"><svg aria-hidden="true"><use href="/icons.svg#i-bell"/></svg><span>消息</span></a>
-      <p class="nav-group">客户</p>
-      <a class="nav-item" href="/members.html"><svg aria-hidden="true"><use href="/icons.svg#i-users"/></svg><span>会员</span></a>
-      <a class="nav-item" href="/recharge.html" aria-current="page"><svg aria-hidden="true"><use href="/icons.svg#i-wallet"/></svg><span>充值</span></a>
-      <a class="nav-item" href="/catalog.html"><svg aria-hidden="true"><use href="/icons.svg#i-box"/></svg><span>项目</span></a>
-      <a class="nav-item" href="/inventory.html"><svg aria-hidden="true"><use href="/icons.svg#i-box"/></svg><span>库存</span></a>
-      <p class="nav-group">经营</p>
-      <a class="nav-item" href="/report.html"><svg aria-hidden="true"><use href="/icons.svg#i-chart"/></svg><span>报表</span></a>
-      <a class="nav-item" href="/commission.html"><svg aria-hidden="true"><use href="/icons.svg#i-chart"/></svg><span>提成</span></a>
-      <p class="nav-group">系统</p>
-      <a class="nav-item" href="/recharge-rules.html"><svg aria-hidden="true"><use href="/icons.svg#i-wallet"/></svg><span>充值规则</span></a>
-      <a class="nav-item" href="/member-levels.html"><svg aria-hidden="true"><use href="/icons.svg#i-users"/></svg><span>会员等级</span></a>
-      <a class="nav-item" href="/staff.html"><svg aria-hidden="true"><use href="/icons.svg#i-users"/></svg><span>员工账号</span></a>
-      <a class="nav-item" href="/store.html"><svg aria-hidden="true"><use href="/icons.svg#i-book"/></svg><span>门店资料</span></a>
-      <a class="nav-item" href="/permissions.html"><svg aria-hidden="true"><use href="/icons.svg#i-switch"/></svg><span>权限维护</span></a>
-    </nav>
+  <aside id="sidebar" aria-label="门店管理导航">
+    <div class="brand"><img src="/assets/mark.svg" alt="" width="44" height="44"><div>艾灸养生<small>MOXA WELLNESS</small></div></div>
+    <nav id="navigation" aria-label="主导航"></nav>
   </aside>
-  <div class="sidebar-mask" id="sidebarMask"></div>
-  <div class="main">
-    <header class="pagebar">
-      <button class="mobile-menu-btn" id="menuBtn" aria-label="打开导航" aria-expanded="false"><svg aria-hidden="true"><use href="/icons.svg#i-menu"/></svg></button>
-      <h1>充值中心</h1>
-      <span class="sep" aria-hidden="true"></span>
-      <span class="sub">艾灸养生店</span>
-      <div class="right" id="pagebarRight"></div>
+  <button class="veil" data-action="menu" aria-label="收起导航"></button>
+  <div class="workspace">
+    <header class="bar">
+      <button class="icon-button" id="menu" data-action="menu" aria-label="切换导航" aria-controls="sidebar" aria-expanded="true" data-icon="menu"></button>
+      <div class="store"><span data-icon="store"></span>艾灸养生店</div>
+      <div class="demo"><i></i>实时数据</div>
+      <button class="bell icon-button" data-action="notifications" aria-label="待办提醒" data-icon="bell"></button>
+      <button class="user" data-action="account" aria-label="账号菜单" aria-haspopup="true" aria-expanded="false"><span class="userpic" data-icon="user"></span><b id="userName">店长</b><span data-icon="down"></span></button>
+      <div class="popover" id="popover" hidden></div>
     </header>
-
-  <div class="toolbar">
-    <span class="range-label" id="countLabel">—</span>
-    <div class="spacer"></div>
-    <button class="btn quiet" id="reloadBtn">刷新</button>
-    <button class="btn" id="addBtn">手动添加充值</button>
+    <main id="view"></main>
+    <div class="mobile-tabs"><a href="/index.html" data-icon="dashboard">今日概览</a><a href="/members.html" data-icon="users">会员管理</a></div>
   </div>
+  <dialog id="modal" aria-labelledby="modalTitle"></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="/moxa-icons.js"></script>
+  <script src="/moxa.js"></script>
+  <script src="/daterange.js"></script>
+  <script>
+  'use strict';
+  (() => {
+    const { $, $$, api, esc, num, fmt, plainMoney, money, currency, dateTimeStr, debounce, toast, showModal, closeModal, pageHeader, actionBtn, iconBtn, summary } = MOXA;
+    const view = $('#view');
+    const ACTIVE = '/recharge.html';
 
-  <div class="board">
-    <div class="wrap">
-      <section class="kpis" id="kpis" aria-label="本月充值概览"></section>
-
-      <div class="notice">
-        <span class="mark" aria-hidden="true">·</span>
-        <span>充值规则已移出本页，在「充值规则」中独立维护；改动后立即作用于赠送金额的计算。</span>
-        <button class="link-btn" id="gotoRules">前往充值规则</button>
-      </div>
-
-      <section class="panel">
-        <div class="panel-head">
-          <h2>充值记录</h2>
-          <span class="note" id="listNote"></span>
-        </div>
-
-        <form class="filters" id="filters" novalidate>
-          <label class="field" for="filterPhone">
-            <span>客户手机号</span>
-            <input type="tel" id="filterPhone" placeholder="输入手机号搜索" autocomplete="off">
-          </label>
-          <label class="field" for="filterMethod">
-            <span>付款方式</span>
-            <select id="filterMethod">
-              <option value="">全部</option>
-              <option value="扫码">扫码</option>
-              <option value="手动">手动</option>
-              <option value="现金">现金</option>
-            </select>
-          </label>
-          <label class="field" for="filterStatus">
-            <span>状态</span>
-            <select id="filterStatus">
-              <option value="">全部</option>
-              <option value="已完成">已完成</option>
-              <option value="待确认">待确认</option>
-              <option value="已作废">已作废</option>
-            </select>
-          </label>
-          <div class="field field-dates">
-            <span>日期区间</span>
-            <button type="button" class="daterange" id="filterRange" aria-label="选择日期区间" aria-haspopup="dialog" aria-expanded="false">
-              <span class="sr-only">选择日期区间</span>
-              <svg class="dr-cal" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>
-              <span class="dr-start">开始日期</span><span class="dr-dash">—</span><span class="dr-end">结束日期</span>
-              <svg class="dr-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-            </button>
-          </div>
-          <div class="filter-actions">
-            <button class="btn" type="submit">查询</button>
-            <button class="btn quiet" type="button" id="resetBtn">重置</button>
-          </div>
-        </form>
-
-        <div class="panel-body">
-          <div class="cards" id="recordList">
-            <div class="skeleton">正在读取…</div>
-          </div>
-        </div>
-      </section>
-    </div>
-  </div>
-  </div>
-</div>
-
-<div class="drawer-mask" id="drawerMask"></div>
-<aside class="drawer" id="drawer" aria-label="充值操作">
-  <div class="drawer-head">
-    <h3 id="drawerTitle">充值</h3>
-    <button class="close" id="drawerClose" aria-label="关闭">×</button>
-  </div>
-  <div class="drawer-body" id="drawerBody"></div>
-</aside>
-
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
-
-<script src="/app.js"></script>
-<script src="/daterange.js"></script>
-<script>
-'use strict';
-
-const state = {
-  records: [],
-  filters: { phone: '', payMethod: '', status: '', from: '', to: '' },
-  loading: false
-};
-
-const STATUS = { 1: ['已完成', 'ok'], 2: ['待确认', 'warn'], 3: ['已作废', 'bad'] };
-
-function statusTag(s) {
-  const [label, cls] = STATUS[s] || ['未知', ''];
-  return '<span class="tag ' + cls + '">' + esc(label) + '</span>';
-}
-
-/* 手机号只留后四位，卡片上不铺满一整串数字 */
-function maskPhone(p) {
-  const s = String(p || '');
-  return s.length >= 7 ? s.slice(0, 3) + '****' + s.slice(-4) : s || '未留手机';
-}
-
-/* ===================== 取数 ===================== */
-async function loadStats() {
-  try {
-    const s = await api('/admin/recharges/stats');
-    const cards = [
-      { lbl: '本月充值总额', val: money(s.monthAmount), sub: '本月实收', lead: true },
-      { lbl: '充值笔数', val: String(num(s.monthCount)),
-        sub: '扫码 ' + num(s.scanCount) + ' · 手动 ' + num(s.manualCount) },
-      { lbl: '赠送金额', val: money(s.monthGift), sub: '按充值规则自动计算' },
-      { lbl: '未消耗余额', val: money(s.unconsumed), sub: '预收负债口径' }
-    ];
-    $('kpis').innerHTML = cards.map(c => `
-      <div class="kpi${c.lead ? ' lead' : ''}">
-        <div class="lbl">${esc(c.lbl)}</div>
-        <div class="val">${esc(c.val)}</div>
-        <div class="sub">${esc(c.sub)}</div>
-      </div>`).join('');
-  } catch (e) {
-    toast(e.message, true);
-  }
-}
-
-async function loadRecords() {
-  if (state.loading) return;
-  state.loading = true;
-  $('reloadBtn').disabled = true;
-
-  const f = state.filters;
-  const qs = [];
-  if (f.phone) qs.push('phone=' + encodeURIComponent(f.phone));
-  if (f.payMethod) qs.push('payMethod=' + encodeURIComponent(f.payMethod));
-  if (f.status) qs.push('status=' + encodeURIComponent(f.status));
-  if (f.from) qs.push('from=' + encodeURIComponent(f.from));
-  if (f.to) qs.push('to=' + encodeURIComponent(f.to));
-
-  try {
-    const rows = await api('/admin/recharges' + (qs.length ? '?' + qs.join('&') : '')) || [];
-    state.records = rows;
-    renderList();
-    $('countLabel').innerHTML = '共 <b>' + rows.length + '</b> 笔';
-    $('listNote').textContent = rows.length ? '点卡片下方按钮确认或作废' : '';
-  } catch (e) {
-    toast(e.message, true);
-    $('recordList').innerHTML = '<div class="empty"><span class="mark">·</span>' + esc(e.message) + '</div>';
-  } finally {
-    state.loading = false;
-    $('reloadBtn').disabled = false;
-  }
-}
-
-function refresh() {
-  loadStats();
-  loadRecords();
-}
-
-/* ===================== 渲染 ===================== */
-function renderList() {
-  const rows = state.records;
-  if (!rows.length) {
-    const filtered = state.filters.phone || state.filters.payMethod
-      || state.filters.status || state.filters.from || state.filters.to;
-    $('recordList').innerHTML = filtered
-      ? '<div class="empty"><span class="mark">·</span>没有匹配的充值记录<br>调整筛选条件后再试</div>'
-      : '<div class="empty"><span class="mark">·</span>还没有充值记录<br>顾客付款后点右上角「手动添加充值」登记</div>';
-    return;
-  }
-
-  $('recordList').innerHTML = rows.map(r => {
-    const status = num(r.status);
-    const paid = num(r.paidAmount || r.amount);
-    const canConfirm = status === 2;
-    const canVoid = status !== 3;
-    return `
-      <article class="card">
-        <div class="card-head">
-          <span class="avatar" aria-hidden="true">储</span>
-          <div class="who-line">
-            <b>${esc(maskPhone(r.memberPhone))}</b>
-            <span>${esc(r.rechargeNo || '')}</span>
-          </div>
-          <span class="time">${esc(dateTime(r.createTime))}</span>
-        </div>
-        <div class="card-body">
-          <div class="metric"><small>充值金额</small><strong>${esc(money(r.amount))}</strong></div>
-          <div class="metric gift"><small>赠送金额</small><strong>${esc(money(r.giftAmount))}</strong></div>
-          <div class="metric actual"><small>实收</small><strong>${esc(money(paid))}</strong></div>
-        </div>
-        <div class="card-foot">
-          <span class="tag">${esc(r.payMethod || '手动')}</span>
-          ${statusTag(status)}
-          <span class="acts">
-            ${canConfirm ? '<button class="link-btn" data-confirm="' + esc(r.id) + '">确认到账</button>' : ''}
-            ${canVoid ? '<button class="link-btn bad" data-void="' + esc(r.id) + '">作废</button>' : ''}
-          </span>
-        </div>
-      </article>`;
-  }).join('');
-
-  $('recordList').querySelectorAll('[data-confirm]').forEach(btn => {
-    btn.addEventListener('click', () => confirmRecord(btn.dataset.confirm, btn));
-  });
-  $('recordList').querySelectorAll('[data-void]').forEach(btn => {
-    btn.addEventListener('click', () => askVoid(btn.dataset.void));
-  });
-}
-
-/* ===================== 操作 ===================== */
-async function confirmRecord(id, btn) {
-  if (!window.confirm('确认这笔充值已到账？确认后金额会立即充进顾客的储值卡。')) return;
-  btn.disabled = true;
-  btn.textContent = '确认中…';
-  try {
-    await api('/admin/recharges/' + id + '/confirm', { method: 'POST' });
-    toast('已确认到账');
-    refresh();
-  } catch (e) {
-    toast(e.message, true);
-    btn.disabled = false;
-    btn.textContent = '确认到账';
-  }
-}
-
-/* 作废要写理由：以后对账时能看出为什么退 */
-function askVoid(id) {
-  openDrawer('作废充值单', `
-    <div class="field">
-      <label for="voidReason">作废原因</label>
-      <textarea id="voidReason" placeholder="例如 顾客付款后反悔，原路退回"></textarea>
-    </div>
-    <p class="muted-text" style="font-size:var(--fs-meta);line-height:1.7">
-      已到账的充值单作废时，会把充值与赠送的金额一起从储值卡扣回；
-      卡内余额已被消费、不足以扣回时会拒绝作废。
-    </p>
-    <div class="form-row">
-      <button class="btn" id="voidOk">确认作废</button>
-      <button class="btn quiet" id="voidCancel">取消</button>
-    </div>`);
-
-  $('voidCancel').addEventListener('click', closeDrawer);
-  $('voidOk').addEventListener('click', async () => {
-    const reason = $('voidReason').value.trim();
-    if (!reason) {
-      toast('请填写作废原因', true);
-      return;
-    }
-    const ok = $('voidOk');
-    ok.disabled = true;
-    ok.textContent = '处理中…';
-    try {
-      await api('/admin/recharges/' + id + '/void', {
-        method: 'POST',
-        body: JSON.stringify({ reason: reason })
-      });
-      closeDrawer();
-      toast('已作废');
-      refresh();
-    } catch (e) {
-      toast(e.message, true);
-      ok.disabled = false;
-      ok.textContent = '确认作废';
-    }
-  });
-}
-
-/* 手动添加：金额一改就去问规则，赠送金额自动填上，收银员可以改 */
-function openCreate() {
-  openDrawer('手动添加充值', `
-    <div class="field">
-      <label for="cPhone">客户手机号</label>
-      <input id="cPhone" type="tel" inputmode="numeric" maxlength="11" placeholder="11 位手机号，须已建档">
-    </div>
-    <div class="field">
-      <label for="cAmount">充值金额（元）</label>
-      <input id="cAmount" type="number" min="0" step="0.01" placeholder="例如 2000">
-    </div>
-    <div class="field">
-      <label for="cGift">赠送金额（元）</label>
-      <input id="cGift" type="number" min="0" step="0.01" placeholder="按规则自动带出，可改">
-    </div>
-    <p class="muted-text" id="giftHint" style="font-size:var(--fs-meta);line-height:1.7"></p>
-    <div class="field">
-      <label for="cMethod">付款方式</label>
-      <select id="cMethod">
-        <option value="扫码">扫码</option>
-        <option value="手动">手动</option>
-        <option value="现金">现金</option>
-      </select>
-    </div>
-    <div class="field">
-      <label for="cStatus">状态</label>
-      <select id="cStatus">
-        <option value="已完成">已完成（当场入账）</option>
-        <option value="待确认">待确认（稍后确认再入账）</option>
-      </select>
-    </div>
-    <div class="field">
-      <label for="cRemark">备注</label>
-      <input id="cRemark" type="text" maxlength="40" placeholder="例如 大额充值，需二次确认">
-    </div>
-    <div class="form-row">
-      <button class="btn" id="createOk">保存并登记</button>
-      <button class="btn quiet" id="createCancel">取消</button>
-    </div>`);
-
-  $('createCancel').addEventListener('click', closeDrawer);
-
-  const lookup = debounce(async () => {
-    const amount = num($('cAmount').value);
-    const hint = $('giftHint');
-    if (amount <= 0) {
-      hint.textContent = '';
-      return;
-    }
-    try {
-      const m = await api('/admin/recharge-rules/match?amount=' + amount);
-      if (m && m.matched) {
-        $('cGift').value = Number(m.giftAmount || 0).toFixed(2);
-        hint.textContent = '命中规则：充 ' + amt(amount) + ' 送 ' + amt(m.giftAmount) + ' 元。';
-      } else {
-        $('cGift').value = '0.00';
-        hint.textContent = '没有匹配的充值规则，赠送金额按 0 计。可在「充值规则」里新增。';
-      }
-    } catch (e) {
-      hint.textContent = '规则试算失败，赠送金额可手工填写。';
-    }
-  }, 320);
-  $('cAmount').addEventListener('input', lookup);
-
-  $('createOk').addEventListener('click', async () => {
-    const phone = $('cPhone').value.trim();
-    const amount = num($('cAmount').value);
-    const giftRaw = $('cGift').value.trim();
-
-    if (!/^\d{11}$/.test(phone)) {
-      toast('请填写 11 位手机号', true);
-      return;
-    }
-    if (amount <= 0) {
-      toast('充值金额必须大于 0', true);
-      return;
-    }
-
-    const body = {
-      phone: phone,
-      amount: amount,
-      payMethod: $('cMethod').value,
-      status: $('cStatus').value,
-      remark: $('cRemark').value.trim() || null
+    const STATUS = { 1: ['已完成', 'ok'], 2: ['待确认', 'warn'], 3: ['已作废', 'bad'] };
+    const DEFAULT_FILTERS = () => ({ phone: '', payMethod: '', status: '', from: '', to: '' });
+    const state = {
+      records: [],
+      filters: DEFAULT_FILTERS(),
+      loading: false
     };
-    // 空着就让后端按规则算，别把 0 当成用户意图传过去
-    if (giftRaw !== '') body.giftAmount = num(giftRaw);
 
-    const ok = $('createOk');
-    ok.disabled = true;
-    ok.textContent = '保存中…';
-    try {
-      await api('/admin/recharges', { method: 'POST', body: JSON.stringify(body) });
-      closeDrawer();
-      toast('已登记充值');
-      refresh();
-    } catch (e) {
-      toast(e.message, true);
-      ok.disabled = false;
-      ok.textContent = '保存并登记';
+    const canMoney = () => !window.MOXI_ROLE || MOXI_ROLE.canSeeMoney();
+
+    function statusTag(s) {
+      const [label, cls] = STATUS[num(s)] || ['未知', ''];
+      return '<span class="tag ' + cls + '">' + esc(label) + '</span>';
     }
-  });
-}
+    /* 手机号只留首尾，卡片上不铺满一整串数字 */
+    function phoneText(p) {
+      const s = String(p || '');
+      return s.length >= 7 ? s.slice(0, 3) + '****' + s.slice(-4) : (s || '未留手机');
+    }
+    /* 整元不显示小数 */
+    function amt(v) {
+      const n = num(v);
+      return Number.isInteger(n) ? fmt(n) : plainMoney(n);
+    }
+    function loadingHtml(text) {
+      return '<div class="record"><span><b>' + esc(text || '正在读取…') + '</b><small>读取充值记录</small></span></div>';
+    }
 
-/* ===================== 事件 ===================== */
-$('filters').addEventListener('submit', (e) => {
-  e.preventDefault();
-  state.filters = {
-    phone: $('filterPhone').value.trim(),
-    payMethod: $('filterMethod').value,
-    status: $('filterStatus').value,
-    from: MoxiDateRange.get($('filterRange')).start,
-    to: MoxiDateRange.get($('filterRange')).end
-  };
-  loadRecords();
-});
+    /* ===================== 外壳渲染 ===================== */
+    function renderShell() {
+      const tools = iconBtn('refresh', 'refresh', '刷新充值记录')
+        + actionBtn('add', '手动添加充值', 'plus', 'btn primary');
+      view.innerHTML = pageHeader('会员充值', tools)
+        + '<div id="rechargeSummary"></div>'
+        + '<div class="notice-box">' + icon('wallet') + '<span>充值规则已移出本页，在「<a href="/recharge-rules.html">充值规则</a>」中独立维护；改动后立即作用于赠送金额的计算。</span></div>'
+        + '<section class="panel flush">'
+        + '<div class="panel-head"><h2>充值记录</h2><div class="range-label"><span id="countLabel">—</span> <span id="listNote"></span></div></div>'
+        + '<form class="filter-bar" id="filters" novalidate>'
+        + '<label class="search-box">' + icon('search')
+        + '<input type="tel" id="filterPhone" aria-label="客户手机号" placeholder="输入手机号搜索" autocomplete="off"></label>'
+        + '<label class="select"><select id="filterMethod" aria-label="付款方式">'
+        + '<option value="">全部方式</option><option value="扫码">扫码</option><option value="手动">手动</option><option value="现金">现金</option>'
+        + '</select>' + icon('down') + '</label>'
+        + '<label class="select"><select id="filterStatus" aria-label="状态">'
+        + '<option value="">全部状态</option><option value="已完成">已完成</option><option value="待确认">待确认</option><option value="已作废">已作废</option>'
+        + '</select>' + icon('down') + '</label>'
+        + '<button type="button" class="daterange" id="filterRange" aria-label="选择日期区间" aria-haspopup="dialog" aria-expanded="false">'
+        + '<span class="sr-only">选择日期区间</span>'
+        + '<svg class="dr-cal" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>'
+        + '<span class="dr-start">开始日期</span><span class="dr-dash">—</span><span class="dr-end">结束日期</span>'
+        + '<svg class="dr-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'
+        + '</button>'
+        + '<button class="btn" type="submit">查询</button>'
+        + '<button class="btn quiet" type="button" id="resetBtn">重置</button>'
+        + '</form>'
+        + '<div class="item-list" id="recordList">' + loadingHtml() + '</div>'
+        + '</section>';
 
-$('resetBtn').addEventListener('click', () => {
-  $('filterPhone').value = '';
-  $('filterMethod').value = '';
-  $('filterStatus').value = '';
-  MoxiDateRange.clear($('filterRange'));
-  state.filters = { phone: '', payMethod: '', status: '', from: '', to: '' };
-  loadRecords();
-});
+      $('#filters').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const range = MoxiDateRange.get($('#filterRange'));
+        state.filters = {
+          phone: $('#filterPhone').value.trim(),
+          payMethod: $('#filterMethod').value,
+          status: $('#filterStatus').value,
+          from: range.start,
+          to: range.end
+        };
+        loadRecords();
+      });
+      $('#resetBtn').addEventListener('click', () => {
+        $('#filterPhone').value = '';
+        $('#filterMethod').value = '';
+        $('#filterStatus').value = '';
+        if (window.MoxiDateRange) MoxiDateRange.clear($('#filterRange'));
+        state.filters = DEFAULT_FILTERS();
+        loadRecords();
+      });
+    }
 
-$('reloadBtn').addEventListener('click', refresh);
-$('addBtn').addEventListener('click', openCreate);
-$('gotoRules').addEventListener('click', () => { MOXI_NAV.go('/recharge-rules.html'); });
+    /* ===================== 取数 ===================== */
+    async function loadStats() {
+      try {
+        const s = await api('/admin/recharges/stats') || {};
+        const moneyOk = canMoney();
+        const el = $('#rechargeSummary');
+        if (!el) return;
+        el.innerHTML = summary([
+          ['本月充值总额', moneyOk ? currency(s.monthAmount) : '—', moneyOk ? '本月实收' : '当前账号不显示营业额', 'wallet'],
+          ['充值笔数', num(s.monthCount) + '<small>笔</small>',
+            '扫码 ' + num(s.scanCount) + ' · 手动 ' + num(s.manualCount), 'orders'],
+          ['赠送金额', moneyOk ? currency(s.monthGift) : '—', moneyOk ? '按充值规则自动计算' : '当前账号不显示营业额', 'coin'],
+          ['未消耗余额', moneyOk ? currency(s.unconsumed) : '—', moneyOk ? '预收负债口径' : '当前账号不显示营业额', 'card']
+        ]);
+      } catch (e) {
+        toast(e.message);
+      }
+    }
 
-bootPage(refresh);
-</script>
-<script src="/select.js"></script>
-<script src="/shell.js"></script>
+    async function loadRecords() {
+      if (state.loading) return;
+      state.loading = true;
+      const reload = $('[data-action="refresh"]');
+      if (reload) reload.disabled = true;
+
+      const f = state.filters;
+      const qs = [];
+      if (f.phone) qs.push('phone=' + encodeURIComponent(f.phone));
+      if (f.payMethod) qs.push('payMethod=' + encodeURIComponent(f.payMethod));
+      if (f.status) qs.push('status=' + encodeURIComponent(f.status));
+      if (f.from) qs.push('from=' + encodeURIComponent(f.from));
+      if (f.to) qs.push('to=' + encodeURIComponent(f.to));
+
+      try {
+        const rows = await api('/admin/recharges' + (qs.length ? '?' + qs.join('&') : '')) || [];
+        state.records = rows;
+        renderList();
+        const countEl = $('#countLabel');
+        if (countEl) countEl.innerHTML = '共 <b>' + rows.length + '</b> 笔';
+        const noteEl = $('#listNote');
+        if (noteEl) noteEl.textContent = rows.length ? '点卡片下方按钮确认或作废' : '';
+      } catch (e) {
+        toast(e.message);
+        const box = $('#recordList');
+        if (box) box.innerHTML = '<div class="empty">' + icon('empty') + '<b>加载失败</b><p>' + esc(e.message) + '</p>'
+          + '<button class="btn" data-action="refresh">' + icon('refresh') + '重试</button></div>';
+      } finally {
+        state.loading = false;
+        if (reload) reload.disabled = false;
+      }
+    }
+
+    function refresh() {
+      loadStats();
+      loadRecords();
+    }
+
+    /* ===================== 渲染 ===================== */
+    function renderList() {
+      const rows = state.records;
+      const box = $('#recordList');
+      if (!box) return;
+      if (!rows.length) {
+        const f = state.filters;
+        const filtered = f.phone || f.payMethod || f.status || f.from || f.to;
+        box.innerHTML = filtered
+          ? '<div class="empty">' + icon('empty') + '<b>没有匹配的充值记录</b><p>调整筛选条件后再试</p></div>'
+          : '<div class="empty">' + icon('empty') + '<b>还没有充值记录</b><p>顾客付款后点右上角「手动添加充值」登记</p></div>';
+        return;
+      }
+
+      box.innerHTML = rows.map(r => {
+        const status = num(r.status);
+        const paid = num(r.paidAmount || r.amount);
+        const canConfirm = status === 2;
+        const canVoid = status !== 3;
+        return '<article class="item-card">'
+          + '<div class="item-head">'
+          + '<span class="avatar recharge-avatar" aria-hidden="true">储</span>'
+          + '<span class="item-title">' + esc(phoneText(r.memberPhone)) + '</span>'
+          + '<span class="item-meta">' + esc(r.rechargeNo || '') + '</span>'
+          + '<span class="spacer"></span>'
+          + '<span class="item-meta">' + esc(dateTimeStr(r.createTime)) + '</span>'
+          + '</div>'
+          + '<div class="item-grid">'
+          + '<div class="cell"><small>充值金额</small><b>' + esc(money(r.amount)) + '</b></div>'
+          + '<div class="cell"><small>赠送金额</small><b>' + esc(money(r.giftAmount)) + '</b></div>'
+          + '<div class="cell"><small>实收</small><b>' + esc(money(paid)) + '</b></div>'
+          + '</div>'
+          + '<div class="item-foot">'
+          + '<span class="tag">' + esc(r.payMethod || '手动') + '</span>'
+          + statusTag(status)
+          + '<span class="spacer"></span>'
+          + (canConfirm ? '<button class="btn sm quiet" data-action="confirm" data-id="' + esc(r.id) + '">确认到账</button>' : '')
+          + (canVoid ? '<button class="btn sm danger" data-action="void" data-id="' + esc(r.id) + '">作废</button>' : '')
+          + '</div>'
+          + '</article>';
+      }).join('');
+    }
+
+    /* ===================== 操作 ===================== */
+    async function confirmRecord(id, btn) {
+      if (!window.confirm('确认这笔充值已到账？确认后金额会立即充进顾客的储值卡。')) return;
+      btn.disabled = true;
+      btn.textContent = '确认中…';
+      try {
+        await api('/admin/recharges/' + encodeURIComponent(id) + '/confirm', { method: 'POST' });
+        toast('已确认到账');
+        refresh();
+      } catch (e) {
+        toast(e.message);
+        if (btn.isConnected) {
+          btn.disabled = false;
+          btn.textContent = '确认到账';
+        }
+      }
+    }
+
+    /* 作废要写理由：以后对账时能看出为什么退 */
+    function askVoid(id) {
+      const html = '<label class="field"><span>作废原因</span>'
+        + '<textarea id="voidReason" placeholder="例如 顾客付款后反悔，原路退回"></textarea></label>'
+        + '<p class="form-hint">已到账的充值单作废时，会把充值与赠送的金额一起从储值卡扣回；卡内余额已被消费、不足以扣回时会拒绝作废。</p>'
+        + '<div class="drawer-ops">'
+        + '<button class="btn quiet" type="button" data-action="close">取消</button>'
+        + '<button class="btn danger" id="voidOk" type="button">确认作废</button>'
+        + '</div>';
+      showModal('作废充值单', html, true);
+
+      $('#voidOk').addEventListener('click', async () => {
+        const reason = $('#voidReason').value.trim();
+        if (!reason) {
+          toast('请填写作废原因');
+          return;
+        }
+        const ok = $('#voidOk');
+        ok.disabled = true;
+        ok.textContent = '处理中…';
+        try {
+          await api('/admin/recharges/' + encodeURIComponent(id) + '/void', {
+            method: 'POST',
+            body: JSON.stringify({ reason: reason })
+          });
+          closeModal();
+          toast('已作废');
+          refresh();
+        } catch (e) {
+          toast(e.message);
+          ok.disabled = false;
+          ok.textContent = '确认作废';
+        }
+      });
+    }
+
+    /* 手动添加：金额一改就去问规则，赠送金额自动填上，收银员可以改 */
+    function openCreate() {
+      const html = '<label class="field"><span>客户手机号</span>'
+        + '<input id="cPhone" type="tel" inputmode="numeric" maxlength="11" placeholder="11 位手机号，须已建档"></label>'
+        + '<label class="field"><span>充值金额（元）</span>'
+        + '<input id="cAmount" type="number" min="0" step="0.01" placeholder="例如 2000"></label>'
+        + '<label class="field"><span>赠送金额（元）</span>'
+        + '<input id="cGift" type="number" min="0" step="0.01" placeholder="按规则自动带出，可改"></label>'
+        + '<p class="form-hint" id="giftHint" style="margin:0 0 14px"></p>'
+        + '<label class="field"><span>付款方式</span>'
+        + '<select id="cMethod"><option value="扫码">扫码</option><option value="手动">手动</option><option value="现金">现金</option></select></label>'
+        + '<label class="field"><span>状态</span>'
+        + '<select id="cStatus"><option value="已完成">已完成（当场入账）</option><option value="待确认">待确认（稍后确认再入账）</option></select></label>'
+        + '<label class="field"><span>备注</span>'
+        + '<input id="cRemark" type="text" maxlength="40" placeholder="例如 大额充值，需二次确认"></label>'
+        + '<div class="drawer-ops">'
+        + '<button class="btn quiet" type="button" data-action="close">取消</button>'
+        + '<button class="btn primary" id="createOk" type="button">保存并登记</button>'
+        + '</div>';
+      showModal('手动添加充值', html, true);
+
+      const lookup = debounce(async () => {
+        const amount = num($('#cAmount').value);
+        const hint = $('#giftHint');
+        if (!hint) return;
+        if (amount <= 0) {
+          hint.textContent = '';
+          return;
+        }
+        try {
+          const m = await api('/admin/recharge-rules/match?amount=' + amount);
+          if (m && m.matched) {
+            $('#cGift').value = Number(m.giftAmount || 0).toFixed(2);
+            hint.textContent = '命中规则：充 ' + amt(amount) + ' 送 ' + amt(m.giftAmount) + ' 元。';
+          } else {
+            $('#cGift').value = '0.00';
+            hint.textContent = '没有匹配的充值规则，赠送金额按 0 计。可在「充值规则」里新增。';
+          }
+        } catch (e) {
+          hint.textContent = '规则试算失败，赠送金额可手工填写。';
+        }
+      }, 320);
+      $('#cAmount').addEventListener('input', lookup);
+
+      $('#createOk').addEventListener('click', async () => {
+        const phone = $('#cPhone').value.trim();
+        const amount = num($('#cAmount').value);
+        const giftRaw = $('#cGift').value.trim();
+
+        if (!/^\d{11}$/.test(phone)) {
+          toast('请填写 11 位手机号');
+          return;
+        }
+        if (amount <= 0) {
+          toast('充值金额必须大于 0');
+          return;
+        }
+
+        const body = {
+          phone: phone,
+          amount: amount,
+          payMethod: $('#cMethod').value,
+          status: $('#cStatus').value,
+          remark: $('#cRemark').value.trim() || null
+        };
+        // 空着就让后端按规则算，别把 0 当成用户意图传过去
+        if (giftRaw !== '') body.giftAmount = num(giftRaw);
+
+        const ok = $('#createOk');
+        ok.disabled = true;
+        ok.textContent = '保存中…';
+        try {
+          await api('/admin/recharges', { method: 'POST', body: JSON.stringify(body) });
+          closeModal();
+          toast('已登记充值');
+          refresh();
+        } catch (e) {
+          toast(e.message);
+          ok.disabled = false;
+          ok.textContent = '保存并登记';
+        }
+      });
+    }
+
+    /* ===================== 事件 ===================== */
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-action]'); if (!btn) return;
+      const action = btn.dataset.action;
+      if (action === 'refresh') { refresh(); }
+      else if (action === 'add') { openCreate(); }
+      else if (action === 'confirm') { confirmRecord(btn.dataset.id, btn); }
+      else if (action === 'void') { askVoid(btn.dataset.id); }
+    });
+
+    const allowed = () => !window.MOXI_ROLE || MOXI_ROLE.pageAllowed(ACTIVE);
+    let shellRendered = false;
+    if (allowed()) { renderShell(); shellRendered = true; }
+    MOXA.initShell({ active: ACTIVE }).then(() => {
+      if (window.MOXI_ROLE && !MOXI_ROLE.pageAllowed(ACTIVE)) return;
+      if (!shellRendered) { renderShell(); shellRendered = true; }
+      refresh();
+    });
+  })();
+  </script>
 </body>
 </html>

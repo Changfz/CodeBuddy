@@ -1,510 +1,390 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>库存 · 艾灸养生</title>
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/app.css">
-<style>
-  .tabs{display:flex;gap:2px;border-bottom:1px solid var(--hair);background:var(--surface);
-    padding:0 24px;position:relative;z-index:2}
-  .tabs button{padding:11px 16px;font-size:var(--fs-body);color:var(--muted);letter-spacing:.04em;
-    border-bottom:2px solid transparent;transition:color var(--dur) var(--ease),border-color var(--dur) var(--ease)}
-  .tabs button:hover{color:var(--accent-deep)}
-  .tabs button[aria-selected="true"]{color:var(--accent-deep);font-weight:600;border-bottom-color:var(--accent)}
-  .tabs .cnt{font-size:var(--fs-meta);color:var(--muted);margin-left:5px;font-variant-numeric:tabular-nums}
-  /* .seg 自带 display:flex，会盖掉 [hidden]，得显式关掉 */
-  .seg[hidden]{display:none}
-
-  /* 低于预警线的行给一条左侧色条，扫一眼就能挑出来 */
-  .tbl tr.low td:first-child{box-shadow:inset 2px 0 0 var(--bad)}
-  .tbl td.nm .spec{font-size:var(--fs-meta);color:var(--muted);font-weight:400;margin-left:6px}
-
-  .flow{display:grid;gap:0}
-  .flow-row{display:grid;grid-template-columns:64px 1fr auto;gap:10px;align-items:center;
-    padding:9px 0;border-bottom:1px solid var(--hair);font-size:var(--fs-body)}
-  .flow-row:last-child{border-bottom:0}
-  .flow-row .t{font-size:var(--fs-meta);color:var(--muted);font-variant-numeric:tabular-nums;line-height:1.35}
-  .flow-row .mid{min-width:0}
-  .flow-row .mid b{font-weight:600;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .flow-row .mid span{font-size:var(--fs-meta);color:var(--muted)}
-  .flow-row .amt{font-variant-numeric:tabular-nums;font-weight:600;text-align:right}
-  .flow-row .amt.up{color:var(--ok)}
-  .flow-row .amt.down{color:var(--bad)}
-</style>
-<script src="/role-guard.js"></script>
-<link rel="stylesheet" href="/shell.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#103e35">
+  <title>库存管理 · 艾灸养生店</title>
+  <link rel="icon" href="/assets/mark.svg">
+  <link rel="stylesheet" href="/moxa.css">
+  <script src="/role-guard.js"></script>
+  <style>
+    [hidden] { display: none !important; }
+    .inv-tabs { padding: 0 var(--pad); margin-bottom: 0; }
+    .inv-tabs button { display: inline-flex; align-items: center; gap: 6px; }
+    .stock-table td.nm .spec { font-size: 12px; color: var(--muted); font-weight: 400; margin-left: 6px; }
+    .stock-table tr.low td:first-child { box-shadow: inset 2px 0 0 #a03a2b; }
+    .stock-table tr[data-action] { cursor: pointer; }
+    .stock-table tr[data-action]:hover td { background: var(--row); }
+    .low-num { color: #a03a2b; }
+    .po-row { display: grid; grid-template-columns: minmax(0, 1fr) 110px auto; gap: 10px; align-items: end; margin-top: 8px; }
+    .po-row .field { margin: 0; }
+    .po-row .btn { margin-bottom: 6px; }
+  </style>
 </head>
 <body>
-
-<div class="gate" id="gate">
-  <form class="gate-card" id="loginForm">
-    <div class="gate-brand">
-      <span class="seal" aria-hidden="true">艾</span>
-      <div><b>艾灸养生</b><span class="sub">库存管理</span></div>
-    </div>
-    <div class="gate-field">
-      <label for="username">账号</label>
-      <input id="username" name="username" type="text" autocomplete="username" required>
-    </div>
-    <div class="gate-field">
-      <label for="password">密码</label>
-      <input id="password" type="password" autocomplete="current-password" required>
-    </div>
-    <p class="gate-err" id="loginErr" role="alert"></p>
-    <button class="btn" type="submit" id="loginBtn" style="width:100%;height:46px">登录</button>
-  </form>
-</div>
-
-<div class="app" id="app" hidden>
-  <aside class="sidebar" id="sidebar">
-    <div class="brand">
-      <span class="seal" aria-hidden="true">艾</span>
-      <div><b>艾灸养生店</b><span class="sub">门店管理</span></div>
-    </div>
-    <nav class="sidenav" aria-label="主导航">
-      <p class="nav-group">门店</p>
-      <a class="nav-item" href="/index.html"><svg aria-hidden="true"><use href="/icons.svg#i-grid"/></svg><span>概览</span></a>
-      <a class="nav-item" href="/cashier.html"><svg aria-hidden="true"><use href="/icons.svg#i-cash"/></svg><span>收银台</span></a>
-      <a class="nav-item" href="/orders.html"><svg aria-hidden="true"><use href="/icons.svg#i-list"/></svg><span>订单</span></a>
-      <a class="nav-item" href="/appointments.html"><svg aria-hidden="true"><use href="/icons.svg#i-calendar"/></svg><span>预约</span></a>
-      <a class="nav-item" href="/schedule.html"><svg aria-hidden="true"><use href="/icons.svg#i-book"/></svg><span>排班</span></a>
-      <a class="nav-item" href="/notices.html"><svg aria-hidden="true"><use href="/icons.svg#i-bell"/></svg><span>消息</span></a>
-      <p class="nav-group">客户</p>
-      <a class="nav-item" href="/members.html"><svg aria-hidden="true"><use href="/icons.svg#i-users"/></svg><span>会员</span></a>
-      <a class="nav-item" href="/recharge.html"><svg aria-hidden="true"><use href="/icons.svg#i-wallet"/></svg><span>充值</span></a>
-      <a class="nav-item" href="/catalog.html"><svg aria-hidden="true"><use href="/icons.svg#i-box"/></svg><span>项目</span></a>
-      <a class="nav-item" href="/inventory.html" aria-current="page"><svg aria-hidden="true"><use href="/icons.svg#i-box"/></svg><span>库存</span></a>
-      <p class="nav-group">经营</p>
-      <a class="nav-item" href="/report.html"><svg aria-hidden="true"><use href="/icons.svg#i-chart"/></svg><span>报表</span></a>
-      <a class="nav-item" href="/commission.html"><svg aria-hidden="true"><use href="/icons.svg#i-chart"/></svg><span>提成</span></a>
-      <p class="nav-group">系统</p>
-      <a class="nav-item" href="/recharge-rules.html"><svg aria-hidden="true"><use href="/icons.svg#i-wallet"/></svg><span>充值规则</span></a>
-      <a class="nav-item" href="/member-levels.html"><svg aria-hidden="true"><use href="/icons.svg#i-users"/></svg><span>会员等级</span></a>
-      <a class="nav-item" href="/staff.html"><svg aria-hidden="true"><use href="/icons.svg#i-users"/></svg><span>员工账号</span></a>
-      <a class="nav-item" href="/store.html"><svg aria-hidden="true"><use href="/icons.svg#i-book"/></svg><span>门店资料</span></a>
-      <a class="nav-item" href="/permissions.html"><svg aria-hidden="true"><use href="/icons.svg#i-switch"/></svg><span>权限维护</span></a>
-    </nav>
+  <aside id="sidebar" aria-label="门店管理导航">
+    <div class="brand"><img src="/assets/mark.svg" alt="" width="44" height="44"><div>艾灸养生<small>MOXA WELLNESS</small></div></div>
+    <nav id="navigation" aria-label="主导航"></nav>
   </aside>
-  <div class="sidebar-mask" id="sidebarMask"></div>
-  <div class="main">
-    <header class="pagebar">
-      <button class="mobile-menu-btn" id="menuBtn" aria-label="打开导航" aria-expanded="false"><svg aria-hidden="true"><use href="/icons.svg#i-menu"/></svg></button>
-      <h1>库存</h1>
-      <span class="sep" aria-hidden="true"></span>
-      <span class="sub">艾灸养生店</span>
-      <div class="right" id="pagebarRight"></div>
+  <button class="veil" data-action="menu" aria-label="收起导航"></button>
+  <div class="workspace">
+    <header class="bar">
+      <button class="icon-button" id="menu" data-action="menu" aria-label="切换导航" aria-controls="sidebar" aria-expanded="true" data-icon="menu"></button>
+      <div class="store"><span data-icon="store"></span>艾灸养生店</div>
+      <div class="demo"><i></i>实时数据</div>
+      <button class="bell icon-button" data-action="notifications" aria-label="待办提醒" data-icon="bell"></button>
+      <button class="user" data-action="account" aria-label="账号菜单" aria-haspopup="true" aria-expanded="false"><span class="userpic" data-icon="user"></span><b id="userName">店长</b><span data-icon="down"></span></button>
+      <div class="popover" id="popover" hidden></div>
     </header>
-
-  <div class="tabs" role="tablist">
-    <button role="tab" aria-selected="true" data-tab="stocks">库存总览<span class="cnt" id="cntStocks"></span></button>
-    <button role="tab" aria-selected="false" data-tab="flow">出入库流水</button>
+    <main id="view"></main>
+    <div class="mobile-tabs"><a href="/index.html" data-icon="dashboard">今日概览</a><a href="/members.html" data-icon="users">会员管理</a></div>
   </div>
+  <dialog id="modal" aria-labelledby="modalTitle"></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="/moxa-icons.js"></script>
+  <script src="/moxa.js"></script>
+  <script>
+  'use strict';
+  (() => {
+    const { $, $$, api, esc, num, fmt, plainMoney, money, currency, dateTimeStr, qty, debounce, toast, showModal, closeModal, pageHeader, actionBtn, iconBtn, summary } = MOXA;
+    const view = $('#view');
+    const ACTIVE = '/inventory.html';
 
-  <div class="toolbar">
-    <div class="search">
-      <span class="ico" aria-hidden="true">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-          <circle cx="11" cy="11" r="7"></circle><path d="m20 20-4.2-4.2"></path>
-        </svg>
-      </span>
-      <input id="kw" type="search" placeholder="搜索商品名称" autocomplete="off">
-    </div>
-    <div class="seg" id="typeSeg" role="group" aria-label="流水类型" hidden>
-      <button type="button" data-type="" aria-pressed="true">全部</button>
-      <button type="button" data-type="PURCHASE_IN">采购入库</button>
-      <button type="button" data-type="SALE_OUT">销售出库</button>
-      <button type="button" data-type="SERVICE_CONSUME">核销消耗</button>
-      <button type="button" data-type="STOCKTAKE">盘点</button>
-      <button type="button" data-type="REFUND_IN">退货入库</button>
-    </div>
-    <div class="spacer"></div>
-    <button class="btn" id="purchaseBtn">采购入库</button>
-    <button class="btn quiet" id="reloadBtn">刷新</button>
-  </div>
+    const BIZ_LABEL = {
+      PURCHASE_IN: '采购入库',
+      SALE_OUT: '销售出库',
+      SERVICE_CONSUME: '核销消耗',
+      STOCKTAKE: '盘点调整',
+      REFUND_IN: '退货入库'
+    };
+    const FLOW_TYPES = [
+      ['', '全部'],
+      ['PURCHASE_IN', '采购入库'],
+      ['SALE_OUT', '销售出库'],
+      ['SERVICE_CONSUME', '核销消耗'],
+      ['STOCKTAKE', '盘点'],
+      ['REFUND_IN', '退货入库']
+    ];
+    const state = {
+      tab: 'stocks',
+      keyword: '',
+      bizType: '',
+      stocks: [],
+      flow: [],
+      loading: false
+    };
 
-  <div class="board">
-    <div class="wrap">
-      <section class="kpis" id="kpis" style="margin-bottom:14px"></section>
-      <section class="panel">
-        <div class="panel-head">
-          <h2 id="panelTitle">库存总览</h2>
-          <span class="note" id="panelNote"></span>
-        </div>
-        <div class="panel-body">
-          <div class="tbl-wrap" id="tableWrap">
-            <div class="skeleton">正在读取…</div>
-          </div>
-        </div>
-      </section>
-    </div>
-  </div>
-  </div>
-</div>
+    const canEdit = () => !window.MOXI_ROLE || MOXI_ROLE.canEdit();
+    const canMoney = () => !window.MOXI_ROLE || MOXI_ROLE.canSeeMoney();
 
-<div class="drawer-mask" id="drawerMask"></div>
-<aside class="drawer" id="drawer" aria-label="详情">
-  <div class="drawer-head">
-    <h3 id="drawerTitle">详情</h3>
-    <button class="close" id="drawerClose" aria-label="关闭">×</button>
-  </div>
-  <div class="drawer-body" id="drawerBody"></div>
-</aside>
+    function loadingHtml(text) {
+      return '<div class="record"><span><b>' + esc(text || '正在读取…') + '</b><small>读取库存数据</small></span></div>';
+    }
 
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
+    /* ===================== 外壳渲染 ===================== */
+    function renderShell() {
+      const edit = canEdit();
+      const tools = (edit ? actionBtn('purchase', '采购入库', 'plus', 'btn primary') : '')
+        + iconBtn('refresh', 'refresh', '刷新库存');
+      view.innerHTML = pageHeader('库存管理', tools)
+        + '<div id="invSummary"></div>'
+        + '<section class="panel flush">'
+        + '<div class="panel-head"><h2 id="panelTitle">库存总览</h2><span class="item-meta" id="panelNote"></span></div>'
+        + '<div class="tabs inv-tabs" role="tablist">'
+        + '<button type="button" role="tab" data-action="tab" data-tab="stocks" aria-pressed="true">库存总览<span class="item-meta" id="cntStocks"></span></button>'
+        + '<button type="button" role="tab" data-action="tab" data-tab="flow" aria-pressed="false">出入库流水</button>'
+        + '</div>'
+        + '<div class="filter-bar">'
+        + '<label class="search-box">' + icon('search')
+        + '<input id="kw" type="search" aria-label="搜索商品名称" placeholder="搜索商品名称" autocomplete="off"></label>'
+        + '<div class="segments" id="typeSeg" role="group" aria-label="流水类型" hidden>'
+        + FLOW_TYPES.map(([type, label]) => '<button type="button" data-action="flow-type" data-type="' + esc(type) + '" aria-pressed="' + (type === state.bizType) + '">' + esc(label) + '</button>').join('')
+        + '</div>'
+        + '<span class="spacer"></span>'
+        + '</div>'
+        + '<div class="table-wrap" id="tableWrap">' + loadingHtml() + '</div>'
+        + '</section>';
 
-<script src="/app.js"></script>
-<script>
-'use strict';
+      $('#kw').addEventListener('input', debounce((e) => {
+        state.keyword = e.target.value.trim();
+        if (state.tab === 'stocks') loadCurrent();
+      }, 260));
+      $('#invSummary').hidden = state.tab !== 'stocks';
+      $('#typeSeg').hidden = state.tab !== 'flow';
+    }
 
-const state = {
-  tab: 'stocks',
-  keyword: '',
-  bizType: '',
-  stocks: [],
-  flow: [],
-  loading: false
-};
+    function setTab(tab) {
+      state.tab = tab;
+      $$('.inv-tabs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tab === tab)));
+      const summaryEl = $('#invSummary');
+      if (summaryEl) summaryEl.hidden = tab !== 'stocks';
+      const seg = $('#typeSeg');
+      if (seg) seg.hidden = tab !== 'flow';
+      loadCurrent();
+    }
 
-const BIZ_LABEL = {
-  PURCHASE_IN: '采购入库',
-  SALE_OUT: '销售出库',
-  SERVICE_CONSUME: '核销消耗',
-  STOCKTAKE: '盘点调整',
-  REFUND_IN: '退货入库'
-};
+    /* ===================== 取数 ===================== */
+    async function loadStocks() {
+      const q = state.keyword ? '?keyword=' + encodeURIComponent(state.keyword) : '';
+      state.stocks = await api('/admin/inventory/stocks' + q) || [];
+      const cnt = $('#cntStocks');
+      if (cnt) cnt.textContent = state.stocks.length;
+      renderKpis();
+      renderStocks();
+    }
 
-/* ===================== 取数 ===================== */
-async function loadStocks() {
-  const q = state.keyword ? '?keyword=' + encodeURIComponent(state.keyword) : '';
-  state.stocks = await api('/admin/inventory/stocks' + q) || [];
-  $('cntStocks').textContent = state.stocks.length;
-  renderKpis();
-  renderStocks();
-}
+    async function loadFlow() {
+      const qs = [];
+      if (state.bizType) qs.push('bizType=' + encodeURIComponent(state.bizType));
+      qs.push('limit=200');
+      state.flow = await api('/admin/inventory/transactions?' + qs.join('&')) || [];
+      renderFlow();
+    }
 
-async function loadFlow() {
-  const qs = [];
-  if (state.bizType) qs.push('bizType=' + state.bizType);
-  qs.push('limit=200');
-  state.flow = await api('/admin/inventory/transactions?' + qs.join('&')) || [];
-  renderFlow();
-}
+    async function loadCurrent() {
+      if (state.loading) return;
+      state.loading = true;
+      const reload = $('[data-action="refresh"]');
+      if (reload) reload.disabled = true;
+      try {
+        if (state.tab === 'stocks') await loadStocks();
+        else await loadFlow();
+      } catch (e) {
+        toast(e.message);
+        const box = $('#tableWrap');
+        if (box) box.innerHTML = '<div class="empty">' + icon('empty') + '<b>加载失败</b><p>' + esc(e.message) + '</p>'
+          + '<button class="btn" data-action="refresh">' + icon('refresh') + '重试</button></div>';
+      } finally {
+        state.loading = false;
+        if (reload) reload.disabled = false;
+      }
+    }
 
-async function loadCurrent() {
-  if (state.loading) return;
-  state.loading = true;
-  $('reloadBtn').disabled = true;
-  try {
-    if (state.tab === 'stocks') await loadStocks();
-    else await loadFlow();
-  } catch (e) {
-    toast(e.message, true);
-    $('tableWrap').innerHTML = '<div class="empty"><span class="mark">·</span>' + esc(e.message) + '</div>';
-  } finally {
-    state.loading = false;
-    $('reloadBtn').disabled = false;
-  }
-}
+    /* ===================== 渲染 ===================== */
+    function renderKpis() {
+      const el = $('#invSummary');
+      if (!el) return;
+      const rows = state.stocks;
+      const kinds = rows.length;
+      const totalQty = rows.reduce((s, r) => s + num(r.quantity), 0);
+      const totalValue = rows.reduce((s, r) => s + num(r.stockValue), 0);
+      const low = rows.filter(r => r.belowWarn).length;
+      const moneyOk = canMoney();
+      el.innerHTML = summary([
+        ['库存金额', moneyOk ? currency(totalValue) : '—', moneyOk ? '按成本价计' : '当前账号不显示营业额', 'wallet'],
+        ['商品种类', kinds + '<small>种</small>', '合计 ' + esc(qty(totalQty)) + ' 件在库', 'box'],
+        ['低于预警线', '<span class="' + (low ? 'low-num' : '') + '">' + low + '</span>', low ? '需要补货' : '暂无预警', 'bell']
+      ], 'member-summary');
+    }
 
-/* ===================== 渲染 ===================== */
-function renderKpis() {
-  const rows = state.stocks;
-  const kinds = rows.length;
-  const totalQty = rows.reduce((s, r) => s + num(r.quantity), 0);
-  const totalValue = rows.reduce((s, r) => s + num(r.stockValue), 0);
-  const low = rows.filter(r => r.belowWarn).length;
+    function renderStocks() {
+      const title = $('#panelTitle');
+      if (title) title.textContent = '库存总览';
+      const rows = state.stocks;
+      const note = $('#panelNote');
+      if (note) note.textContent = rows.length ? '点行盘点或查流水' : '';
+      const box = $('#tableWrap');
+      if (!box) return;
 
-  $('kpis').innerHTML = `
-    <div class="kpi lead">
-      <div class="lbl">库存金额</div>
-      <div class="val"><span class="cur">¥</span>${esc(plainMoney(totalValue))}</div>
-      <div class="sub">按成本价计</div>
-    </div>
-    <div class="kpi">
-      <div class="lbl">商品种类</div>
-      <div class="val">${kinds}</div>
-      <div class="sub">合计 ${esc(qty(totalQty))} 件在库</div>
-    </div>
-    <div class="kpi">
-      <div class="lbl">低于预警线</div>
-      <div class="val" style="${low ? 'color:var(--bad)' : ''}">${low}</div>
-      <div class="sub">${low ? '需要补货' : '暂无预警'}</div>
-    </div>`;
-}
+      if (!rows.length) {
+        box.innerHTML = '<div class="empty">' + icon('empty') + '<b>没有符合条件的商品</b><p>换个关键词再试</p></div>';
+        return;
+      }
 
-function renderStocks() {
-  $('panelTitle').textContent = '库存总览';
-  const rows = state.stocks;
-  $('panelNote').textContent = rows.length ? '点行盘点或查流水' : '';
+      box.innerHTML = '<table class="stock-table"><thead><tr>'
+        + '<th>商品</th><th class="numeric">现有</th><th class="numeric">锁定</th><th class="numeric">可用</th>'
+        + '<th class="numeric">预警线</th><th class="numeric">成本金额</th><th>状态</th></tr></thead><tbody>'
+        + rows.map(r => '<tr class="' + (r.belowWarn ? 'low ' : '') + '" data-action="stock" data-sku="' + esc(r.skuId) + '">'
+          + '<td class="nm">' + esc(r.skuName) + (r.spec ? '<span class="spec">' + esc(r.spec) + '</span>' : '') + '</td>'
+          + '<td class="numeric">' + esc(qty(r.quantity)) + '</td>'
+          + '<td class="numeric muted">' + (num(r.lockedQuantity) ? esc(qty(r.lockedQuantity)) : '—') + '</td>'
+          + '<td class="numeric">' + esc(qty(r.available)) + '</td>'
+          + '<td class="numeric muted">' + (num(r.warnStock) ? esc(num(r.warnStock)) : '—') + '</td>'
+          + '<td class="numeric">' + esc(money(r.stockValue)) + '</td>'
+          + '<td>' + (r.belowWarn ? '<span class="tag bad">需补货</span>' : '<span class="tag ok">充足</span>') + '</td>'
+          + '</tr>').join('')
+        + '</tbody></table>';
+    }
 
-  if (!rows.length) {
-    $('tableWrap').innerHTML = '<div class="empty"><span class="mark">·</span>没有符合条件的商品</div>';
-    return;
-  }
+    function renderFlow() {
+      const title = $('#panelTitle');
+      if (title) title.textContent = '出入库流水';
+      const note = $('#panelNote');
+      if (note) note.textContent = state.flow.length ? '最近 ' + state.flow.length + ' 条' : '';
+      const box = $('#tableWrap');
+      if (!box) return;
 
-  $('tableWrap').innerHTML = `
-    <table class="tbl">
-      <thead><tr>
-        <th>商品</th><th class="r">现有</th><th class="r">锁定</th><th class="r">可用</th>
-        <th class="r">预警线</th><th class="r">成本金额</th><th class="r">状态</th>
-      </tr></thead>
-      <tbody>
-        ${rows.map(r => `
-          <tr class="clickable${r.belowWarn ? ' low' : ''}" data-sku="${esc(r.skuId)}">
-            <td class="nm">${esc(r.skuName)}${r.spec ? '<span class="spec">' + esc(r.spec) + '</span>' : ''}</td>
-            <td class="r">${esc(qty(r.quantity))}</td>
-            <td class="r muted-text">${num(r.lockedQuantity) ? esc(qty(r.lockedQuantity)) : '—'}</td>
-            <td class="r">${esc(qty(r.available))}</td>
-            <td class="r muted-text">${num(r.warnStock) ? esc(num(r.warnStock)) : '—'}</td>
-            <td class="r">${esc(money(r.stockValue))}</td>
-            <td class="r">${r.belowWarn
-              ? '<span class="tag bad">需补货</span>'
-              : '<span class="tag ok">充足</span>'}</td>
-          </tr>`).join('')}
-      </tbody>
-    </table>`;
+      if (!state.flow.length) {
+        box.innerHTML = '<div class="empty">' + icon('empty') + '<b>还没有库存变动记录</b><p>采购入库或盘点后会记在这里</p></div>';
+        return;
+      }
 
-  $('tableWrap').querySelectorAll('tr[data-sku]').forEach(tr => {
-    tr.addEventListener('click', () => openStock(tr.dataset.sku));
-  });
-}
-
-function renderFlow() {
-  $('panelTitle').textContent = '出入库流水';
-  $('panelNote').textContent = state.flow.length ? '最近 ' + state.flow.length + ' 条' : '';
-
-  if (!state.flow.length) {
-    $('tableWrap').innerHTML = '<div class="empty"><span class="mark">·</span>还没有库存变动记录</div>';
-    return;
-  }
-
-  $('tableWrap').innerHTML = `
-    <table class="tbl">
-      <thead><tr>
-        <th>时间</th><th>商品</th><th>类型</th><th class="r">变动</th>
-        <th class="r">变动前</th><th class="r">变动后</th><th>操作人</th>
-      </tr></thead>
-      <tbody>
-        ${state.flow.map(t => {
+      box.innerHTML = '<table><thead><tr>'
+        + '<th>时间</th><th>商品</th><th>类型</th><th class="numeric">变动</th>'
+        + '<th class="numeric">变动前</th><th class="numeric">变动后</th><th>操作人</th></tr></thead><tbody>'
+        + state.flow.map(t => {
           const d = num(t.changeQty);
-          return `
-          <tr>
-            <td class="muted-text">${esc(dateTime(t.createTime))}</td>
-            <td class="nm">${esc(t.skuName)}</td>
-            <td><span class="tag">${esc(BIZ_LABEL[t.bizType] || t.bizType)}</span></td>
-            <td class="r" style="font-weight:600;color:${d >= 0 ? 'var(--ok)' : 'var(--bad)'}">
-              ${d >= 0 ? '+' : ''}${esc(qty(d))}</td>
-            <td class="r muted-text">${esc(qty(t.beforeQty))}</td>
-            <td class="r">${esc(qty(t.afterQty))}</td>
-            <td class="muted-text">${esc(t.operator || '—')}</td>
-          </tr>`;
-        }).join('')}
-      </tbody>
-    </table>`;
-}
-
-/* ---------- 盘点抽屉 ---------- */
-function openStock(skuId) {
-  const r = state.stocks.find(x => String(x.skuId) === String(skuId));
-  if (!r) return;
-  openDrawer(r.skuName, `
-    <dl class="kv">
-      <dt>规格</dt><dd>${esc(r.spec || '—')}</dd>
-      <dt>条码</dt><dd>${esc(r.barcode || '—')}</dd>
-      <dt>现有 / 可用</dt><dd>${esc(qty(r.quantity))} / ${esc(qty(r.available))}</dd>
-      <dt>成本 / 售价</dt><dd>${esc(money(r.costPrice))} / ${esc(money(r.price))}</dd>
-      <dt>库存金额</dt><dd>${esc(money(r.stockValue))}</dd>
-    </dl>
-
-    <div class="form-row" style="margin-top:16px">
-      <div class="field" style="flex:1;min-width:96px">
-        <label for="adjQty">盘点后数量</label>
-        <input id="adjQty" type="number" min="0" step="1" value="${esc(qty(r.quantity))}">
-      </div>
-      <div class="field" style="flex:2;min-width:120px">
-        <label for="adjNote">备注</label>
-        <input id="adjNote" type="text" placeholder="如：月末盘点、破损报废">
-      </div>
-    </div>
-    <button class="btn" id="doAdjust" style="width:100%;margin-top:10px">提交盘点</button>
-    <p class="muted-text" style="font-size:var(--fs-meta);margin-top:8px;line-height:1.6">
-      按差额生成一条盘点流水，不直接改写库存数字，账才对得上。
-    </p>
-
-    <div>
-      <div class="panel-head" style="padding:16px 0 6px">
-        <h2>近期流水</h2><span class="note" id="drawerFlowNote"></span>
-      </div>
-      <div id="drawerFlow"><div class="skeleton">读取中…</div></div>
-    </div>`);
-
-  $('doAdjust').addEventListener('click', async () => {
-    const targetQuantity = $('adjQty').value;
-    const remark = $('adjNote').value.trim();
-    if (targetQuantity === '' || Number(targetQuantity) < 0) {
-      toast('请填写不小于 0 的数量', true);
-      return;
+          return '<tr>'
+            + '<td class="muted">' + esc(dateTimeStr(t.createTime)) + '</td>'
+            + '<td>' + esc(t.skuName) + '</td>'
+            + '<td><span class="tag">' + esc(BIZ_LABEL[t.bizType] || t.bizType) + '</span></td>'
+            + '<td class="numeric" style="font-weight:600;color:' + (d >= 0 ? '#14694c' : '#a03a2b') + '">'
+            + (d >= 0 ? '+' : '') + esc(qty(d)) + '</td>'
+            + '<td class="numeric muted">' + esc(qty(t.beforeQty)) + '</td>'
+            + '<td class="numeric">' + esc(qty(t.afterQty)) + '</td>'
+            + '<td class="muted">' + esc(t.operator || '—') + '</td>'
+            + '</tr>';
+        }).join('')
+        + '</tbody></table>';
     }
-    try {
-      const res = await api('/admin/inventory/stocks/' + r.skuId + '/adjust'
-        + '?targetQuantity=' + encodeURIComponent(targetQuantity)
-        + (remark ? '&remark=' + encodeURIComponent(remark) : ''), { method: 'POST' });
-      if (res && res.changed === false) toast('数量没有变化');
-      else toast('盘点完成，已记一条流水');
-      await loadStocks();
-      openStock(r.skuId);
-    } catch (e) { toast(e.message, true); }
-  });
 
-  loadDrawerFlow(r.skuId);
-}
+    /* ---------- 盘点抽屉 ---------- */
+    function openStock(skuId) {
+      const r = state.stocks.find(x => String(x.skuId) === String(skuId));
+      if (!r) return;
+      const html = '<dl class="kv">'
+        + '<dt>规格</dt><dd>' + esc(r.spec || '—') + '</dd>'
+        + '<dt>条码</dt><dd>' + esc(r.barcode || '—') + '</dd>'
+        + '<dt>现有 / 可用</dt><dd>' + esc(qty(r.quantity)) + ' / ' + esc(qty(r.available)) + '</dd>'
+        + '<dt>成本 / 售价</dt><dd>' + esc(money(r.costPrice)) + ' / ' + esc(money(r.price)) + '</dd>'
+        + '<dt>库存金额</dt><dd>' + esc(money(r.stockValue)) + '</dd>'
+        + '</dl>'
+        + '<div class="field-row">'
+        + '<label class="field"><span>盘点后数量</span>'
+        + '<input id="adjQty" type="number" min="0" step="1" value="' + esc(qty(r.quantity)) + '"></label>'
+        + '<label class="field"><span>备注</span>'
+        + '<input id="adjNote" type="text" placeholder="如：月末盘点、破损报废"></label>'
+        + '</div>'
+        + '<button class="btn primary" id="doAdjust" type="button" style="width:100%">提交盘点</button>'
+        + '<p class="form-hint">按差额生成一条盘点流水，不直接改写库存数字，账才对得上。</p>'
+        + '<div class="panel-head" style="min-height:auto;padding:16px 0 6px">'
+        + '<h2>近期流水</h2><span class="item-meta" id="drawerFlowNote"></span></div>'
+        + '<div id="drawerFlow">' + loadingHtml('读取中…') + '</div>';
+      showModal(r.skuName, html, true);
 
-async function loadDrawerFlow(skuId) {
-  try {
-    const rows = await api('/admin/inventory/stocks/' + skuId + '/transactions?limit=20') || [];
-    const note = $('drawerFlowNote');
-    const box = $('drawerFlow');
-    if (!box) return;
-    if (note) note.textContent = rows.length ? rows.length + ' 条' : '';
-    if (!rows.length) {
-      box.innerHTML = '<div class="muted-text" style="font-size:var(--fs-meta);padding:6px 0">暂无变动</div>';
-      return;
-    }
-    box.innerHTML = '<div class="flow">' + rows.map(t => {
-      const d = num(t.changeQty);
-      return `
-        <div class="flow-row">
-          <div class="t">${esc(dateTime(t.createTime).slice(5))}</div>
-          <div class="mid">
-            <b>${esc(BIZ_LABEL[t.bizType] || t.bizType)}</b>
-            <span>${esc(t.remark || t.operator || '—')}</span>
-          </div>
-          <div class="amt ${d >= 0 ? 'up' : 'down'}">${d >= 0 ? '+' : ''}${esc(qty(d))}</div>
-        </div>`;
-    }).join('') + '</div>';
-  } catch (e) {
-    const box = $('drawerFlow');
-    if (box) box.innerHTML = '<div class="muted-text" style="font-size:var(--fs-meta)">' + esc(e.message) + '</div>';
-  }
-}
-
-/* ---------- 采购入库抽屉 ---------- */
-function openPurchase() {
-  if (!state.stocks.length) {
-    toast('没有可选商品，先确认库存总览已加载', true);
-    return;
-  }
-  openDrawer('采购入库', `
-    <p class="muted-text" style="font-size:var(--fs-meta);margin:0 0 8px;line-height:1.6">
-      一次提交整单，任何一行出错都不会入库；每行数量按库存单位填。
-    </p>
-    <div id="poRows"></div>
-    <div class="form-row" style="margin-top:10px">
-      <button class="btn quiet" id="addPoRow" type="button">加一行</button>
-    </div>
-    <div class="field" style="margin-top:10px">
-      <label for="poNote">备注</label>
-      <input id="poNote" type="text" placeholder="如：供应商补货">
-    </div>
-    <button class="btn" id="doPurchase" style="width:100%;margin-top:12px">提交采购入库</button>`);
-
-  addPoRow();
-
-  $('addPoRow').addEventListener('click', addPoRow);
-
-  $('doPurchase').addEventListener('click', async () => {
-    const items = [];
-    document.querySelectorAll('#poRows .po-row').forEach(row => {
-      const skuId = row.querySelector('.po-sku').value;
-      const quantity = row.querySelector('.po-qty').value;
-      if (skuId && Number(quantity) > 0) items.push({ skuId: skuId, quantity: quantity });
-    });
-    if (!items.length) { toast('至少填一行商品与数量', true); return; }
-    try {
-      const res = await api('/admin/inventory/purchase', {
-        method: 'POST',
-        body: JSON.stringify({ items: items, remark: $('poNote').value.trim() })
+      $('#doAdjust').addEventListener('click', async () => {
+        const targetQuantity = $('#adjQty').value;
+        const remark = $('#adjNote').value.trim();
+        if (targetQuantity === '' || Number(targetQuantity) < 0) {
+          toast('请填写不小于 0 的数量');
+          return;
+        }
+        try {
+          const res = await api('/admin/inventory/stocks/' + encodeURIComponent(r.skuId) + '/adjust'
+            + '?targetQuantity=' + encodeURIComponent(targetQuantity)
+            + (remark ? '&remark=' + encodeURIComponent(remark) : ''), { method: 'POST' });
+          if (res && res.changed === false) toast('数量没有变化');
+          else toast('盘点完成，已记一条流水');
+          await loadStocks();
+          openStock(r.skuId);
+        } catch (e) { toast(e.message); }
       });
-      toast('采购入库完成，单号 ' + (res && res.bizNo ? res.bizNo : ''));
-      closeDrawer();
-      await loadCurrent();
-    } catch (e) { toast(e.message, true); }
-  });
-}
 
-function addPoRow() {
-  const wrap = $('poRows');
-  if (!wrap) return;
-  const div = document.createElement('div');
-  div.className = 'po-row form-row';
-  div.style.marginTop = '8px';
-  const opts = state.stocks.map(s =>
-    `<option value="${esc(s.skuId)}">${esc(s.skuName)}${s.spec ? '（' + esc(s.spec) + '）' : ''}</option>`
-  ).join('');
-  div.innerHTML = `
-    <div class="field" style="flex:2;min-width:140px">
-      <label>商品</label>
-      <select class="po-sku">${opts}</select>
-    </div>
-    <div class="field" style="flex:1;min-width:86px">
-      <label>数量</label>
-      <input class="po-qty" type="number" min="1" step="1" value="1">
-    </div>
-    <button class="btn sm quiet" type="button" data-delrow>移除</button>`;
-  div.querySelector('[data-delrow]').addEventListener('click', () => {
-    if (wrap.querySelectorAll('.po-row').length > 1) div.remove();
-  });
-  wrap.appendChild(div);
-  // 新插入的 select 补一遍自绘增强（select.js 自己也有观察器，这里显式调一次保证同步）
-  const sel = div.querySelector('select');
-  if (sel && window.MOXI_SELECT && window.MOXI_SELECT.enhance) window.MOXI_SELECT.enhance(sel);
-}
+      loadDrawerFlow(r.skuId);
+    }
 
-/* ===================== 事件 ===================== */
-document.querySelectorAll('.tabs button').forEach(btn => {
-  btn.addEventListener('click', () => {
-    state.tab = btn.dataset.tab;
-    document.querySelectorAll('.tabs button').forEach(b => {
-      b.setAttribute('aria-selected', b === btn ? 'true' : 'false');
+    async function loadDrawerFlow(skuId) {
+      try {
+        const rows = await api('/admin/inventory/stocks/' + encodeURIComponent(skuId) + '/transactions?limit=20') || [];
+        const note = $('#drawerFlowNote');
+        const box = $('#drawerFlow');
+        if (!box) return;
+        if (note) note.textContent = rows.length ? rows.length + ' 条' : '';
+        if (!rows.length) {
+          box.innerHTML = '<div class="record"><span><b>暂无变动</b><small>这个商品还没有库存流水</small></span></div>';
+          return;
+        }
+        box.innerHTML = rows.map(t => {
+          const d = num(t.changeQty);
+          const caption = dateTimeStr(t.createTime).slice(5) + ' · ' + (t.remark || t.operator || '—');
+          return '<div class="record"><span><b>' + esc(BIZ_LABEL[t.bizType] || t.bizType) + '</b><small>' + esc(caption)
+            + '</small></span><b class="' + (d >= 0 ? '' : 'neg') + '">' + (d >= 0 ? '+' : '') + esc(qty(d)) + '</b></div>';
+        }).join('');
+      } catch (e) {
+        const box = $('#drawerFlow');
+        if (box) box.innerHTML = '<div class="record"><span><b>读取失败</b><small>' + esc(e.message) + '</small></span></div>';
+      }
+    }
+
+    /* ---------- 采购入库抽屉 ---------- */
+    function openPurchase() {
+      if (!state.stocks.length) {
+        toast('没有可选商品，先确认库存总览已加载');
+        return;
+      }
+      const html = '<p class="form-hint" style="margin-top:0">一次提交整单，任何一行出错都不会入库；每行数量按库存单位填。</p>'
+        + '<div id="poRows"></div>'
+        + '<div class="toolbar-line" style="margin-bottom:0"><button class="btn quiet sm" id="addPoRow" type="button">' + icon('plus') + '加一行</button></div>'
+        + '<label class="field"><span>备注</span>'
+        + '<input id="poNote" type="text" placeholder="如：供应商补货"></label>'
+        + '<div class="drawer-ops">'
+        + '<button class="btn quiet" type="button" data-action="close">取消</button>'
+        + '<button class="btn primary" id="doPurchase" type="button">提交采购入库</button>'
+        + '</div>';
+      showModal('采购入库', html, true);
+
+      addPoRow();
+      $('#addPoRow').addEventListener('click', addPoRow);
+
+      $('#doPurchase').addEventListener('click', async () => {
+        const items = [];
+        $$('#poRows .po-row').forEach(row => {
+          const skuId = row.querySelector('.po-sku').value;
+          const quantity = row.querySelector('.po-qty').value;
+          if (skuId && Number(quantity) > 0) items.push({ skuId: skuId, quantity: quantity });
+        });
+        if (!items.length) { toast('至少填一行商品与数量'); return; }
+        try {
+          const res = await api('/admin/inventory/purchase', {
+            method: 'POST',
+            body: JSON.stringify({ items: items, remark: $('#poNote').value.trim() })
+          });
+          toast('采购入库完成，单号 ' + (res && res.bizNo ? res.bizNo : ''));
+          closeModal();
+          await loadCurrent();
+        } catch (e) { toast(e.message); }
+      });
+    }
+
+    function addPoRow() {
+      const wrap = $('#poRows');
+      if (!wrap) return;
+      const div = document.createElement('div');
+      div.className = 'po-row';
+      const opts = state.stocks.map(s =>
+        '<option value="' + esc(s.skuId) + '">' + esc(s.skuName) + (s.spec ? '（' + esc(s.spec) + '）' : '') + '</option>'
+      ).join('');
+      div.innerHTML = '<label class="field"><span>商品</span><select class="po-sku">' + opts + '</select></label>'
+        + '<label class="field"><span>数量</span><input class="po-qty" type="number" min="1" step="1" value="1"></label>'
+        + '<button class="btn sm quiet" type="button" data-delrow>移除</button>';
+      div.querySelector('[data-delrow]').addEventListener('click', () => {
+        if (wrap.querySelectorAll('.po-row').length > 1) div.remove();
+      });
+      wrap.appendChild(div);
+    }
+
+    /* ===================== 事件 ===================== */
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-action]'); if (!btn) return;
+      const action = btn.dataset.action;
+      if (action === 'refresh') { loadCurrent(); }
+      else if (action === 'purchase') { if (canEdit()) openPurchase(); }
+      else if (action === 'tab') { if (btn.dataset.tab !== state.tab) setTab(btn.dataset.tab); }
+      else if (action === 'flow-type') {
+        state.bizType = btn.dataset.type;
+        $$('#typeSeg button').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+        loadCurrent();
+      }
+      else if (action === 'stock') { openStock(btn.dataset.sku); }
     });
-    $('typeSeg').hidden = state.tab !== 'flow';
-    $('kpis').hidden = state.tab !== 'stocks';
-    loadCurrent();
-  });
-});
 
-$('typeSeg').querySelectorAll('button').forEach(btn => {
-  btn.addEventListener('click', () => {
-    state.bizType = btn.dataset.type;
-    $('typeSeg').querySelectorAll('button').forEach(b => {
-      b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+    MOXA.initShell({ active: ACTIVE }).then(() => {
+      if (window.MOXI_ROLE && !MOXI_ROLE.pageAllowed(ACTIVE)) return;
+      renderShell();
+      loadCurrent();
     });
-    loadCurrent();
-  });
-});
-
-$('kw').addEventListener('input', debounce((e) => {
-  state.keyword = e.target.value.trim();
-  if (state.tab === 'stocks') loadCurrent();
-}, 260));
-
-$('reloadBtn').addEventListener('click', loadCurrent);
-
-if (canEdit()) {
-  $('purchaseBtn').addEventListener('click', openPurchase);
-} else {
-  $('purchaseBtn').hidden = true;
-}
-
-// 首屏只显示与当前 tab 相关的控件
-$('typeSeg').hidden = state.tab !== 'flow';
-$('kpis').hidden = state.tab !== 'stocks';
-
-bootPage(loadCurrent);
-</script>
-<script src="/select.js"></script>
-<script src="/shell.js"></script>
+  })();
+  </script>
 </body>
 </html>

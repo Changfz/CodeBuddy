@@ -1,399 +1,331 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>权限维护 · 艾灸养生</title>
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/app.css">
-<script src="/role-guard.js"></script>
-<link rel="stylesheet" href="/shell.css">
-<style>
-/* 权限矩阵是「一行一项权限、一列一个角色」的表，不是列表，
-   所以这里用表格而不是卡片；但整组仍然装在一张卡片里，和别的页面一致。 */
-.perm-tbl{width:100%;border-collapse:collapse}
-.perm-tbl th{text-align:left;font-size:var(--fs-meta);font-weight:600;color:var(--muted);
-  letter-spacing:.04em;padding:0 12px 9px;border-bottom:1px solid var(--hair-2)}
-.perm-tbl th.role{text-align:center;width:104px;white-space:nowrap}
-.perm-tbl td{padding:9px 12px;border-bottom:1px solid var(--hair);vertical-align:middle}
-.perm-tbl tbody tr:last-child td{border-bottom:0}
-.perm-tbl tbody tr:hover{background:var(--surface-2)}
-.perm-tbl td.role{text-align:center}
-.perm-name{font-size:var(--fs-body);font-weight:600;color:var(--ink)}
-.perm-note{font-size:var(--fs-meta);color:var(--muted);margin-top:3px;line-height:1.55}
-.perm-code{font-size:var(--fs-meta);color:var(--muted);margin-left:8px;font-variant-numeric:tabular-nums}
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#103e35">
+  <title>权限维护 · 艾灸养生店</title>
+  <link rel="icon" href="/assets/mark.svg">
+  <link rel="stylesheet" href="/moxa.css">
+  <script src="/role-guard.js"></script>
+  <style>
+    /* 权限矩阵是「一行一项权限、一列一个角色」的表，不是列表，
+       所以这里用表格而不是卡片；但整组仍然装在一张卡片里，和别的页面一致。 */
+    .perm-group { margin-bottom: 16px; }
+    .perm-tbl { width: 100%; border-collapse: collapse; white-space: normal; }
+    .perm-tbl th { background: transparent; height: auto; text-align: left; font-size: 13px;
+      font-weight: 600; color: var(--muted); letter-spacing: .04em; padding: 12px 12px 10px;
+      border-bottom: 1px solid var(--line); white-space: nowrap; }
+    .perm-tbl th.role { text-align: center; width: 104px; }
+    .perm-tbl th.role small { display: block; margin-top: 2px; font-weight: 400; font-size: 11px; color: var(--muted); }
+    .perm-tbl td { height: auto; padding: 11px 12px; border-bottom: 1px solid var(--hair);
+      vertical-align: middle; white-space: normal; }
+    .perm-tbl th:first-child, .perm-tbl td:first-child { padding-left: var(--pad); }
+    .perm-tbl th:last-child, .perm-tbl td:last-child { padding-right: var(--pad); }
+    .perm-tbl tbody tr:last-child td { border-bottom: 0; }
+    .perm-tbl tbody tr:hover { background: var(--surface-2); }
+    .perm-tbl .role { text-align: center; }
+    .perm-name { font-size: 14px; font-weight: 600; color: var(--ink); }
+    .perm-note { font-size: 13px; color: var(--muted); margin-top: 3px; line-height: 1.55; }
+    .perm-code { font-size: 13px; font-weight: 400; color: var(--muted); margin-left: 8px;
+      font-variant-numeric: tabular-nums; }
 
-/* 自绘勾选框：原生 checkbox 在深色/缩放下的描边各家浏览器不一样，
-   这里统一成 18px 细框 + 强调色对勾，和全站的细线风格对上。 */
-.tick{position:relative;display:inline-grid;place-items:center;width:20px;height:20px;cursor:pointer}
-.tick input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
-.tick .box{width:18px;height:18px;border:1px solid var(--hair-3);border-radius:5px;
-  background:var(--surface);display:grid;place-items:center;transition:background .12s,border-color .12s}
-.tick .box svg{width:11px;height:11px;stroke:#fff;stroke-width:2.6;fill:none;opacity:0;transition:opacity .12s}
-.tick input:checked+.box{background:var(--accent);border-color:var(--accent)}
-.tick input:checked+.box svg{opacity:1}
-.tick input:focus-visible+.box{box-shadow:0 0 0 3px rgba(180,85,47,.18)}
-.tick input:disabled+.box{background:var(--surface-3);border-color:var(--hair-2)}
-.tick input:disabled:checked+.box{background:var(--hair-3);border-color:var(--hair-3)}
-.tick input:disabled{cursor:not-allowed}
+    /* 自绘勾选框：统一成 18px 细框 + 强调色对勾，和全站的细线风格对上。 */
+    .tick { position: relative; display: inline-grid; place-items: center; width: 20px; height: 20px; cursor: pointer; }
+    .tick input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+    .tick .box { width: 18px; height: 18px; border: 1px solid var(--hair-3); border-radius: 5px;
+      background: var(--surface); display: grid; place-items: center; transition: background .12s, border-color .12s; }
+    .tick .box svg { width: 11px; height: 11px; stroke: #fff; stroke-width: 2.6; fill: none; opacity: 0; transition: opacity .12s; }
+    .tick input:checked + .box { background: var(--green); border-color: var(--green); }
+    .tick input:checked + .box svg { opacity: 1; }
+    .tick input:focus-visible + .box { box-shadow: 0 0 0 3px #10654f2e; }
+    .tick input:disabled + .box { background: var(--surface-3); border-color: var(--hair-2); }
+    .tick input:disabled:checked + .box { background: var(--hair-3); border-color: var(--hair-3); }
+    .tick input:disabled { cursor: not-allowed; }
 
-/* 被改过还没保存的格子：左侧点一条金线，扫一眼就知道哪些动过 */
-.perm-tbl tr.dirty td:first-child{box-shadow:inset 2px 0 0 var(--gold)}
-.perm-tbl tr.dirty .perm-name{color:var(--accent-deep)}
-.panel-head .role-note{font-size:var(--fs-meta);color:var(--muted);margin-left:auto}
-</style>
+    /* 被改过还没保存的格子：左侧点一条金线，扫一眼就知道哪些动过 */
+    .perm-tbl tr.dirty td:first-child { box-shadow: inset 2px 0 0 var(--gold); }
+    .perm-tbl tr.dirty .perm-name { color: var(--accent-deep); }
+  </style>
 </head>
 <body>
-
-<div class="gate" id="gate">
-  <form class="gate-card" id="loginForm">
-    <div class="gate-brand">
-      <span class="seal" aria-hidden="true">艾</span>
-      <div><b>艾灸养生</b><span class="sub">权限维护</span></div>
-    </div>
-    <div class="gate-field">
-      <label for="username">账号</label>
-      <input id="username" name="username" type="text" autocomplete="username" required>
-    </div>
-    <div class="gate-field">
-      <label for="password">密码</label>
-      <input id="password" type="password" autocomplete="current-password" required>
-    </div>
-    <p class="gate-err" id="loginErr" role="alert"></p>
-    <button class="btn" type="submit" id="loginBtn" style="width:100%;height:46px">登录</button>
-  </form>
-</div>
-
-<div class="app" id="app" hidden>
-  <aside class="sidebar" id="sidebar">
-    <div class="brand">
-      <span class="seal" aria-hidden="true">艾</span>
-      <div><b>艾灸养生店</b><span class="sub">门店管理</span></div>
-    </div>
-    <nav class="sidenav" aria-label="主导航">
-      <p class="nav-group">门店</p>
-      <a class="nav-item" href="/index.html"><svg aria-hidden="true"><use href="/icons.svg#i-grid"/></svg><span>概览</span></a>
-      <a class="nav-item" href="/cashier.html"><svg aria-hidden="true"><use href="/icons.svg#i-cash"/></svg><span>收银台</span></a>
-      <a class="nav-item" href="/orders.html"><svg aria-hidden="true"><use href="/icons.svg#i-list"/></svg><span>订单</span></a>
-      <a class="nav-item" href="/appointments.html"><svg aria-hidden="true"><use href="/icons.svg#i-calendar"/></svg><span>预约</span></a>
-      <a class="nav-item" href="/schedule.html"><svg aria-hidden="true"><use href="/icons.svg#i-book"/></svg><span>排班</span></a>
-      <a class="nav-item" href="/notices.html"><svg aria-hidden="true"><use href="/icons.svg#i-bell"/></svg><span>消息</span></a>
-      <p class="nav-group">客户</p>
-      <a class="nav-item" href="/members.html"><svg aria-hidden="true"><use href="/icons.svg#i-users"/></svg><span>会员</span></a>
-      <a class="nav-item" href="/recharge.html"><svg aria-hidden="true"><use href="/icons.svg#i-wallet"/></svg><span>充值</span></a>
-      <a class="nav-item" href="/catalog.html"><svg aria-hidden="true"><use href="/icons.svg#i-box"/></svg><span>项目</span></a>
-      <a class="nav-item" href="/inventory.html"><svg aria-hidden="true"><use href="/icons.svg#i-box"/></svg><span>库存</span></a>
-      <p class="nav-group">经营</p>
-      <a class="nav-item" href="/report.html"><svg aria-hidden="true"><use href="/icons.svg#i-chart"/></svg><span>报表</span></a>
-      <a class="nav-item" href="/commission.html"><svg aria-hidden="true"><use href="/icons.svg#i-chart"/></svg><span>提成</span></a>
-      <p class="nav-group">系统</p>
-      <a class="nav-item" href="/recharge-rules.html"><svg aria-hidden="true"><use href="/icons.svg#i-wallet"/></svg><span>充值规则</span></a>
-      <a class="nav-item" href="/member-levels.html"><svg aria-hidden="true"><use href="/icons.svg#i-users"/></svg><span>会员等级</span></a>
-      <a class="nav-item" href="/staff.html"><svg aria-hidden="true"><use href="/icons.svg#i-users"/></svg><span>员工账号</span></a>
-      <a class="nav-item" href="/store.html"><svg aria-hidden="true"><use href="/icons.svg#i-book"/></svg><span>门店资料</span></a>
-      <a class="nav-item" href="/permissions.html" aria-current="page"><svg aria-hidden="true"><use href="/icons.svg#i-switch"/></svg><span>权限维护</span></a>
-    </nav>
+  <aside id="sidebar" aria-label="门店管理导航">
+    <div class="brand"><img src="/assets/mark.svg" alt="" width="44" height="44"><div>艾灸养生<small>MOXA WELLNESS</small></div></div>
+    <nav id="navigation" aria-label="主导航"></nav>
   </aside>
-  <div class="sidebar-mask" id="sidebarMask"></div>
-  <div class="main">
-    <header class="pagebar">
-      <button class="mobile-menu-btn" id="menuBtn" aria-label="打开导航" aria-expanded="false"><svg aria-hidden="true"><use href="/icons.svg#i-menu"/></svg></button>
-      <h1>权限维护</h1>
-      <span class="sep" aria-hidden="true"></span>
-      <span class="sub">艾灸养生店</span>
-      <div class="right" id="pagebarRight"></div>
+  <button class="veil" data-action="menu" aria-label="收起导航"></button>
+  <div class="workspace">
+    <header class="bar">
+      <button class="icon-button" id="menu" data-action="menu" aria-label="切换导航" aria-controls="sidebar" aria-expanded="true" data-icon="menu"></button>
+      <div class="store"><span data-icon="store"></span>艾灸养生店</div>
+      <div class="demo"><i></i>实时数据</div>
+      <button class="bell icon-button" data-action="notifications" aria-label="待办提醒" data-icon="bell"></button>
+      <button class="user" data-action="account" aria-label="账号菜单" aria-haspopup="true" aria-expanded="false"><span class="userpic" data-icon="user"></span><b id="userName">店长</b><span data-icon="down"></span></button>
+      <div class="popover" id="popover" hidden></div>
     </header>
-
-  <div class="toolbar">
-    <span class="range-label" id="countLabel">—</span>
-    <div class="spacer"></div>
-    <button class="btn quiet" id="reloadBtn">刷新</button>
-    <button class="btn quiet" id="resetBtn">恢复默认</button>
-    <button class="btn" id="saveBtn" disabled>保存</button>
+    <main id="view"></main>
+    <div class="mobile-tabs"><a href="/index.html" data-icon="dashboard">今日概览</a><a href="/members.html" data-icon="users">会员管理</a></div>
   </div>
+  <dialog id="modal" aria-labelledby="modalTitle"></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="/moxa-icons.js"></script>
+  <script src="/moxa.js"></script>
+  <script>
+  'use strict';
+  (() => {
+    const { $, api, esc, num, toast, pageHeader, iconBtn, summary } = MOXA;
+    const view = $('#view');
+    const state = {
+      catalog: [],       // 权限目录
+      roles: [],         // 角色
+      saved: {},         // 服务端现值：角色码 → Set
+      draft: {},         // 页面上勾的：角色码 → Set
+      stats: null,
+      loading: false
+    };
+    const GROUP_ORDER = ['门店', '客户', '经营', '系统'];
+    const canEdit = () => !window.MOXI_ROLE || MOXI_ROLE.can('permission.manage');
 
-  <div class="board">
-    <div class="wrap">
-      <section class="kpis" id="kpis" aria-label="权限概览"></section>
+    function roleName(code) {
+      const r = state.roles.find(x => x.roleCode === code);
+      return r ? (r.roleName || r.roleCode) : (code || '—');
+    }
 
-      <div class="notice">
-        <span class="mark" aria-hidden="true">·</span>
-        <span>勾掉一项，对应菜单会从该角色的侧栏消失，接口也会立即拒绝。总部管理员的权限固定为全部、不可修改——能改它等于把自己锁在门外。保存后下一个请求就生效，不用重新登录。</span>
-      </div>
+    function isLocked(code) {
+      const r = state.roles.find(x => x.roleCode === code);
+      return !!(r && r.locked);
+    }
 
-      <div id="groups">
-        <div class="skeleton">正在读取…</div>
-      </div>
-    </div>
-  </div>
-  </div>
-</div>
+    /* 有没有改动没保存：拿草稿和服务端现值逐角色比 */
+    function dirtyRoles() {
+      return state.roles
+        .map(r => r.roleCode)
+        .filter(code => !isLocked(code) && !sameSet(state.draft[code], state.saved[code]));
+    }
 
-<div class="drawer-mask" id="drawerMask"></div>
-<aside class="drawer" id="drawer" aria-label="权限说明">
-  <div class="drawer-head">
-    <h3 id="drawerTitle">说明</h3>
-    <button class="close" id="drawerClose" aria-label="关闭">×</button>
-  </div>
-  <div class="drawer-body" id="drawerBody"></div>
-</aside>
+    function sameSet(a, b) {
+      const x = a instanceof Set ? a : new Set(a || []);
+      const y = b instanceof Set ? b : new Set(b || []);
+      if (x.size !== y.size) return false;
+      for (const v of x) if (!y.has(v)) return false;
+      return true;
+    }
 
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
+    function rank(code) {
+      return { STORE_MANAGER: 0, CASHIER: 1, THERAPIST: 2, ADMIN: 9 }[code] ?? 5;
+    }
 
-<script src="/app.js"></script>
-<script>
-'use strict';
+    function renderShell() {
+      const editable = canEdit();
+      const tools = iconBtn('refresh', 'refresh', '刷新权限矩阵')
+        + (editable
+          ? '<button class="btn quiet" data-action="reset">恢复默认</button>'
+            + '<button class="btn primary" id="saveBtn" data-action="save" disabled>保存</button>'
+          : '');
+      view.innerHTML = pageHeader('权限维护', tools, '<div class="today"><span id="countLabel">—</span></div>')
+        + '<div id="permSummary"></div>'
+        + (editable ? '' : '<div class="notice-box">' + icon('clock') + '<span>当前账号只能查看权限配置，修改需要店长操作。</span></div>')
+        + '<div class="notice-box">' + icon('gear')
+        + '<span>勾掉一项，对应菜单会从该角色的侧栏消失，接口也会立即拒绝。总部管理员的权限固定为全部、不可修改——能改它等于把自己锁在门外。保存后下一个请求就生效，不用重新登录。</span></div>'
+        + '<div id="groups"><div class="record"><span><b>正在读取…</b><small>权限目录与角色矩阵</small></span></div></div>';
+    }
 
-const state = {
-  catalog: [],       // 权限目录
-  roles: [],         // 角色
-  saved: {},         // 服务端现值：角色码 → Set
-  draft: {},         // 页面上勾的：角色码 → Set
-  loading: false
-};
+    async function load() {
+      if (state.loading) return;
+      state.loading = true;
+      try {
+        const data = await api('/admin/permissions') || {};
+        state.catalog = data.catalog || [];
+        state.roles = (data.roles || []).slice();
+        /* 店长排在最后太不显眼：按「店长 → 收银员 → 技师 → 其他」排，
+           总部管理员锁在最后，它的列只是给人看「本来是什么」 */
+        state.roles.sort((a, b) => rank(a.roleCode) - rank(b.roleCode));
 
-const GROUP_ORDER = ['门店', '客户', '经营', '系统'];
+        state.saved = {};
+        state.draft = {};
+        const matrix = data.matrix || {};
+        state.roles.forEach(r => {
+          const codes = matrix[r.roleCode] || [];
+          state.saved[r.roleCode] = new Set(codes);
+          state.draft[r.roleCode] = new Set(codes);
+        });
 
-function roleName(code) {
-  const r = state.roles.find(x => x.roleCode === code);
-  return r ? (r.roleName || r.roleCode) : (code || '—');
-}
+        render();
+        const count = $('#countLabel');
+        if (count) {
+          count.innerHTML = '共 <b>' + state.catalog.length + '</b> 项权限 · <b>'
+            + state.roles.filter(r => !r.locked).length + '</b> 个角色可调';
+        }
+      } catch (e) {
+        toast(e.message);
+        const box = $('#groups');
+        if (box) box.innerHTML = '<div class="empty">' + icon('empty') + '<b>加载失败</b><p>' + esc(e.message) + '</p>'
+          + '<button class="btn" data-action="refresh">' + icon('refresh') + '重试</button></div>';
+      } finally {
+        state.loading = false;
+      }
+    }
 
-function isLocked(code) {
-  const r = state.roles.find(x => x.roleCode === code);
-  return !!(r && r.locked);
-}
+    /* ===================== 渲染 ===================== */
+    function render() {
+      renderSummary();
+      const groupsBox = $('#groups'); if (!groupsBox) return;
+      const known = GROUP_ORDER.filter(g => state.catalog.some(p => p.group === g));
+      const extra = Array.from(new Set(state.catalog.map(p => p.group)))
+        .filter(g => g && known.indexOf(g) < 0);
+      const groups = known.concat(extra);
+      const editable = canEdit();
 
-/* 有没有改动没保存：拿草稿和服务端现值逐角色比 */
-function dirtyRoles() {
-  return state.roles
-    .map(r => r.roleCode)
-    .filter(code => !isLocked(code) && !sameSet(state.draft[code], state.saved[code]));
-}
+      groupsBox.innerHTML = groups.map(g => {
+        const rows = state.catalog.filter(p => p.group === g);
+        return '<section class="panel flush perm-group">'
+          + '<div class="panel-head"><h2>' + esc(g) + '<em>' + rows.length + '</em></h2></div>'
+          + '<div class="table-wrap"><table class="perm-tbl">'
+          + '<thead><tr><th>权限</th>'
+          + state.roles.map(r => '<th class="role">' + esc(r.roleName || r.roleCode)
+            + (r.locked ? '<small>固定全部</small>' : '') + '</th>').join('')
+          + '</tr></thead><tbody>'
+          + rows.map(p => '<tr data-code="' + esc(p.code) + '"><td>'
+            + '<div class="perm-name">' + esc(p.name)
+            + '<span class="perm-code">' + esc(p.code) + '</span></div>'
+            + '<div class="perm-note">' + esc(p.note || '') + '</div></td>'
+            + state.roles.map(r => '<td class="role"><label class="tick">'
+              + '<input type="checkbox" data-role="' + esc(r.roleCode) + '" data-code="' + esc(p.code) + '"'
+              + (state.draft[r.roleCode].has(p.code) ? ' checked' : '')
+              + ((r.locked || !editable) ? ' disabled' : '')
+              + ' aria-label="' + esc((r.roleName || r.roleCode) + ' ' + p.name) + '">'
+              + '<span class="box"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.2 4.6 8.8 10 3.4"/></svg></span>'
+              + '</label></td>').join('')
+            + '</tr>').join('')
+          + '</tbody></table></div></section>';
+      }).join('');
 
-function sameSet(a, b) {
-  const x = a instanceof Set ? a : new Set(a || []);
-  const y = b instanceof Set ? b : new Set(b || []);
-  if (x.size !== y.size) return false;
-  for (const v of x) if (!y.has(v)) return false;
-  return true;
-}
-
-/* ===================== 取数 ===================== */
-async function load() {
-  if (state.loading) return;
-  state.loading = true;
-  $('reloadBtn').disabled = true;
-  try {
-    const data = await api('/admin/permissions');
-    state.catalog = data.catalog || [];
-    state.roles = (data.roles || []).slice();
-    /* 店长排在最后太不显眼：按「店长 → 收银员 → 技师 → 其他」排，
-       总部管理员锁在最后，它的列只是给人看「本来是什么」 */
-    state.roles.sort((a, b) => rank(a.roleCode) - rank(b.roleCode));
-
-    state.saved = {};
-    state.draft = {};
-    const matrix = data.matrix || {};
-    state.roles.forEach(r => {
-      const codes = matrix[r.roleCode] || [];
-      state.saved[r.roleCode] = new Set(codes);
-      state.draft[r.roleCode] = new Set(codes);
-    });
-
-    render();
-    $('countLabel').innerHTML = '共 <b>' + state.catalog.length + '</b> 项权限 · <b>'
-      + state.roles.filter(r => !r.locked).length + '</b> 个角色可调';
-  } catch (e) {
-    toast(e.message, true);
-    $('groups').innerHTML = '<div class="empty"><span class="mark">·</span>' + esc(e.message) + '</div>';
-  } finally {
-    state.loading = false;
-    $('reloadBtn').disabled = false;
-  }
-}
-
-function rank(code) {
-  return { STORE_MANAGER: 0, CASHIER: 1, THERAPIST: 2, ADMIN: 9 }[code] ?? 5;
-}
-
-/* ===================== 渲染 ===================== */
-function render() {
-  renderKpis();
-
-  const editable = state.roles.filter(r => !r.locked);
-  const groups = GROUP_ORDER.filter(g => state.catalog.some(p => p.group === g));
-
-  $('groups').innerHTML = groups.map(g => {
-    const rows = state.catalog.filter(p => p.group === g);
-    return `
-      <section class="panel" style="margin-bottom:16px">
-        <div class="panel-head">
-          <h2>${esc(g)}</h2>
-          <span class="role-note">${rows.length} 项</span>
-        </div>
-        <div class="panel-body">
-          <table class="perm-tbl">
-            <thead>
-              <tr>
-                <th>权限</th>
-                ${state.roles.map(r => `
-                  <th class="role">${esc(r.roleName)}
-                    ${r.locked ? '<br><span style="font-weight:400">固定全部</span>' : ''}</th>`).join('')}
-              </tr>
-            </thead>
-            <tbody>
-              ${rows.map(p => `
-                <tr data-code="${esc(p.code)}">
-                  <td>
-                    <div class="perm-name">${esc(p.name)}
-                      <span class="perm-code">${esc(p.code)}</span></div>
-                    <div class="perm-note">${esc(p.note || '')}</div>
-                  </td>
-                  ${state.roles.map(r => `
-                    <td class="role">
-                      <label class="tick">
-                        <input type="checkbox" data-role="${esc(r.roleCode)}"
-                               data-code="${esc(p.code)}"
-                               ${state.draft[r.roleCode].has(p.code) ? 'checked' : ''}
-                               ${r.locked ? 'disabled' : ''}
-                               aria-label="${esc(r.roleName)} ${esc(p.name)}">
-                        <span class="box"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.2 4.6 8.8 10 3.4"/></svg></span>
-                      </label>
-                    </td>`).join('')}
-                </tr>`).join('')}
-            </tbody>
-          </table>
-        </div>
-      </section>`;
-  }).join('');
-
-  $('groups').querySelectorAll('input[type="checkbox"]').forEach(box => {
-    box.addEventListener('change', onToggle);
-  });
-
-  markDirty();
-}
-
-function renderKpis() {
-  const editable = state.roles.filter(r => !r.locked);
-  const total = state.catalog.length;
-  /* 每一项权限被几个角色拥有：用来点出「没人有的权限」这种配置漏洞 */
-  const orphan = state.catalog.filter(p =>
-    editable.every(r => !state.saved[r.roleCode].has(p.code))).length;
-
-  const cards = [
-    { lbl: '权限项', val: String(total), sub: '接口与页面共用同一套码' },
-    { lbl: '可调角色', val: String(editable.length), sub: '总部管理员固定全部', lead: true },
-    { lbl: '无人可用', val: String(orphan), sub: orphan ? '这些权限谁都没有' : '每项都有人能用' }
-  ];
-  $('kpis').innerHTML = cards.map(c => `
-    <div class="kpi${c.lead ? ' lead' : ''}">
-      <div class="lbl">${esc(c.lbl)}</div>
-      <div class="val">${esc(c.val)}</div>
-      <div class="sub">${esc(c.sub)}</div>
-    </div>`).join('');
-}
-
-function onToggle(e) {
-  const box = e.target;
-  const role = box.dataset.role;
-  const code = box.dataset.code;
-  if (isLocked(role)) return;
-  if (box.checked) state.draft[role].add(code);
-  else state.draft[role].delete(code);
-  markDirty();
-}
-
-/* 只重画「哪几行被改过」和保存按钮，不整表重绘：
-   整表重绘会丢焦点，键盘操作勾选时非常难受 */
-function markDirty() {
-  const dirty = new Set(dirtyRoles());
-  $('groups').querySelectorAll('tbody tr').forEach(tr => {
-    const code = tr.dataset.code;
-    let rowDirty = false;
-    state.roles.forEach(r => {
-      if (isLocked(r.roleCode)) return;
-      if (state.draft[r.roleCode].has(code) !== state.saved[r.roleCode].has(code)) rowDirty = true;
-    });
-    tr.classList.toggle('dirty', rowDirty);
-  });
-  const n = dirty.size;
-  $('saveBtn').disabled = n === 0;
-  $('saveBtn').textContent = n ? '保存（' + n + ' 个角色）' : '保存';
-}
-
-/* ===================== 保存 ===================== */
-async function save() {
-  const roles = dirtyRoles();
-  if (!roles.length) return;
-  const btn = $('saveBtn');
-  btn.disabled = true;
-  btn.textContent = '保存中…';
-  try {
-    for (const code of roles) {
-      await api('/admin/permissions/roles/' + encodeURIComponent(code), {
-        method: 'PUT',
-        body: JSON.stringify({ codes: Array.from(state.draft[code]) })
+      groupsBox.querySelectorAll('input[type="checkbox"]').forEach(box => {
+        box.addEventListener('change', onToggle);
       });
-      state.saved[code] = new Set(state.draft[code]);
+
+      markDirty();
     }
-    /* 权限变了，自己这一侧的菜单也可能变（改自己所属的角色）：
-       重新取一次 /mine 并刷新导航，不然要等下一次跳页才看到效果 */
-    await syncMine();
-    render();
-    toast('已保存，' + roles.map(roleName).join('、') + ' 的权限立即生效');
-  } catch (e) {
-    toast(e.message, true);
-    markDirty();
-  } finally {
-    btn.disabled = dirtyRoles().length === 0;
-    if (btn.disabled) btn.textContent = '保存';
-  }
-}
 
-/* 恢复出厂默认：逐个角色调 reset，再整体重读 */
-async function resetAll() {
-  const roles = state.roles.filter(r => !r.locked).map(r => r.roleCode);
-  if (!roles.length) return;
-  if (!confirm('把' + roles.map(roleName).join('、') + '的权限恢复成出厂默认？\n'
-    + '手工调整过的勾选会全部丢掉。')) return;
-  const btn = $('resetBtn');
-  btn.disabled = true;
-  btn.textContent = '恢复中…';
-  try {
-    for (const code of roles) {
-      await api('/admin/permissions/roles/' + encodeURIComponent(code) + '/reset',
-        { method: 'POST' });
+    function renderSummary() {
+      const el = $('#permSummary'); if (!el) return;
+      const editable = state.roles.filter(r => !r.locked);
+      const total = state.catalog.length;
+      /* 每一项权限被几个角色拥有：用来点出「没人有的权限」这种配置漏洞 */
+      const orphan = state.catalog.filter(p =>
+        editable.every(r => !state.saved[r.roleCode].has(p.code))).length;
+      el.innerHTML = summary([
+        ['权限项', num(total), '接口与页面共用同一套码', 'list'],
+        ['可调角色', num(editable.length), '总部管理员固定全部', 'users'],
+        ['无人可用', num(orphan), orphan ? '这些权限谁都没有' : '每项都有人能用', 'clock'],
+      ], 'member-summary');
     }
-    await syncMine();
-    await load();
-    toast('已恢复出厂默认');
-  } catch (e) {
-    toast(e.message, true);
-  } finally {
-    btn.disabled = false;
-    btn.textContent = '恢复默认';
-  }
-}
 
-/* 把「我有哪些权限」同步给外壳，导航立即跟着变 */
-async function syncMine() {
-  try {
-    const mine = await api('/admin/permissions/mine');
-    if (window.MOXI_ROLE && MOXI_ROLE.setPermissions) {
-      MOXI_ROLE.setPermissions(mine.pages || [], mine.codes || []);
-      MOXI_ROLE.applyNav();
+    function onToggle(e) {
+      const box = e.target;
+      const role = box.dataset.role;
+      const code = box.dataset.code;
+      if (isLocked(role) || !canEdit()) return;
+      if (box.checked) state.draft[role].add(code);
+      else state.draft[role].delete(code);
+      markDirty();
     }
-  } catch (e) { /* 导航晚一步更新不影响保存结果 */ }
-}
 
-/* ===================== 启动 ===================== */
-$('reloadBtn').addEventListener('click', load);
-$('saveBtn').addEventListener('click', save);
-$('resetBtn').addEventListener('click', resetAll);
+    /* 只重画「哪几行被改过」和保存按钮，不整表重绘：
+       整表重绘会丢焦点，键盘操作勾选时非常难受 */
+    function markDirty() {
+      const groupsBox = $('#groups'); if (!groupsBox) return;
+      const dirty = new Set(dirtyRoles());
+      groupsBox.querySelectorAll('tbody tr').forEach(tr => {
+        const code = tr.dataset.code;
+        let rowDirty = false;
+        state.roles.forEach(r => {
+          if (isLocked(r.roleCode)) return;
+          if (state.draft[r.roleCode].has(code) !== state.saved[r.roleCode].has(code)) rowDirty = true;
+        });
+        tr.classList.toggle('dirty', rowDirty);
+      });
+      const n = dirty.size;
+      const saveBtn = $('#saveBtn'); if (!saveBtn) return;
+      saveBtn.disabled = n === 0;
+      saveBtn.textContent = n ? '保存（' + n + ' 个角色）' : '保存';
+    }
 
-bootPage(load);
-</script>
+    /* ===================== 保存 / 恢复默认 ===================== */
+    async function save() {
+      if (!canEdit()) return;
+      const roles = dirtyRoles();
+      if (!roles.length) return;
+      const btn = $('#saveBtn');
+      if (btn) { btn.disabled = true; btn.textContent = '保存中…'; }
+      try {
+        for (const code of roles) {
+          await api('/admin/permissions/roles/' + encodeURIComponent(code), {
+            method: 'PUT',
+            body: JSON.stringify({ codes: Array.from(state.draft[code]) })
+          });
+          state.saved[code] = new Set(state.draft[code]);
+        }
+        /* 权限变了，自己这一侧的菜单也可能变（改自己所属的角色）：
+           重新取一次 /mine 并刷新导航，不然要等下一次跳页才看到效果 */
+        await syncMine();
+        render();
+        toast('已保存，' + roles.map(roleName).join('、') + ' 的权限立即生效');
+      } catch (e) {
+        toast(e.message);
+        markDirty();
+      } finally {
+        if (btn) {
+          btn.disabled = dirtyRoles().length === 0;
+          if (btn.disabled) btn.textContent = '保存';
+        }
+      }
+    }
+
+    /* 恢复出厂默认：逐个角色调 reset，再整体重读 */
+    async function resetAll() {
+      if (!canEdit()) return;
+      const roles = state.roles.filter(r => !r.locked).map(r => r.roleCode);
+      if (!roles.length) return;
+      if (!confirm('把' + roles.map(roleName).join('、') + '的权限恢复成出厂默认？\n'
+        + '手工调整过的勾选会全部丢掉。')) return;
+      const btn = document.querySelector('[data-action="reset"]');
+      if (btn) { btn.disabled = true; btn.textContent = '恢复中…'; }
+      try {
+        for (const code of roles) {
+          await api('/admin/permissions/roles/' + encodeURIComponent(code) + '/reset', { method: 'POST' });
+        }
+        await syncMine();
+        await load();
+        toast('已恢复出厂默认');
+      } catch (e) {
+        toast(e.message);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '恢复默认'; }
+      }
+    }
+
+    /* 把「我有哪些权限」同步给外壳，导航立即跟着变 */
+    async function syncMine() {
+      try {
+        if (window.MOXI_ROLE && MOXI_ROLE.refreshPermissions) await MOXI_ROLE.refreshPermissions();
+        if (window.MOXA && MOXA.renderNav) MOXA.renderNav('/permissions.html');
+      } catch (e) { /* 导航晚一步更新不影响保存结果 */ }
+    }
+
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-action]'); if (!btn) return;
+      const action = btn.dataset.action;
+      if (action === 'refresh') load().then(() => toast('已刷新'));
+      else if (action === 'save') save();
+      else if (action === 'reset') resetAll();
+    });
+
+    MOXA.initShell({ active: '/permissions.html' }).then(() => {
+      renderShell();
+      load();
+    });
+  })();
+  </script>
 </body>
 </html>

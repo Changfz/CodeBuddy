@@ -1,242 +1,217 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>门店资料 · 艾灸养生</title>
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/app.css">
-<style>
-  /* 门店资料页只有两块内容，用不着宽网格，收窄一点更好读 */
-  .store-wrap{max-width:760px;margin:0 auto;padding:24px}
-
-  .qr-panel{display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap}
-  .qr-preview{width:220px;height:220px;flex:0 0 auto;border:1px solid var(--hair-2);
-    border-radius:var(--r-md);background:var(--surface-2);display:flex;align-items:center;
-    justify-content:center;overflow:hidden;position:relative}
-  .qr-preview img{width:100%;height:100%;object-fit:contain;display:block}
-  .qr-preview .miss{font-size:var(--fs-meta);color:var(--muted);text-align:center;
-    padding:0 18px;line-height:1.8}
-  .qr-side{flex:1 1 280px;min-width:0}
-  .qr-side p{font-size:var(--fs-body);color:var(--ink-2);line-height:1.8;margin-bottom:14px}
-  .qr-side .acts{display:flex;gap:8px;flex-wrap:wrap}
-  .qr-side .acts .btn{width:auto;padding:0 18px;height:40px;font-size:var(--fs-meta)}
-  .qr-side .hintline{font-size:var(--fs-meta);color:var(--muted);margin-top:12px;line-height:1.7}
-  /* 原生 file 控件长得各家不一样，藏起来用按钮触发，标签仍然可点可聚焦 */
-  .file-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
-    clip:rect(0 0 0 0);white-space:nowrap;border:0}
-</style>
-<script src="/role-guard.js"></script>
-<link rel="stylesheet" href="/shell.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#103e35">
+  <title>门店资料 · 艾灸养生店</title>
+  <link rel="icon" href="/assets/mark.svg">
+  <link rel="stylesheet" href="/moxa.css">
+  <script src="/role-guard.js"></script>
+  <style>
+    .store-wrap { max-width: 900px; }
+    .qr-panel { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; padding: 6px 0 10px; }
+    .qr-preview { width: 220px; height: 220px; flex: 0 0 auto; border: 1px solid var(--line);
+      border-radius: 12px; background: var(--surface-2); display: flex; align-items: center;
+      justify-content: center; overflow: hidden; position: relative; }
+    .qr-preview img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .qr-preview .miss { font-size: 13px; color: var(--muted); text-align: center;
+      padding: 0 18px; line-height: 1.8; }
+    .qr-side { flex: 1 1 280px; min-width: 0; }
+    .qr-side p { font-size: 14px; color: var(--ink-2); line-height: 1.85; margin-bottom: 16px; }
+    .qr-side p strong { color: var(--ink); }
+    .qr-side .acts { display: flex; gap: 10px; flex-wrap: wrap; }
+    .qr-side .hintline { font-size: 13px; color: var(--muted); margin-top: 12px; line-height: 1.7; }
+    /* 原生 file 控件长得各家不一样，藏起来用按钮触发，标签仍然可点可聚焦 */
+    .file-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+    @media (max-width: 560px) {
+      .qr-panel { flex-direction: column; }
+      .qr-preview { width: 100%; max-width: 260px; height: auto; aspect-ratio: 1 / 1; }
+    }
+  </style>
 </head>
 <body>
-
-<div class="gate" id="gate">
-  <form class="gate-card" id="loginForm">
-    <div class="gate-brand">
-      <span class="seal" aria-hidden="true">艾</span>
-      <div><b>艾灸养生</b><span class="sub">门店资料</span></div>
-    </div>
-    <div class="gate-field">
-      <label for="username">账号</label>
-      <input id="username" name="username" type="text" autocomplete="username" required>
-    </div>
-    <div class="gate-field">
-      <label for="password">密码</label>
-      <input id="password" type="password" autocomplete="current-password" required>
-    </div>
-    <p class="gate-err" id="loginErr" role="alert"></p>
-    <button class="btn" type="submit" id="loginBtn" style="width:100%;height:46px">登录</button>
-  </form>
-</div>
-
-<div class="app" id="app" hidden>
-  <aside class="sidebar" id="sidebar">
-    <div class="brand">
-      <span class="seal" aria-hidden="true">艾</span>
-      <div><b>艾灸养生店</b><span class="sub">门店管理</span></div>
-    </div>
-    <nav class="sidenav" aria-label="主导航">
-      <p class="nav-group">门店</p>
-      <a class="nav-item" href="/index.html"><svg aria-hidden="true"><use href="/icons.svg#i-grid"/></svg><span>概览</span></a>
-      <a class="nav-item" href="/cashier.html"><svg aria-hidden="true"><use href="/icons.svg#i-cash"/></svg><span>收银台</span></a>
-      <a class="nav-item" href="/orders.html"><svg aria-hidden="true"><use href="/icons.svg#i-list"/></svg><span>订单</span></a>
-      <a class="nav-item" href="/appointments.html"><svg aria-hidden="true"><use href="/icons.svg#i-calendar"/></svg><span>预约</span></a>
-      <a class="nav-item" href="/schedule.html"><svg aria-hidden="true"><use href="/icons.svg#i-book"/></svg><span>排班</span></a>
-      <a class="nav-item" href="/notices.html"><svg aria-hidden="true"><use href="/icons.svg#i-bell"/></svg><span>消息</span></a>
-      <p class="nav-group">客户</p>
-      <a class="nav-item" href="/members.html"><svg aria-hidden="true"><use href="/icons.svg#i-users"/></svg><span>会员</span></a>
-      <a class="nav-item" href="/recharge.html"><svg aria-hidden="true"><use href="/icons.svg#i-wallet"/></svg><span>充值</span></a>
-      <a class="nav-item" href="/catalog.html"><svg aria-hidden="true"><use href="/icons.svg#i-box"/></svg><span>项目</span></a>
-      <a class="nav-item" href="/inventory.html"><svg aria-hidden="true"><use href="/icons.svg#i-box"/></svg><span>库存</span></a>
-      <p class="nav-group">经营</p>
-      <a class="nav-item" href="/report.html"><svg aria-hidden="true"><use href="/icons.svg#i-chart"/></svg><span>报表</span></a>
-      <a class="nav-item" href="/commission.html"><svg aria-hidden="true"><use href="/icons.svg#i-chart"/></svg><span>提成</span></a>
-      <p class="nav-group">系统</p>
-      <a class="nav-item" href="/recharge-rules.html"><svg aria-hidden="true"><use href="/icons.svg#i-wallet"/></svg><span>充值规则</span></a>
-      <a class="nav-item" href="/member-levels.html"><svg aria-hidden="true"><use href="/icons.svg#i-users"/></svg><span>会员等级</span></a>
-      <a class="nav-item" href="/staff.html"><svg aria-hidden="true"><use href="/icons.svg#i-users"/></svg><span>员工账号</span></a>
-      <a class="nav-item" href="/store.html" aria-current="page"><svg aria-hidden="true"><use href="/icons.svg#i-book"/></svg><span>门店资料</span></a>
-      <a class="nav-item" href="/permissions.html"><svg aria-hidden="true"><use href="/icons.svg#i-switch"/></svg><span>权限维护</span></a>
-    </nav>
+  <aside id="sidebar" aria-label="门店管理导航">
+    <div class="brand"><img src="/assets/mark.svg" alt="" width="44" height="44"><div>艾灸养生<small>MOXA WELLNESS</small></div></div>
+    <nav id="navigation" aria-label="主导航"></nav>
   </aside>
-  <div class="sidebar-mask" id="sidebarMask"></div>
-  <div class="main">
-    <header class="pagebar">
-      <button class="mobile-menu-btn" id="menuBtn" aria-label="打开导航" aria-expanded="false"><svg aria-hidden="true"><use href="/icons.svg#i-menu"/></svg></button>
-      <h1>门店资料</h1>
-      <span class="sep" aria-hidden="true"></span>
-      <span class="sub" id="storeName">艾灸养生店</span>
-      <div class="right" id="pagebarRight"></div>
+  <button class="veil" data-action="menu" aria-label="收起导航"></button>
+  <div class="workspace">
+    <header class="bar">
+      <button class="icon-button" id="menu" data-action="menu" aria-label="切换导航" aria-controls="sidebar" aria-expanded="true" data-icon="menu"></button>
+      <div class="store"><span data-icon="store"></span>艾灸养生店</div>
+      <div class="demo"><i></i>实时数据</div>
+      <button class="bell icon-button" data-action="notifications" aria-label="待办提醒" data-icon="bell"></button>
+      <button class="user" data-action="account" aria-label="账号菜单" aria-haspopup="true" aria-expanded="false"><span class="userpic" data-icon="user"></span><b id="userName">店长</b><span data-icon="down"></span></button>
+      <div class="popover" id="popover" hidden></div>
     </header>
-
-  <div class="store-wrap">
-    <section class="panel">
-      <div class="panel-head">
-        <h2>门店收款码</h2>
-        <span class="note" id="qrNote">—</span>
-      </div>
-      <div class="panel-body">
-        <div class="qr-panel">
-          <div class="qr-preview" id="qrPreview">
-            <div class="miss">还没有上传</div>
-          </div>
-          <div class="qr-side">
-            <p>这张是<strong>贴在柜台上不动</strong>的收款码，顾客扫它付钱进门店自己的账户。
-               它和收银台的「支付宝」不一样：没有回调也没有有效期，收银员看着顾客扫完、
-               确认到账后，在收银台点「收款」并选「门店码」结账。</p>
-            <div class="acts">
-              <input type="file" id="qrFile" class="file-hidden" accept="image/png,image/jpeg,image/webp">
-              <button class="btn" id="uploadBtn">上传收款码</button>
-              <button class="btn quiet" id="clearBtn" hidden>删除</button>
-            </div>
-            <div class="hintline">支持常见图片格式，单张不超过 4 兆。重新上传会替换旧图。</div>
-          </div>
-        </div>
-      </div>
-    </section>
+    <main id="view"></main>
+    <div class="mobile-tabs"><a href="/index.html" data-icon="dashboard">今日概览</a><a href="/members.html" data-icon="users">会员管理</a></div>
   </div>
-  </div>
-</div>
+  <dialog id="modal" aria-labelledby="modalTitle"></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="/moxa-icons.js"></script>
+  <script src="/moxa.js"></script>
+  <script>
+  'use strict';
+  (() => {
+    const { $, api, esc, token, logout, toast, pageHeader, iconBtn } = MOXA;
+    const view = $('#view');
+    const STORE_ID = 1;
+    const state = { name: '艾灸养生店', hasPayQr: false, payQrVersion: null, busy: false };
+    const canEdit = () => !window.MOXI_ROLE || MOXI_ROLE.can('store.manage');
 
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
+    function renderShell() {
+      const tools = iconBtn('refresh', 'refresh', '刷新门店资料');
+      const readonly = canEdit() ? ''
+        : '<div class="notice-box">' + icon('clock') + '<span>当前账号只能查看门店收款码，上传或删除需要店长操作。</span></div>';
+      view.innerHTML = pageHeader('门店资料', tools,
+          '<div class="today">' + icon('store') + '<span id="storeName">' + esc(state.name) + '</span></div>')
+        + readonly
+        + '<div class="store-wrap"><section class="panel">'
+        + '<div class="panel-head"><h2>门店收款码</h2><span class="tag muted" id="qrNote">—</span></div>'
+        + '<div class="panel-body"><div class="qr-panel">'
+        + '<div class="qr-preview" id="qrPreview"><div class="miss">还没有上传</div></div>'
+        + '<div class="qr-side">'
+        + '<p>这张是<strong>贴在柜台上不动</strong>的收款码，顾客扫它付钱进门店自己的账户。'
+        + '它和收银台的「支付宝」不一样：没有回调也没有有效期，收银员看着顾客扫完、'
+        + '确认到账后，在收银台点「收款」并选「门店码」结账。</p>'
+        + '<div class="acts">'
+        + '<input type="file" id="qrFile" class="file-hidden" accept="image/png,image/jpeg,image/webp">'
+        + (canEdit()
+          ? '<button class="btn primary" data-action="upload">' + icon('plus') + '上传收款码</button>'
+            + '<button class="btn danger" data-action="clear" id="clearBtn" hidden>' + icon('close') + '删除</button>'
+          : '')
+        + '</div>'
+        + '<div class="hintline">支持 PNG / JPG / WebP 常见图片格式，单张不超过 4 兆。重新上传会替换旧图。</div>'
+        + '</div></div></div></section></div>';
 
-<script src="/app.js"></script>
-<script>
-'use strict';
+      const file = $('#qrFile');
+      if (file) file.addEventListener('change', (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (f) upload(f);
+      });
+    }
 
-/* STORE_ID 来自 app.js，这里不能再声明一次：
-   两个普通脚本共用一个全局作用域，重复 const 会整段脚本 SyntaxError。 */
-const state = { hasPayQr: false, payQrVersion: null, busy: false };
+    /* 图片走带 JWT 的请求取，拿到 blob 再挂上去。
+       URL 里带版本号：换图后文件名变了，浏览器不会拿旧缓存。 */
+    async function renderPreview() {
+      const box = $('#qrPreview'); if (!box) return;
+      const clearBtn = $('#clearBtn');
+      const note = $('#qrNote');
+      if (!state.hasPayQr) {
+        box.innerHTML = '<div class="miss">还没有上传</div>';
+        if (clearBtn) clearBtn.hidden = true;
+        if (note) { note.textContent = '未配置'; note.className = 'tag muted'; }
+        return;
+      }
+      if (clearBtn) clearBtn.hidden = false;
+      if (note) { note.textContent = '已配置'; note.className = 'tag ok'; }
+      box.innerHTML = '<div class="miss">正在读取…</div>';
+      try {
+        const res = await fetch('/admin/stores/' + STORE_ID + '/pay-qr/image?v='
+          + encodeURIComponent(state.payQrVersion || Date.now()), {
+          headers: token() ? { Authorization: 'Bearer ' + token() } : {}
+        });
+        if (res.status === 401) { logout(); throw new Error('登录已过期，请重新登录'); }
+        if (!res.ok) throw new Error('图片读取失败');
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const img = document.createElement('img');
+        img.alt = '门店收款码';
+        img.src = url;
+        img.addEventListener('load', () => URL.revokeObjectURL(url), { once: true });
+        box.textContent = '';
+        box.append(img);
+      } catch (e) {
+        box.innerHTML = '<div class="miss"></div>';
+        box.firstChild.textContent = e.message;
+      }
+    }
 
-/* 图片走带 JWT 的请求取，拿到 blob 再挂上去。
-   URL 里带版本号：换图后文件名变了，浏览器不会拿旧缓存。 */
-async function renderPreview() {
-  const box = $('qrPreview');
-  if (!state.hasPayQr) {
-    box.innerHTML = '<div class="miss">还没有上传</div>';
-    $('clearBtn').hidden = true;
-    $('qrNote').textContent = '未配置';
-    return;
-  }
-  $('clearBtn').hidden = false;
-  $('qrNote').textContent = '已配置';
-  try {
-    const res = await fetch('/admin/stores/' + STORE_ID + '/pay-qr/image?v=' +
-      encodeURIComponent(state.payQrVersion || Date.now()), {
-      headers: token() ? { Authorization: 'Bearer ' + token() } : {}
+    async function load() {
+      try {
+        const s = await api('/admin/stores/' + STORE_ID);
+        if (s) {
+          state.hasPayQr = !!s.hasPayQr;
+          state.payQrVersion = s.payQrVersion || null;
+          if (s.name) {
+            state.name = s.name;
+            const el = $('#storeName');
+            if (el) el.textContent = s.name;
+          }
+        }
+      } catch (e) { toast(e.message); }
+      await renderPreview();
+    }
+
+    /* 上传：multipart 不能用 api()（它固定发 JSON），单独写一份 */
+    async function upload(file) {
+      if (state.busy) return;
+      if (!canEdit()) { toast('当前账号只能查看门店收款码'); return; }
+      state.busy = true;
+      const btn = document.querySelector('[data-action="upload"]');
+      if (btn) { btn.disabled = true; btn.textContent = '上传中…'; }
+      try {
+        const fd = new FormData();
+        fd.append('file', file);
+        const res = await fetch('/admin/stores/' + STORE_ID + '/pay-qr', {
+          method: 'POST',
+          headers: token() ? { Authorization: 'Bearer ' + token() } : {},
+          body: fd
+        });
+        if (res.status === 401) { logout(); throw new Error('登录已过期，请重新登录'); }
+        if (res.status === 403) throw new Error('当前账号没有这个权限，需要店长操作');
+        const text = await res.text();
+        let body = null;
+        try { body = text ? JSON.parse(text) : null; } catch (e) { /* 非 JSON */ }
+        if (!body) throw new Error('上传失败，服务返回 ' + res.status);
+        if (typeof body.code === 'number' && body.code !== 0) {
+          throw new Error(body.message || ('上传失败 code=' + body.code));
+        }
+        const data = body.data || {};
+        state.hasPayQr = !!data.hasPayQr;
+        state.payQrVersion = data.payQrVersion || null;
+        toast('收款码已更新');
+        await renderPreview();
+      } catch (e) {
+        toast(e.message);
+      } finally {
+        state.busy = false;
+        if (btn) { btn.disabled = false; btn.innerHTML = icon('plus') + '上传收款码'; }
+        const input = $('#qrFile');
+        if (input) input.value = '';
+      }
+    }
+
+    async function removeQr() {
+      if (!canEdit()) { toast('当前账号只能查看门店收款码'); return; }
+      if (!confirm('删除后收银台就不显示门店收款码了，确定吗？')) return;
+      try {
+        await api('/admin/stores/' + STORE_ID + '/pay-qr', { method: 'DELETE' });
+        state.hasPayQr = false;
+        state.payQrVersion = null;
+        toast('已删除');
+        await renderPreview();
+      } catch (e) {
+        toast(e.message);
+      }
+    }
+
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-action]'); if (!btn) return;
+      const action = btn.dataset.action;
+      if (action === 'upload') { const f = $('#qrFile'); if (f) f.click(); }
+      else if (action === 'clear') removeQr();
+      else if (action === 'refresh') { load().then(() => toast('已刷新')); }
     });
-    if (!res.ok) throw new Error('图片读取失败');
-    const blob = await res.blob();
-    const url = URL.createObjectURL(blob);
-    const img = document.createElement('img');
-    img.alt = '门店收款码';
-    img.src = url;
-    img.addEventListener('load', () => URL.revokeObjectURL(url), { once: true });
-    box.textContent = '';
-    box.append(img);
-  } catch (e) {
-    box.innerHTML = '<div class="miss"></div>';
-    box.firstChild.textContent = e.message;
-  }
-}
 
-async function loadStore() {
-  try {
-    const s = await api('/admin/stores/' + STORE_ID);
-    if (s) {
-      state.hasPayQr = !!s.hasPayQr;
-      state.payQrVersion = s.payQrVersion || null;
-      if (s.name) $('storeName').textContent = s.name;
-    }
-  } catch (e) {
-    toast(e.message, true);
-  }
-  await renderPreview();
-}
-
-/* 上传：multipart 不能用 api()（它固定发 JSON），单独写一份 */
-async function upload(file) {
-  if (state.busy) return;
-  state.busy = true;
-  const btn = $('uploadBtn');
-  btn.disabled = true;
-  btn.textContent = '上传中…';
-  try {
-    const fd = new FormData();
-    fd.append('file', file);
-    const res = await fetch('/admin/stores/' + STORE_ID + '/pay-qr', {
-      method: 'POST',
-      headers: token() ? { Authorization: 'Bearer ' + token() } : {},
-      body: fd
+    MOXA.initShell({ active: '/store.html' }).then(() => {
+      renderShell();
+      load();
     });
-    const text = await res.text();
-    let body = null;
-    try { body = text ? JSON.parse(text) : null; } catch (e) { /* 非 JSON */ }
-    if (res.status === 401 || res.status === 403) {
-      logout(true);
-      throw new Error('登录已过期，请重新登录');
-    }
-    if (!body) throw new Error('上传失败，服务返回 ' + res.status);
-    if (typeof body.code === 'number' && body.code !== 0) {
-      throw new Error(body.message || ('上传失败 code=' + body.code));
-    }
-    state.hasPayQr = !!body.data.hasPayQr;
-    state.payQrVersion = body.data.payQrVersion || null;
-    toast('收款码已更新');
-    await renderPreview();
-  } catch (e) {
-    toast(e.message, true);
-  } finally {
-    state.busy = false;
-    btn.disabled = false;
-    btn.textContent = '上传收款码';
-    $('qrFile').value = '';
-  }
-}
-
-$('uploadBtn').addEventListener('click', () => $('qrFile').click());
-$('qrFile').addEventListener('change', (e) => {
-  const f = e.target.files && e.target.files[0];
-  if (f) upload(f);
-});
-
-$('clearBtn').addEventListener('click', async () => {
-  if (!confirm('删除后收银台就不显示门店收款码了，确定吗？')) return;
-  try {
-    await api('/admin/stores/' + STORE_ID + '/pay-qr', { method: 'DELETE' });
-    state.hasPayQr = false;
-    state.payQrVersion = null;
-    toast('已删除');
-    await renderPreview();
-  } catch (e) {
-    toast(e.message, true);
-  }
-});
-
-bootPage(loadStore);
-</script>
-<script src="/select.js"></script>
-<script src="/shell.js"></script>
+  })();
+  </script>
 </body>
 </html>

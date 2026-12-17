@@ -1,366 +1,256 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>充值规则 · 艾灸养生</title>
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/app.css">
-<script src="/role-guard.js"></script>
-<link rel="stylesheet" href="/shell.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#103e35">
+  <title>充值规则 · 艾灸养生店</title>
+  <link rel="icon" href="/assets/mark.svg">
+  <link rel="stylesheet" href="/moxa.css">
+  <script src="/role-guard.js"></script>
 </head>
 <body>
-
-<div class="gate" id="gate">
-  <form class="gate-card" id="loginForm">
-    <div class="gate-brand">
-      <span class="seal" aria-hidden="true">艾</span>
-      <div><b>艾灸养生</b><span class="sub">充值规则</span></div>
-    </div>
-    <div class="gate-field">
-      <label for="username">账号</label>
-      <input id="username" name="username" type="text" autocomplete="username" required>
-    </div>
-    <div class="gate-field">
-      <label for="password">密码</label>
-      <input id="password" type="password" autocomplete="current-password" required>
-    </div>
-    <p class="gate-err" id="loginErr" role="alert"></p>
-    <button class="btn" type="submit" id="loginBtn" style="width:100%;height:46px">登录</button>
-  </form>
-</div>
-
-<div class="app" id="app" hidden>
-  <aside class="sidebar" id="sidebar">
-    <div class="brand">
-      <span class="seal" aria-hidden="true">艾</span>
-      <div><b>艾灸养生店</b><span class="sub">门店管理</span></div>
-    </div>
-    <nav class="sidenav" aria-label="主导航">
-      <p class="nav-group">门店</p>
-      <a class="nav-item" href="/index.html"><svg aria-hidden="true"><use href="/icons.svg#i-grid"/></svg><span>概览</span></a>
-      <a class="nav-item" href="/cashier.html"><svg aria-hidden="true"><use href="/icons.svg#i-cash"/></svg><span>收银台</span></a>
-      <a class="nav-item" href="/orders.html"><svg aria-hidden="true"><use href="/icons.svg#i-list"/></svg><span>订单</span></a>
-      <a class="nav-item" href="/appointments.html"><svg aria-hidden="true"><use href="/icons.svg#i-calendar"/></svg><span>预约</span></a>
-      <a class="nav-item" href="/schedule.html"><svg aria-hidden="true"><use href="/icons.svg#i-book"/></svg><span>排班</span></a>
-      <a class="nav-item" href="/notices.html"><svg aria-hidden="true"><use href="/icons.svg#i-bell"/></svg><span>消息</span></a>
-      <p class="nav-group">客户</p>
-      <a class="nav-item" href="/members.html"><svg aria-hidden="true"><use href="/icons.svg#i-users"/></svg><span>会员</span></a>
-      <a class="nav-item" href="/recharge.html"><svg aria-hidden="true"><use href="/icons.svg#i-wallet"/></svg><span>充值</span></a>
-      <a class="nav-item" href="/catalog.html"><svg aria-hidden="true"><use href="/icons.svg#i-box"/></svg><span>项目</span></a>
-      <a class="nav-item" href="/inventory.html"><svg aria-hidden="true"><use href="/icons.svg#i-box"/></svg><span>库存</span></a>
-      <p class="nav-group">经营</p>
-      <a class="nav-item" href="/report.html"><svg aria-hidden="true"><use href="/icons.svg#i-chart"/></svg><span>报表</span></a>
-      <a class="nav-item" href="/commission.html"><svg aria-hidden="true"><use href="/icons.svg#i-chart"/></svg><span>提成</span></a>
-      <p class="nav-group">系统</p>
-      <a class="nav-item" href="/recharge-rules.html" aria-current="page"><svg aria-hidden="true"><use href="/icons.svg#i-wallet"/></svg><span>充值规则</span></a>
-      <a class="nav-item" href="/member-levels.html"><svg aria-hidden="true"><use href="/icons.svg#i-users"/></svg><span>会员等级</span></a>
-      <a class="nav-item" href="/staff.html"><svg aria-hidden="true"><use href="/icons.svg#i-users"/></svg><span>员工账号</span></a>
-      <a class="nav-item" href="/store.html"><svg aria-hidden="true"><use href="/icons.svg#i-book"/></svg><span>门店资料</span></a>
-      <a class="nav-item" href="/permissions.html"><svg aria-hidden="true"><use href="/icons.svg#i-switch"/></svg><span>权限维护</span></a>
-    </nav>
+  <aside id="sidebar" aria-label="门店管理导航">
+    <div class="brand"><img src="/assets/mark.svg" alt="" width="44" height="44"><div>艾灸养生<small>MOXA WELLNESS</small></div></div>
+    <nav id="navigation" aria-label="主导航"></nav>
   </aside>
-  <div class="sidebar-mask" id="sidebarMask"></div>
-  <div class="main">
-    <header class="pagebar">
-      <button class="mobile-menu-btn" id="menuBtn" aria-label="打开导航" aria-expanded="false"><svg aria-hidden="true"><use href="/icons.svg#i-menu"/></svg></button>
-      <h1>充值规则</h1>
-      <span class="sep" aria-hidden="true"></span>
-      <span class="sub">艾灸养生店</span>
-      <div class="right" id="pagebarRight"></div>
+  <button class="veil" data-action="menu" aria-label="收起导航"></button>
+  <div class="workspace">
+    <header class="bar">
+      <button class="icon-button" id="menu" data-action="menu" aria-label="切换导航" aria-controls="sidebar" aria-expanded="true" data-icon="menu"></button>
+      <div class="store"><span data-icon="store"></span>艾灸养生店</div>
+      <div class="demo"><i></i>实时数据</div>
+      <button class="bell icon-button" data-action="notifications" aria-label="待办提醒" data-icon="bell"></button>
+      <button class="user" data-action="account" aria-label="账号菜单" aria-haspopup="true" aria-expanded="false"><span class="userpic" data-icon="user"></span><b id="userName">店长</b><span data-icon="down"></span></button>
+      <div class="popover" id="popover" hidden></div>
     </header>
-
-  <div class="toolbar">
-    <div class="seg" id="statusSeg" role="group" aria-label="规则状态">
-      <button type="button" data-status="" aria-pressed="true">全部</button>
-      <button type="button" data-status="1" aria-pressed="false">启用中</button>
-      <button type="button" data-status="0" aria-pressed="false">已停用</button>
-    </div>
-    <span class="range-label" id="countLabel">—</span>
-    <div class="spacer"></div>
-    <button class="btn quiet" id="reloadBtn">刷新</button>
-    <button class="btn" id="addBtn">新增规则</button>
+    <main id="view"></main>
+    <div class="mobile-tabs"><a href="/index.html" data-icon="dashboard">今日概览</a><a href="/members.html" data-icon="users">会员管理</a></div>
   </div>
+  <dialog id="modal" aria-labelledby="modalTitle"></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="/moxa-icons.js"></script>
+  <script src="/moxa.js"></script>
+  <script>
+  'use strict';
+  (() => {
+    const { $, $$, api, esc, num, plainMoney, toast, showModal, closeModal,
+      pageHeader, actionBtn, iconBtn, summary } = MOXA;
+    const view = $('#view');
+    const amt = (v) => { const n = num(v); return Number.isInteger(n) ? n.toLocaleString('zh-CN') : plainMoney(n); };
+    const state = { rules: [], stats: null, status: '', loading: false };
+    const canEdit = () => !window.MOXI_ROLE || MOXI_ROLE.can('rechargeRule.manage');
 
-  <div class="board">
-    <div class="wrap">
-      <section class="kpis" id="kpis" aria-label="规则概览"></section>
-
-      <div class="notice">
-        <span class="mark" aria-hidden="true">·</span>
-        <span>规则按充值金额等额命中：充 1000 送 150，充 1200 不会命中 1000 这档。修改只影响之后的充值单，历史记录不动。</span>
-        <button class="link-btn" id="gotoRecharge">查看充值记录</button>
-      </div>
-
-      <section class="panel">
-        <div class="panel-head">
-          <h2>活动规则</h2>
-          <span class="note" id="listNote"></span>
-        </div>
-        <div class="panel-body">
-          <div class="cards" id="ruleList">
-            <div class="skeleton">正在读取…</div>
-          </div>
-        </div>
-      </section>
-    </div>
-  </div>
-  </div>
-</div>
-
-<div class="drawer-mask" id="drawerMask"></div>
-<aside class="drawer" id="drawer" aria-label="规则编辑">
-  <div class="drawer-head">
-    <h3 id="drawerTitle">新增规则</h3>
-    <button class="close" id="drawerClose" aria-label="关闭">×</button>
-  </div>
-  <div class="drawer-body" id="drawerBody"></div>
-</aside>
-
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
-
-<script src="/app.js"></script>
-<script>
-'use strict';
-
-const state = {
-  rules: [],
-  status: '',
-  loading: false
-};
-
-/* ===================== 取数 ===================== */
-async function loadStats() {
-  try {
-    const s = await api('/admin/recharge-rules/stats');
-    const cards = [
-      { lbl: '规则总数', val: String(num(s.total)), sub: '含启用与停用' },
-      { lbl: '启用中', val: String(num(s.active)), sub: '参与充值计算', lead: true },
-      { lbl: '最高赠送档',
-        val: num(s.topGift) > 0 ? '¥' + amt(s.topGift) : '—',
-        sub: num(s.topThreshold) > 0
-          ? '充 ' + amt(s.topThreshold) + ' 送 ' + amt(s.topGift)
-          : '还没有启用的规则' }
-    ];
-    $('kpis').innerHTML = cards.map(c => `
-      <div class="kpi${c.lead ? ' lead' : ''}">
-        <div class="lbl">${esc(c.lbl)}</div>
-        <div class="val">${esc(c.val)}</div>
-        <div class="sub">${esc(c.sub)}</div>
-      </div>`).join('');
-  } catch (e) {
-    toast(e.message, true);
-  }
-}
-
-async function loadRules() {
-  if (state.loading) return;
-  state.loading = true;
-  $('reloadBtn').disabled = true;
-  try {
-    const qs = state.status === '' ? '' : '?status=' + state.status;
-    const rows = await api('/admin/recharge-rules' + qs) || [];
-    state.rules = rows;
-    renderList();
-    $('countLabel').innerHTML = '共 <b>' + rows.length + '</b> 条';
-    $('listNote').textContent = rows.length ? '改动即时生效' : '';
-  } catch (e) {
-    toast(e.message, true);
-    $('ruleList').innerHTML = '<div class="empty"><span class="mark">·</span>' + esc(e.message) + '</div>';
-  } finally {
-    state.loading = false;
-    $('reloadBtn').disabled = false;
-  }
-}
-
-function refresh() {
-  loadStats();
-  loadRules();
-}
-
-/* ===================== 渲染 ===================== */
-function renderList() {
-  const rows = state.rules;
-  if (!rows.length) {
-    $('ruleList').innerHTML = state.status === ''
-      ? '<div class="empty"><span class="mark">·</span>还没有充值规则<br>点右上角「新增规则」创建第一条储值活动</div>'
-      : '<div class="empty"><span class="mark">·</span>这个状态下没有规则<br>切到「全部」看看</div>';
-    return;
-  }
-
-  $('ruleList').innerHTML = rows.map(r => {
-    const on = num(r.status) === 1;
-    return `
-      <article class="card rule-card${on ? '' : ' off'}">
-        <div class="card-head" style="border-bottom:0;padding-bottom:0">
-          <div style="flex:1;min-width:0">
-            <div class="rule-title">充 ${esc(amt(r.thresholdAmount))} 送 ${esc(amt(r.giftAmount))}</div>
-            <div class="rule-scope">${esc(r.scope || '全店通用')}</div>
-          </div>
-          <button class="switch" role="switch" aria-checked="${on}"
-                  aria-label="启用或停用这条规则" data-toggle="${esc(r.id)}">
-            <span class="knob"></span>
-          </button>
-        </div>
-
-        <div class="rule-amounts">
-          <div class="amount">
-            <small>充值金额</small>
-            <strong>${esc(amt(r.thresholdAmount))}</strong>
-          </div>
-          <span class="rule-arrow" aria-hidden="true">→</span>
-          <div class="amount gift">
-            <small>赠送金额</small>
-            <strong>${esc(amt(r.giftAmount))}</strong>
-          </div>
-        </div>
-
-        <div class="card-foot">
-          <div class="rule-note${r.remark ? '' : ' none'}">
-            <span>${esc(r.remark || '无备注')}</span>
-          </div>
-          <span class="acts">
-            <button class="link-btn" data-edit="${esc(r.id)}">编辑</button>
-            <button class="link-btn bad" data-del="${esc(r.id)}">删除</button>
-          </span>
-        </div>
-      </article>`;
-  }).join('');
-
-  $('ruleList').querySelectorAll('[data-toggle]').forEach(btn => {
-    btn.addEventListener('click', () => toggle(btn.dataset.toggle, btn.getAttribute('aria-checked') === 'true'));
-  });
-  $('ruleList').querySelectorAll('[data-edit]').forEach(btn => {
-    btn.addEventListener('click', () => openEditor(btn.dataset.edit));
-  });
-  $('ruleList').querySelectorAll('[data-del]').forEach(btn => {
-    btn.addEventListener('click', () => remove(btn.dataset.del));
-  });
-}
-
-/* ===================== 操作 ===================== */
-async function toggle(id, currentlyOn) {
-  try {
-    await api('/admin/recharge-rules/' + id + '/status?status=' + (currentlyOn ? 0 : 1),
-      { method: 'PUT' });
-    toast(currentlyOn ? '已停用' : '已启用');
-    refresh();
-  } catch (e) {
-    toast(e.message, true);
-  }
-}
-
-async function remove(id) {
-  const rule = state.rules.find(r => String(r.id) === String(id));
-  const label = rule ? '充 ' + amt(rule.thresholdAmount) + ' 送 ' + amt(rule.giftAmount) : '这条规则';
-  if (!window.confirm('删除「' + label + '」？删除后新充值不再享受这一档赠送，历史充值记录不受影响。')) return;
-  try {
-    await api('/admin/recharge-rules/' + id, { method: 'DELETE' });
-    toast('已删除');
-    refresh();
-  } catch (e) {
-    toast(e.message, true);
-  }
-}
-
-function openEditor(id) {
-  const rule = id ? state.rules.find(r => String(r.id) === String(id)) : null;
-  const isEdit = !!rule;
-
-  openDrawer(isEdit ? '编辑充值规则' : '新增充值规则', `
-    <div class="field">
-      <label for="rThreshold">充值金额（元）</label>
-      <input id="rThreshold" type="number" min="0" step="0.01"
-             value="${isEdit ? esc(rule.thresholdAmount) : ''}" placeholder="例如 1000">
-    </div>
-    <div class="field">
-      <label for="rGift">赠送金额（元）</label>
-      <input id="rGift" type="number" min="0" step="0.01"
-             value="${isEdit ? esc(rule.giftAmount) : ''}" placeholder="例如 150">
-    </div>
-    <div class="field">
-      <label for="rScope">适用范围</label>
-      <select id="rScope">
-        ${['全店通用', '指定项目', '会员专享'].map(s =>
-          '<option value="' + s + '"' + (isEdit && rule.scope === s ? ' selected' : '') + '>' + s + '</option>'
-        ).join('')}
-      </select>
-    </div>
-    <div class="field">
-      <label for="rRemark">备注</label>
-      <input id="rRemark" type="text" maxlength="40"
-             value="${isEdit ? esc(rule.remark || '') : ''}" placeholder="例如 大额充值，需二次确认">
-    </div>
-    <div class="field">
-      <label for="rStatus">状态</label>
-      <select id="rStatus">
-        <option value="1"${!isEdit || num(rule.status) === 1 ? ' selected' : ''}>启用</option>
-        <option value="0"${isEdit && num(rule.status) === 0 ? ' selected' : ''}>停用</option>
-      </select>
-    </div>
-    <div class="form-row">
-      <button class="btn" id="ruleOk">${isEdit ? '保存修改' : '创建规则'}</button>
-      <button class="btn quiet" id="ruleCancel">取消</button>
-    </div>`);
-
-  $('ruleCancel').addEventListener('click', closeDrawer);
-  $('ruleOk').addEventListener('click', async () => {
-    const threshold = num($('rThreshold').value);
-    const gift = num($('rGift').value);
-    if (threshold <= 0) {
-      toast('充值金额必须大于 0', true);
-      return;
-    }
-    if (gift < 0) {
-      toast('赠送金额不能小于 0', true);
-      return;
+    function renderShell() {
+      const tools = iconBtn('refresh', 'refresh', '刷新充值规则')
+        + (canEdit() ? actionBtn('add', '新增规则', 'plus', 'btn primary') : '');
+      view.innerHTML = pageHeader('充值规则', tools)
+        + '<div id="ruleSummary"></div>'
+        + (canEdit() ? '' : '<div class="notice-box">' + icon('clock') + '<span>当前账号只能查看充值规则，修改需要店长操作。</span></div>')
+        + '<div class="notice-box">' + icon('wallet')
+        + '<span>规则按充值金额等额命中：充 1000 送 150，充 1200 不会命中 1000 这档。修改只影响之后的充值单，历史记录不动。'
+        + '<a class="detail-link" href="/recharge.html">查看充值记录' + icon('right') + '</a></span></div>'
+        + '<section class="panel flush">'
+        + '<div class="panel-head"><h2>活动规则</h2>'
+        + '<div class="segments" id="statusSeg" role="group" aria-label="规则状态">'
+        + [['', '全部'], ['1', '启用中'], ['0', '已停用']].map(([v, t]) =>
+          '<button data-action="status" data-status="' + v + '" aria-pressed="' + (state.status === v) + '">' + t + '</button>').join('')
+        + '</div></div>'
+        + '<div class="filter-bar"><span class="range-label" id="countLabel">—</span>'
+        + '<span class="spacer"></span><span class="range-label" id="listNote"></span></div>'
+        + '<div id="ruleList" class="item-list"><div class="record"><span><b>正在读取…</b><small>充值活动规则</small></span></div></div>'
+        + '</section>';
     }
 
-    const body = {
-      thresholdAmount: threshold,
-      giftAmount: gift,
-      scope: $('rScope').value,
-      remark: $('rRemark').value.trim() || null,
-      status: Number($('rStatus').value)
-    };
+    function renderSummary() {
+      const el = $('#ruleSummary'); if (!el) return;
+      const s = state.stats || {};
+      const topGift = num(s.topGift), topThreshold = num(s.topThreshold);
+      el.innerHTML = summary([
+        ['规则总数', num(s.total), '含启用与停用', 'list'],
+        ['启用中', num(s.active), '参与充值计算', 'wallet'],
+        ['最高赠送档', topGift > 0 ? '¥' + esc(amt(topGift)) : '—',
+          topThreshold > 0 ? '充 ' + esc(amt(topThreshold)) + ' 送 ' + esc(amt(topGift)) : '还没有启用的规则', 'coin'],
+      ], 'member-summary');
+    }
 
-    const ok = $('ruleOk');
-    ok.disabled = true;
-    ok.textContent = '保存中…';
-    try {
-      if (isEdit) {
-        await api('/admin/recharge-rules/' + rule.id, { method: 'PUT', body: JSON.stringify(body) });
-      } else {
-        await api('/admin/recharge-rules', { method: 'POST', body: JSON.stringify(body) });
+    async function loadStats() {
+      try {
+        state.stats = await api('/admin/recharge-rules/stats') || {};
+        renderSummary();
+      } catch (e) { toast(e.message); }
+    }
+
+    async function loadRules() {
+      if (state.loading) return;
+      state.loading = true;
+      try {
+        const qs = state.status === '' ? '' : '?status=' + state.status;
+        const rows = await api('/admin/recharge-rules' + qs) || [];
+        state.rules = rows;
+        renderList();
+        const count = $('#countLabel');
+        if (count) count.innerHTML = '共 <b>' + rows.length + '</b> 条';
+        const note = $('#listNote');
+        if (note) note.textContent = rows.length ? '改动即时生效' : '';
+      } catch (e) {
+        toast(e.message);
+        const box = $('#ruleList');
+        if (box) box.innerHTML = '<div class="empty">' + icon('empty') + '<b>加载失败</b><p>' + esc(e.message) + '</p>'
+          + '<button class="btn" data-action="refresh">' + icon('refresh') + '重试</button></div>';
+      } finally {
+        state.loading = false;
       }
-      closeDrawer();
-      toast(isEdit ? '已保存' : '已创建');
-      refresh();
-    } catch (e) {
-      toast(e.message, true);
-      ok.disabled = false;
-      ok.textContent = isEdit ? '保存修改' : '创建规则';
     }
-  });
-}
 
-/* ===================== 事件 ===================== */
-$('statusSeg').querySelectorAll('button').forEach(btn => {
-  btn.addEventListener('click', () => {
-    $('statusSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', 'false'));
-    btn.setAttribute('aria-pressed', 'true');
-    state.status = btn.dataset.status;
-    loadRules();
-  });
-});
+    function refresh() { return Promise.all([loadStats(), loadRules()]); }
 
-$('reloadBtn').addEventListener('click', refresh);
-$('addBtn').addEventListener('click', () => openEditor(null));
-$('gotoRecharge').addEventListener('click', () => { MOXI_NAV.go('/recharge.html'); });
+    function renderList() {
+      const box = $('#ruleList'); if (!box) return;
+      const rows = state.rules;
+      if (!rows.length) {
+        box.innerHTML = state.status === ''
+          ? '<div class="empty">' + icon('empty') + '<b>还没有充值规则</b><p>点右上角「新增规则」创建第一条储值活动</p></div>'
+          : '<div class="empty">' + icon('empty') + '<b>这个状态下没有规则</b><p>切到「全部」看看</p></div>';
+        return;
+      }
+      const editable = canEdit();
+      box.innerHTML = rows.map(r => {
+        const on = num(r.status) === 1;
+        const title = '充 ' + amt(r.thresholdAmount) + ' 送 ' + amt(r.giftAmount);
+        return '<div class="item-card">'
+          + '<div class="item-head">'
+          + '<div><div class="item-title">' + esc(title)
+          + ' <span class="tag info">' + esc(r.scope || '全店通用') + '</span>'
+          + (on ? ' <span class="tag ok">启用中</span>' : ' <span class="tag muted">已停用</span>')
+          + '</div><div class="item-meta">按充值金额等额命中</div></div>'
+          + '<span class="spacer"></span>'
+          + '<button class="switch" role="switch" aria-checked="' + on + '" aria-label="启用或停用这条规则" data-action="toggle" data-id="' + esc(r.id) + '"'
+          + (editable ? '' : ' disabled title="当前账号只能查看"') + '></button>'
+          + '</div>'
+          + '<div class="item-grid">'
+          + '<div class="cell"><small>充值金额</small><b>' + esc(amt(r.thresholdAmount)) + '</b></div>'
+          + '<div class="cell"><small>赠送金额</small><b>' + esc(amt(r.giftAmount)) + '</b></div>'
+          + '</div>'
+          + '<div class="item-foot">'
+          + '<span class="item-meta' + (r.remark ? '' : ' muted') + '">' + esc(r.remark || '无备注') + '</span>'
+          + '<span class="spacer"></span>'
+          + (editable
+            ? '<button class="btn sm" data-action="edit" data-id="' + esc(r.id) + '">' + icon('edit') + '编辑</button>'
+              + '<button class="btn sm danger" data-action="delete" data-id="' + esc(r.id) + '">' + icon('close') + '删除</button>'
+            : '')
+          + '</div></div>';
+      }).join('');
+    }
 
-bootPage(refresh);
-</script>
-<script src="/select.js"></script>
-<script src="/shell.js"></script>
+    async function toggle(id, currentlyOn) {
+      if (!canEdit()) return;
+      try {
+        await api('/admin/recharge-rules/' + encodeURIComponent(id) + '/status?status=' + (currentlyOn ? 0 : 1),
+          { method: 'PUT' });
+        toast(currentlyOn ? '已停用' : '已启用');
+        refresh();
+      } catch (e) { toast(e.message); }
+    }
+
+    async function remove(id) {
+      if (!canEdit()) return;
+      const rule = state.rules.find(r => String(r.id) === String(id));
+      const label = rule ? '充 ' + amt(rule.thresholdAmount) + ' 送 ' + amt(rule.giftAmount) : '这条规则';
+      if (!confirm('删除「' + label + '」？删除后新充值不再享受这一档赠送，历史充值记录不受影响。')) return;
+      try {
+        await api('/admin/recharge-rules/' + encodeURIComponent(id), { method: 'DELETE' });
+        toast('已删除');
+        refresh();
+      } catch (e) { toast(e.message); }
+    }
+
+    function openEditor(id) {
+      if (!canEdit()) return;
+      const rule = id ? state.rules.find(r => String(r.id) === String(id)) : null;
+      const isEdit = !!rule;
+      const html = '<form id="rule-form" autocomplete="off">'
+        + '<p class="form-hint">规则按充值金额等额命中：充 1000 送 150，充 1200 不会命中 1000 这档。修改只影响之后的充值单，历史记录不动。</p>'
+        + '<div class="field-row">'
+        + '<label class="field"><span>充值金额（元）</span><input name="thresholdAmount" type="number" min="0" step="0.01" value="'
+        + (isEdit ? esc(rule.thresholdAmount) : '') + '" placeholder="例如 1000"></label>'
+        + '<label class="field"><span>赠送金额（元）</span><input name="giftAmount" type="number" min="0" step="0.01" value="'
+        + (isEdit ? esc(rule.giftAmount) : '') + '" placeholder="例如 150"></label>'
+        + '</div>'
+        + '<label class="field"><span>适用范围</span><select name="scope">'
+        + ['全店通用', '指定项目', '会员专享'].map(s =>
+          '<option value="' + s + '"' + (isEdit && rule.scope === s ? ' selected' : '') + '>' + s + '</option>').join('')
+        + '</select></label>'
+        + '<label class="field"><span>备注</span><input name="remark" type="text" maxlength="40" value="'
+        + (isEdit ? esc(rule.remark || '') : '') + '" placeholder="例如 大额充值，需二次确认"></label>'
+        + '<label class="field"><span>状态</span><select name="status">'
+        + '<option value="1"' + (!isEdit || num(rule.status) === 1 ? ' selected' : '') + '>启用</option>'
+        + '<option value="0"' + (isEdit && num(rule.status) === 0 ? ' selected' : '') + '>停用</option>'
+        + '</select></label>'
+        + '<p class="form-error" role="alert"></p>'
+        + '<div class="drawer-ops"><button type="button" class="btn" data-action="close">取消</button>'
+        + '<button class="btn primary" type="submit">' + (isEdit ? '保存修改' : '创建规则') + '</button></div>'
+        + '</form>';
+      showModal(isEdit ? '编辑充值规则' : '新增充值规则', html, true);
+      const form = $('#rule-form'); if (!form) return;
+      form.onsubmit = async (e) => {
+        e.preventDefault();
+        const threshold = num(form.elements.thresholdAmount.value);
+        const gift = num(form.elements.giftAmount.value);
+        const err = form.querySelector('.form-error');
+        err.textContent = '';
+        if (threshold <= 0) { err.textContent = '充值金额必须大于 0'; form.elements.thresholdAmount.focus(); return; }
+        if (gift < 0) { err.textContent = '赠送金额不能小于 0'; form.elements.giftAmount.focus(); return; }
+        const body = {
+          thresholdAmount: threshold,
+          giftAmount: gift,
+          scope: form.elements.scope.value,
+          remark: form.elements.remark.value.trim() || null,
+          status: Number(form.elements.status.value)
+        };
+        const btn = form.querySelector('button.btn.primary');
+        if (btn) { btn.disabled = true; btn.textContent = '保存中…'; }
+        try {
+          if (isEdit) {
+            await api('/admin/recharge-rules/' + encodeURIComponent(rule.id), { method: 'PUT', body: JSON.stringify(body) });
+          } else {
+            await api('/admin/recharge-rules', { method: 'POST', body: JSON.stringify(body) });
+          }
+          closeModal();
+          toast(isEdit ? '已保存' : '已创建');
+          refresh();
+        } catch (ex) {
+          err.textContent = ex.message;
+          if (btn) { btn.disabled = false; btn.textContent = isEdit ? '保存修改' : '创建规则'; }
+        }
+      };
+    }
+
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-action]'); if (!btn) return;
+      const action = btn.dataset.action;
+      if (action === 'add') openEditor(null);
+      else if (action === 'refresh') { refresh().then(() => toast('已刷新')); }
+      else if (action === 'status') {
+        state.status = btn.dataset.status;
+        $$('#statusSeg button').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+        loadRules();
+      }
+      else if (action === 'edit') openEditor(btn.dataset.id);
+      else if (action === 'delete') remove(btn.dataset.id);
+      else if (action === 'toggle') {
+        const rule = state.rules.find(r => String(r.id) === String(btn.dataset.id));
+        if (rule) toggle(btn.dataset.id, num(rule.status) === 1);
+      }
+    });
+
+    MOXA.initShell({ active: '/recharge-rules.html' }).then(() => {
+      renderShell();
+      load();
+    });
+
+    async function load() { await Promise.all([loadStats(), loadRules()]); }
+  })();
+  </script>
 </body>
 </html>

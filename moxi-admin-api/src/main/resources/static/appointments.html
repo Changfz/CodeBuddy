@@ -1,1079 +1,718 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>预约看板 · 艾灸养生</title>
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<style>
-  :root{
-    --paper:#f7f2ea; --surface:#fffdf9; --surface-2:#faf6f0; --surface-3:#f4ece1;
-    --ink:#2a2420; --ink-2:#5c534b; --muted:#6f6459;
-    --hair:#e9e1d5; --hair-2:#e6dccb; --hair-3:#dfd3c2;
-    --accent:#b4552f; --accent-deep:#8f3f22; --gold:#c9a36a; --gold-soft:#faf1e6;
-    --ok:#2f7a52; --warn:#8a5a1c; --bad:#a8412c; --info:#3f6b8f;
-    --r:10px; --r-md:12px;
-    --fs-meta:12px;--fs-body:14px;--fs-sub:15px;--fs-head:18px;--fs-title:22px;--fs-display:28px;--fs-metric:28px;
-    /* 全站只用一套字体：与原型一致，全部 sans，不出现第二种字体。
-       页面只准引用 var(--font-sans)，不许再写具体字体名。 */
-    --font-sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
-    --ease:cubic-bezier(.23,1,.32,1);--dur:170ms;
-    --shadow-1:0 1px 2px rgba(74,52,36,.05);
-    --shadow-2:0 16px 36px -28px rgba(74,52,36,.36);
-    --shadow-3:0 40px 80px -40px rgba(52,38,28,.45);
-  }
-  *{box-sizing:border-box;margin:0;padding:0}
-  html{font-size:16px}
-  body{
-    font-family:var(--font-sans);
-    color:var(--ink);background:var(--paper);font-size:var(--fs-body);line-height:1.55;
-    -webkit-font-smoothing:antialiased;
-    background-image:repeating-linear-gradient(0deg,transparent 0 3px,oklch(93% 0.014 72 / .28) 3px 4px);
-  }
-  button,input,select{font:inherit;color:inherit}
-  button{cursor:pointer;background:none;border:0}
-  :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-  .num{font-variant-numeric:tabular-nums}
-
-  .gate{min-height:100vh;display:grid;place-items:center;padding:24px}
-  .gate[hidden]{display:none}
-  .gate-card{width:352px;background:var(--surface);border:1px solid var(--hair-2);border-top:2px solid var(--accent);
-    border-radius:var(--r-md);padding:32px 28px;box-shadow:var(--shadow-2)}
-  .gate-brand{display:flex;align-items:center;gap:12px;margin-bottom:26px}
-  .seal{width:38px;height:38px;background:var(--accent);color:#fff;display:grid;place-items:center;
-    font-family:var(--font-sans);font-size:var(--fs-head);border-radius:4px;flex:0 0 38px}
-  .gate-brand b{font-family:var(--font-sans);font-size:var(--fs-head);letter-spacing:-.01em;display:block}
-  .gate-brand .sub{font-size:var(--fs-meta);color:var(--muted);letter-spacing:.04em}
-  .gate-brand .seal{color:#fff;font-size:var(--fs-head);letter-spacing:0}
-  .gate-card label{display:block;font-size:var(--fs-meta);color:var(--muted);margin-bottom:6px}
-  .gate-card input{width:100%;height:44px;border:1px solid var(--hair-2);background:var(--surface);
-    border-radius:var(--r);padding:0 12px;font-size:var(--fs-body);transition:border-color var(--dur) var(--ease),box-shadow var(--dur) var(--ease)}
-  .gate-card input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(180,85,47,.1);outline:none}
-  .gate-field{margin-bottom:16px}
-  .gate-err{font-size:var(--fs-meta);color:var(--bad);min-height:18px;margin-bottom:10px}
-
-  .toolbar{display:flex;align-items:center;gap:12px;padding:14px 24px;border-bottom:1px solid var(--hair);
-    background:var(--surface);flex-wrap:wrap}
-  .wk-nav{display:flex;align-items:center;gap:6px}
-  .icon-btn{width:34px;height:34px;border:1px solid var(--hair-2);border-radius:8px;background:var(--surface);
-    display:grid;place-items:center;color:var(--ink-2);font-size:var(--fs-sub);line-height:1;
-    transition:border-color var(--dur) var(--ease),color var(--dur) var(--ease),background var(--dur) var(--ease)}
-  .icon-btn:hover{border-color:var(--gold);color:var(--accent-deep);background:var(--gold-soft)}
-  .day-label{font-family:var(--font-sans);font-size:var(--fs-sub);font-weight:600;letter-spacing:-.01em;
-    min-width:190px;text-align:center}
-  .day-label small{font-family:var(--font-sans);font-size:var(--fs-meta);color:var(--muted);font-weight:400;
-    letter-spacing:0;display:block;line-height:1.4}
-  .spacer{margin-left:auto}
-  .btn{height:38px;padding:0 16px;border-radius:var(--r);background:var(--accent);color:#fff;
-    border:1px solid var(--accent-deep);font-size:var(--fs-meta);letter-spacing:.04em;
-    box-shadow:0 1px 2px oklch(35% 0.08 45 / .2);
-    transition:background var(--dur) var(--ease),transform 120ms var(--ease)}
-  .btn:hover{background:var(--accent-deep)}
-  .btn:active{transform:scale(.99)}
-  .btn[disabled]{background:var(--hair-2);border-color:var(--hair-2);color:var(--muted);box-shadow:none;cursor:not-allowed}
-  .btn.quiet{background:transparent;color:var(--ink-2);border-color:var(--hair-2);box-shadow:none}
-  .btn.quiet:hover{color:var(--accent-deep);border-color:var(--gold);background:var(--gold-soft)}
-  .btn.danger{background:transparent;color:var(--bad);border-color:#e3c4bd;box-shadow:none}
-  .btn.danger:hover{background:rgba(168,65,44,.07);border-color:var(--bad)}
-  .btn.sm{height:30px;padding:0 11px;font-size:var(--fs-meta)}
-
-  /* 状态筛选 */
-  .filters{display:flex;align-items:center;gap:6px;padding:10px 24px;border-bottom:1px solid var(--hair);
-    background:var(--surface-2);flex-wrap:wrap}
-  .chip{height:30px;padding:0 12px;border:1px solid var(--hair-2);border-radius:15px;background:var(--surface);
-    font-size:var(--fs-meta);color:var(--ink-2);
-    transition:border-color var(--dur) var(--ease),background var(--dur) var(--ease),color var(--dur) var(--ease)}
-  .chip:hover{border-color:var(--gold)}
-  .chip[aria-pressed="true"]{border-color:var(--accent);background:var(--gold-soft);color:var(--accent-deep);font-weight:600}
-  .chip .n{font-variant-numeric:tabular-nums;opacity:.7;margin-left:4px}
-  .sum{margin-left:auto;font-size:var(--fs-meta);color:var(--muted)}
-  .sum b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
-
-  .board{overflow:auto;padding:16px 24px 40px;min-height:0}
-  .list{display:grid;gap:9px;max-width:1080px}
-  .card{display:grid;grid-template-columns:78px minmax(0,1fr) auto;gap:14px;align-items:center;
-    background:var(--surface);border:1px solid var(--hair-2);border-left:3px solid var(--hair-3);
-    border-radius:var(--r-md);padding:13px 16px;box-shadow:var(--shadow-1);
-    transition:border-color var(--dur) var(--ease),box-shadow var(--dur) var(--ease)}
-  .card:hover{box-shadow:var(--shadow-2)}
-  .card.s0{border-left-color:var(--warn)}
-  .card.s1{border-left-color:var(--info)}
-  .card.s2{border-left-color:var(--ok)}
-  .card.s3{border-left-color:var(--hair-3);opacity:.72}
-  .card.s4{border-left-color:var(--hair-3);opacity:.55}
-  .card.s5{border-left-color:var(--bad);opacity:.55}
-
-  .when{text-align:center}
-  .when .t{font-family:var(--font-sans);font-size:var(--fs-sub);font-variant-numeric:tabular-nums;
-    font-weight:600;line-height:1.25;display:block}
-  .when .dur{font-size:var(--fs-meta);color:var(--muted);font-variant-numeric:tabular-nums}
-
-  .body{min-width:0}
-  .body .top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
-  .body .nm{font-size:var(--fs-body);font-weight:600}
-  .body .ph{font-size:var(--fs-meta);color:var(--muted);font-variant-numeric:tabular-nums}
-  .body .meta{font-size:var(--fs-meta);color:var(--muted);line-height:1.7}
-  .body .meta b{color:var(--ink-2);font-weight:600}
-  .body .rm{font-size:var(--fs-meta);color:var(--warn);margin-top:3px}
-
-  .badge{display:inline-block;font-size:var(--fs-meta);line-height:1.6;padding:1px 8px;border-radius:3px;
-    border:1px solid var(--hair-2);background:var(--surface-3);color:var(--ink-2);letter-spacing:.02em;white-space:nowrap}
-  .badge.s0{border-color:#e8d9b8;background:#fdf6e7;color:var(--warn)}
-  .badge.s1{border-color:#cfe0ec;background:#f2f8fc;color:var(--info)}
-  .badge.s2{border-color:#cde6d3;background:#f1f8f2;color:var(--ok)}
-  .badge.s3{border-color:var(--hair-2);background:var(--surface-3);color:var(--muted)}
-  .badge.s4{border-color:var(--hair-2);background:var(--surface-2);color:var(--muted)}
-  .badge.s5{border-color:#e3c4bd;background:#fdf2ef;color:var(--bad)}
-  .badge.src{border-style:dashed}
-
-  .acts{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-
-  .empty{display:grid;place-items:center;padding:72px 24px;text-align:center;color:var(--muted);
-    font-size:var(--fs-meta);line-height:2}
-  .empty .mark{font-family:var(--font-sans);font-size:var(--fs-display);color:var(--hair-3);display:block;margin-bottom:6px}
-
-  .mask{position:fixed;inset:0;z-index:70;background:rgba(52,38,28,.34);backdrop-filter:blur(3px);
-    display:grid;place-items:center;padding:24px}
-  .mask[hidden]{display:none}
-  .modal{width:432px;max-width:100%;max-height:min(88vh,660px);display:flex;flex-direction:column;overflow:hidden;
-    background:var(--surface);border:1px solid var(--hair-2);border-top:2px solid var(--accent);
-    border-radius:var(--r-md);box-shadow:var(--shadow-3);animation:pop 180ms var(--ease)}
-  @keyframes pop{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
-  .modal-head{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;
-    border-bottom:1px solid var(--hair);flex:0 0 auto}
-  .modal-head h3{font-family:var(--font-sans);font-size:var(--fs-head);font-weight:600;letter-spacing:-.01em}
-  .mclose{font-size:var(--fs-title);color:var(--muted);padding:4px 8px;line-height:1;border-radius:6px}
-  .mclose:hover{color:var(--accent)}
-  .modal-body{padding:18px 20px 6px;overflow-y:auto;flex:1 1 auto;min-height:0}
-  .modal-foot{display:flex;gap:10px;padding:14px 20px 18px;flex:0 0 auto;border-top:1px solid var(--hair)}
-  .modal-foot .btn{flex:1;height:42px}
-
-  .field{margin-bottom:14px}
-  .field label{display:block;font-size:var(--fs-meta);color:var(--muted);margin-bottom:6px}
-  .field input,.field select,.field textarea{width:100%;height:42px;border:1px solid var(--hair-2);background-color:var(--surface);
-    border-radius:var(--r);padding:0 11px;font-size:var(--fs-body);
-    transition:border-color var(--dur) var(--ease),box-shadow var(--dur) var(--ease)}
-  .field select{padding-right:30px}
-  /* 下拉框统一外观：去掉浏览器自带箭头，换成和日期区间控件同款细线箭头 */
-  select{appearance:none;-webkit-appearance:none;-moz-appearance:none;cursor:pointer;
-    background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236f6459' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
-    background-repeat:no-repeat;background-position:right 10px center;background-size:12px 12px;
-    text-overflow:ellipsis;white-space:nowrap}
-  select:hover{border-color:var(--gold)}
-  select:disabled{color:var(--muted);cursor:not-allowed}
-  select option{color:var(--ink);background:var(--surface)}
-  .field textarea{height:auto;padding:10px 11px;resize:vertical;min-height:64px;line-height:1.6}
-  .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent);
-    box-shadow:0 0 0 3px rgba(180,85,47,.1);outline:none}
-  .field input[readonly]{background:var(--surface-2);color:var(--ink-2)}
-  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  .m-err{font-size:var(--fs-meta);color:var(--bad);min-height:18px;line-height:1.6;margin-top:2px}
-
-  /* 会员搜索下拉 */
-  .search-wrap{position:relative}
-  .hits{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:10;background:var(--surface);
-    border:1px solid var(--hair-2);border-radius:var(--r);box-shadow:var(--shadow-2);overflow:hidden;
-    max-height:196px;overflow-y:auto}
-  .hits[hidden]{display:none}
-  .hit{display:block;width:100%;text-align:left;padding:9px 12px;font-size:var(--fs-body);
-    border-bottom:1px solid var(--hair);transition:background var(--dur) var(--ease)}
-  .hit:last-child{border-bottom:0}
-  .hit:hover{background:var(--gold-soft)}
-  .hit .p{font-variant-numeric:tabular-nums}
-  .hit .i{font-size:var(--fs-meta);color:var(--muted);margin-left:6px}
-
-  .toast{position:fixed;left:50%;bottom:36px;transform:translate(-50%,14px);z-index:120;
-    background:var(--ink);color:#fdf9f3;font-size:var(--fs-meta);letter-spacing:.02em;
-    padding:11px 18px;border-radius:9px;box-shadow:0 12px 30px -14px rgba(42,36,32,.6);
-    opacity:0;pointer-events:none;transition:opacity var(--dur) var(--ease),transform var(--dur) var(--ease);
-    max-width:min(88vw,520px);text-align:center;line-height:1.6}
-  .toast.show{opacity:1;transform:translate(-50%,0)}
-  .toast.err{background:var(--bad)}
-
-  @media(max-width:860px){
-    .board{padding:14px 16px 32px}
-    .toolbar,.filters{padding:12px 16px}
-    .card{grid-template-columns:64px minmax(0,1fr);gap:10px}
-    .acts{grid-column:1 / -1;justify-content:flex-start;padding-top:4px;border-top:1px solid var(--hair);margin-top:2px}
-    .tbl th,.tbl td{white-space:nowrap}
-    .tbl-wrap{-webkit-overflow-scrolling:touch}
-  }
-  @media(prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01ms!important}}
-</style>
-<script src="/role-guard.js"></script>
-<link rel="stylesheet" href="/shell.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#103e35">
+  <title>预约管理 · 艾灸养生店</title>
+  <link rel="icon" href="/assets/mark.svg">
+  <link rel="stylesheet" href="/moxa.css">
+  <script src="/role-guard.js"></script>
+  <style>
+    /* ===== 预约管理页面专属（不改公共组件库） ===== */
+    .today{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);margin-top:6px}
+    .today .ico{width:15px;height:15px;color:var(--green)}
+    .today b{color:var(--ink);font-weight:550}
+    .today .today-flag{color:#14694c;font-weight:600}
+    .panel-head .filters{flex-wrap:wrap}
+    .segments .n{margin-left:5px;font-size:12px;opacity:.65;font-variant-numeric:tabular-nums}
+    .item-tags{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+    .item-grid .cell b{font-variant-numeric:tabular-nums}
+    .item-note{color:var(--muted);font-size:13px;margin-top:6px;line-height:1.7}
+    .item-note b{color:var(--ink);font-weight:550}
+    .item-note.cancel{color:#a03a2b}
+    .sum-line{font-size:13px;color:var(--muted);white-space:nowrap}
+    .sum-line b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+    /* 抽屉里的会员搜索 */
+    .search-wrap{position:relative}
+    .search-wrap input{width:100%}
+    .hits{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:10;background:#fff;
+      border:1px solid var(--line);border-radius:8px;box-shadow:0 16px 36px -20px rgba(16,62,53,.35);
+      overflow:hidden;max-height:210px;overflow-y:auto}
+    .hits[hidden]{display:none}
+    .hit{display:block;width:100%;text-align:left;padding:9px 12px;font-size:14px;line-height:1.5;
+      border-bottom:1px solid var(--line);background:#fff}
+    .hit:last-child{border-bottom:0}
+    .hit:hover{background:#eff5f1}
+    .hit .p{font-variant-numeric:tabular-nums;font-weight:550}
+    .hit .i{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+    .hit-msg{padding:10px 12px;font-size:13px;color:var(--muted)}
+    .hit-msg.bad{color:#a03a2b}
+    .dialog-note{font-size:13px;color:var(--muted);line-height:1.7;margin:0 0 4px}
+    .dialog-note b{color:var(--ink);font-weight:550}
+    .dialog-ops{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:18px}
+    .dialog-ops .btn{min-width:96px}
+    @media(max-width:670px){
+      .sum-line{display:none}
+    }
+  </style>
 </head>
 <body>
-
-<div class="gate" id="gate">
-  <form class="gate-card" id="loginForm">
-    <div class="gate-brand">
-      <span class="seal" aria-hidden="true">艾</span>
-      <div><b>艾灸养生</b><span class="sub">预约看板</span></div>
-    </div>
-    <div class="gate-field">
-      <label for="username">账号</label>
-      <input id="username" name="username" type="text" autocomplete="username" required>
-    </div>
-    <div class="gate-field">
-      <label for="password">密码</label>
-      <input id="password" name="password" type="password" autocomplete="current-password" required>
-    </div>
-    <p class="gate-err" id="loginErr" role="alert"></p>
-    <button class="btn" type="submit" id="loginBtn" style="width:100%;height:46px">登录</button>
-  </form>
-</div>
-
-<div class="app" id="app" hidden>
-  <aside class="sidebar" id="sidebar">
-    <div class="brand">
-      <span class="seal" aria-hidden="true">艾</span>
-      <div><b>艾灸养生店</b><span class="sub">门店管理</span></div>
-    </div>
-    <nav class="sidenav" aria-label="主导航">
-      <p class="nav-group">门店</p>
-      <a class="nav-item" href="/index.html"><svg aria-hidden="true"><use href="/icons.svg#i-grid"/></svg><span>概览</span></a>
-      <a class="nav-item" href="/cashier.html"><svg aria-hidden="true"><use href="/icons.svg#i-cash"/></svg><span>收银台</span></a>
-      <a class="nav-item" href="/orders.html"><svg aria-hidden="true"><use href="/icons.svg#i-list"/></svg><span>订单</span></a>
-      <a class="nav-item" href="/appointments.html" aria-current="page"><svg aria-hidden="true"><use href="/icons.svg#i-calendar"/></svg><span>预约</span></a>
-      <a class="nav-item" href="/schedule.html"><svg aria-hidden="true"><use href="/icons.svg#i-book"/></svg><span>排班</span></a>
-      <a class="nav-item" href="/notices.html"><svg aria-hidden="true"><use href="/icons.svg#i-bell"/></svg><span>消息</span></a>
-      <p class="nav-group">客户</p>
-      <a class="nav-item" href="/members.html"><svg aria-hidden="true"><use href="/icons.svg#i-users"/></svg><span>会员</span></a>
-      <a class="nav-item" href="/recharge.html"><svg aria-hidden="true"><use href="/icons.svg#i-wallet"/></svg><span>充值</span></a>
-      <a class="nav-item" href="/catalog.html"><svg aria-hidden="true"><use href="/icons.svg#i-box"/></svg><span>项目</span></a>
-      <a class="nav-item" href="/inventory.html"><svg aria-hidden="true"><use href="/icons.svg#i-box"/></svg><span>库存</span></a>
-      <p class="nav-group">经营</p>
-      <a class="nav-item" href="/report.html"><svg aria-hidden="true"><use href="/icons.svg#i-chart"/></svg><span>报表</span></a>
-      <a class="nav-item" href="/commission.html"><svg aria-hidden="true"><use href="/icons.svg#i-chart"/></svg><span>提成</span></a>
-      <p class="nav-group">系统</p>
-      <a class="nav-item" href="/recharge-rules.html"><svg aria-hidden="true"><use href="/icons.svg#i-wallet"/></svg><span>充值规则</span></a>
-      <a class="nav-item" href="/member-levels.html"><svg aria-hidden="true"><use href="/icons.svg#i-users"/></svg><span>会员等级</span></a>
-      <a class="nav-item" href="/staff.html"><svg aria-hidden="true"><use href="/icons.svg#i-users"/></svg><span>员工账号</span></a>
-      <a class="nav-item" href="/store.html"><svg aria-hidden="true"><use href="/icons.svg#i-book"/></svg><span>门店资料</span></a>
-      <a class="nav-item" href="/permissions.html"><svg aria-hidden="true"><use href="/icons.svg#i-switch"/></svg><span>权限维护</span></a>
-    </nav>
+  <aside id="sidebar" aria-label="门店管理导航">
+    <div class="brand"><img src="/assets/mark.svg" alt="" width="44" height="44"><div>艾灸养生<small>MOXA WELLNESS</small></div></div>
+    <nav id="navigation" aria-label="主导航"></nav>
   </aside>
-  <div class="sidebar-mask" id="sidebarMask"></div>
-  <div class="main">
-    <header class="pagebar">
-      <button class="mobile-menu-btn" id="menuBtn" aria-label="打开导航" aria-expanded="false"><svg aria-hidden="true"><use href="/icons.svg#i-menu"/></svg></button>
-      <h1>预约看板</h1>
-      <span class="sep" aria-hidden="true"></span>
-      <span class="sub">艾灸养生店</span>
-      <div class="right" id="pagebarRight"></div>
+  <button class="veil" data-action="menu" aria-label="收起导航"></button>
+  <div class="workspace">
+    <header class="bar">
+      <button class="icon-button" id="menu" data-action="menu" aria-label="切换导航" aria-controls="sidebar" aria-expanded="true" data-icon="menu"></button>
+      <div class="store"><span data-icon="store"></span>艾灸养生店</div>
+      <div class="demo"><i></i>实时数据</div>
+      <button class="bell icon-button" data-action="notifications" aria-label="待办提醒" data-icon="bell"></button>
+      <button class="user" data-action="account" aria-label="账号菜单" aria-haspopup="true" aria-expanded="false"><span class="userpic" data-icon="user"></span><b id="userName">店长</b><span data-icon="down"></span></button>
+      <div class="popover" id="popover" hidden></div>
     </header>
-
-  <div class="toolbar">
-    <div class="wk-nav">
-      <button class="icon-btn" id="prevDay" aria-label="前一天">‹</button>
-      <div class="day-label" id="dayLabel">—</div>
-      <button class="icon-btn" id="nextDay" aria-label="后一天">›</button>
-    </div>
-    <button class="btn quiet" id="todayBtn">回到今天</button>
-    <div class="spacer"></div>
-    <button class="btn" id="newBtn">代客预约</button>
+    <main id="view"></main>
+    <div class="mobile-tabs"><a href="/index.html" data-icon="dashboard">今日概览</a><a href="/members.html" data-icon="users">会员管理</a></div>
   </div>
-
-  <div class="filters" id="filters" role="group" aria-label="按状态筛选"></div>
-
-  <div class="board">
-    <div class="list" id="list"></div>
-  </div>
-  </div>
-</div>
-
-<!-- 代客预约 -->
-<div class="mask" id="newMask" hidden>
-  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="newTitle">
-    <div class="modal-head">
-      <h3 id="newTitle">代客预约</h3>
-      <button class="mclose" data-close="newMask" aria-label="关闭">×</button>
-    </div>
-    <div class="modal-body">
-      <div class="field">
-        <label for="mSearch">会员（手机号或 ID）</label>
-        <div class="search-wrap">
-          <input id="mSearch" type="search" placeholder="输入手机号后回车查找" autocomplete="off">
-          <div class="hits" id="mHits" hidden></div>
-        </div>
-      </div>
-      <div class="field">
-        <label for="mChosen">已选会员</label>
-        <input id="mChosen" type="text" readonly placeholder="尚未选择">
-      </div>
-      <div class="field">
-        <label for="nProject">项目</label>
-        <select id="nProject"></select>
-      </div>
-      <div class="field">
-        <label for="nTherapist">技师</label>
-        <select id="nTherapist"></select>
-      </div>
-      <div class="two">
-        <div class="field">
-          <label for="nDate">日期</label>
-          <input id="nDate" type="date">
-        </div>
-        <div class="field">
-          <label for="nStart">开始时间</label>
-          <select id="nStart"></select>
-        </div>
-      </div>
-      <div class="field">
-        <label for="nRemark">备注</label>
-        <input id="nRemark" type="text" placeholder="可不填">
-      </div>
-      <p class="m-err" id="newErr" role="alert"></p>
-    </div>
-    <div class="modal-foot">
-      <button class="btn quiet" data-close="newMask">取消</button>
-      <button class="btn" id="newSave">确定预约</button>
-    </div>
-  </div>
-</div>
-
-<!-- 取消原因 -->
-<div class="mask" id="cancelMask" hidden>
-  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="cancelTitle" style="width:392px">
-    <div class="modal-head">
-      <h3 id="cancelTitle">取消预约</h3>
-      <button class="mclose" data-close="cancelMask" aria-label="关闭">×</button>
-    </div>
-    <div class="modal-body">
-      <p style="font-size:var(--fs-meta);color:var(--muted);line-height:1.7;margin-bottom:12px" id="cancelWho"></p>
-      <div class="field">
-        <label for="cancelReason">取消原因</label>
-        <textarea id="cancelReason" placeholder="如：顾客临时有事 / 改约下周"></textarea>
-      </div>
-      <p class="m-err" id="cancelErr" role="alert"></p>
-    </div>
-    <div class="modal-foot">
-      <button class="btn quiet" data-close="cancelMask">返回</button>
-      <button class="btn danger" id="cancelSave">确认取消</button>
-    </div>
-  </div>
-</div>
-
-<!-- 核销 -->
-<div class="mask" id="coMask" hidden>
-  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="coTitle" style="width:412px">
-    <div class="modal-head">
-      <h3 id="coTitle">到店核销</h3>
-      <button class="mclose" data-close="coMask" aria-label="关闭">×</button>
-    </div>
-    <div class="modal-body">
-      <p style="font-size:var(--fs-meta);color:var(--muted);line-height:1.7;margin-bottom:14px" id="coWho"></p>
-      <div class="field">
-        <label for="coCard">扣次卡</label>
-        <select id="coCard"></select>
-      </div>
-      <div class="field">
-        <label for="coTimes">扣次数量</label>
-        <input id="coTimes" type="number" min="0" step="1" value="1">
-      </div>
-      <div class="field">
-        <label for="coRemark">备注</label>
-        <input id="coRemark" type="text" placeholder="可不填">
-      </div>
-      <p class="m-err" id="coErr" role="alert"></p>
-    </div>
-    <div class="modal-foot">
-      <button class="btn quiet" data-close="coMask">取消</button>
-      <button class="btn" id="coSave">确认核销</button>
-    </div>
-  </div>
-</div>
-
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
-
-<script>
+  <dialog id="modal" aria-labelledby="modalTitle"></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="/moxa-icons.js"></script>
+  <script src="/moxa.js"></script>
+  <script>
   'use strict';
+  (() => {
+    const { $, api, esc, num, money, toast, showModal, closeModal,
+      pageHeader, actionBtn, iconBtn } = MOXA;
 
-  const $ = (id) => document.getElementById(id);
-  const TOKEN_KEY = 'moxi.cashier.token';
-  const NAME_KEY = 'moxi.cashier.name';
-  const STORE_ID = 1;
+    const view = $('#view');
+    const STORE_ID = 1;
+    const DOW = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+    const STATUS = {
+      0: { label: '待确认', cls: 'warn' },
+      1: { label: '已确认', cls: 'info' },
+      2: { label: '已到店', cls: 'ok' },
+      3: { label: '已完成', cls: 'muted' },
+      4: { label: '已取消', cls: 'muted' },
+      5: { label: '爽约', cls: 'bad' }
+    };
+    const SRC = { APP: '小程序', ADMIN: '门店', PHONE: '电话' };
 
-  function humanize(msg) {
-    const plain = String(msg || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
-    return plain.length > 96 ? plain.slice(0, 96) + '…' : plain;
-  }
-
-  let toastTimer = null;
-  function toast(msg, isErr) {
-    const t = $('toast');
-    t.textContent = humanize(msg);
-    t.className = 'toast show' + (isErr ? ' err' : '');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { t.className = 'toast'; }, isErr ? 5200 : 2600);
-  }
-
-  function token() { return sessionStorage.getItem(TOKEN_KEY) || ''; }
-
-  /* 19 位雪花 ID 超出安全整数，parse 前转字符串，否则 id 会静默改值 */
-  const BIG_INT = /([:\[,]\s*)(-?\d{16,})(?=\s*[,}\]])/g;
-
-  async function api(path, opts) {
-    const o = Object.assign({ headers: {} }, opts || {});
-    o.headers = Object.assign({ 'Content-Type': 'application/json' }, o.headers || {});
-    const t = token();
-    if (t) o.headers['Authorization'] = 'Bearer ' + t;
-
-    let res;
-    try {
-      res = await fetch(path, o);
-    } catch (e) {
-      throw new Error('网络不通，请检查服务是否在运行');
+    const pad = (n) => String(n).padStart(2, '0');
+    const iso = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    function parseIso(s) {
+      const [y, m, d] = String(s).split('-').map(Number);
+      return new Date(y, m - 1, d);
     }
-    if (res.status === 401 || res.status === 403) {
-      logout(true);
-      throw new Error('登录已过期，请重新登录');
+    function addDays(d, n) {
+      const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+      x.setDate(x.getDate() + n);
+      return x;
     }
-    const text = await res.text();
-    let body = null;
-    try {
-      body = text ? JSON.parse(text.replace(BIG_INT, '$1"$2"')) : null;
-    } catch (e) { /* 非 JSON */ }
-    if (!body) {
-      if (!res.ok) throw new Error('服务返回 ' + res.status);
-      return null;
-    }
-    if (typeof body.code === 'number' && body.code !== 0) {
-      throw new Error(body.message || ('请求失败 code=' + body.code));
-    }
-    return body.data;
-  }
-
-  /* ===================== 日期 ===================== */
-  const DOW = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
-  const pad = (n) => String(n).padStart(2, '0');
-  const iso = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-
-  function parseIso(s) {
-    const [y, m, d] = String(s).split('-').map(Number);
-    return new Date(y, m - 1, d);
-  }
-
-  function addDays(d, n) {
-    const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-    x.setDate(x.getDate() + n);
-    return x;
-  }
-
-  const hm = (t) => String(t || '').slice(0, 5);
-
-  function minutes(start, end) {
-    const [sh, sm] = hm(start).split(':').map(Number);
-    const [eh, em] = hm(end).split(':').map(Number);
-    return Math.max(0, eh * 60 + em - sh * 60 - sm);
-  }
-
-  /* ===================== 状态 ===================== */
-  const STATUS = {
-    0: { label: '待确认', cls: 's0' },
-    1: { label: '已确认', cls: 's1' },
-    2: { label: '已到店', cls: 's2' },
-    3: { label: '已完成', cls: 's3' },
-    4: { label: '已取消', cls: 's4' },
-    5: { label: '爽约', cls: 's5' }
-  };
-  const SRC = { APP: '小程序', ADMIN: '门店', PHONE: '电话' };
-
-  const state = {
-    date: iso(new Date()),
-    list: [],
-    filter: null,      // null = 全部
-    projects: [],
-    therapists: [],
-    member: null,
-    /** 时段下拉里带出的技师名，未手选技师时用它回填 */
-    therapistNames: {}
-  };
-
-  /* ===================== 登录 ===================== */
-  function logout(silent) {
-    sessionStorage.removeItem(TOKEN_KEY);
-    sessionStorage.removeItem(NAME_KEY);
-    sessionStorage.removeItem(MOXI_ROLE.KEY);
-    // 登录框要重新出现：<html> 上的 authed 不摘掉，CSS 会一直把它藏着
-    if (window.MOXI_ROLE) MOXI_ROLE.markAuthed();
-    $('app').hidden = true;
-    location.replace('/login.html');
-    if (!silent) toast('已退出');
-    $('password').value = '';
-  }
-
-  $('loginForm').addEventListener('submit', async (ev) => {
-    ev.preventDefault();
-    const btn = $('loginBtn');
-    $('loginErr').textContent = '';
-    btn.disabled = true;
-    btn.textContent = '登录中…';
-    try {
-      const data = await api('/admin/auth/login', {
-        method: 'POST',
-        body: JSON.stringify({ username: $('username').value.trim(), password: $('password').value })
-      });
-      sessionStorage.setItem(TOKEN_KEY, data.token);
-      sessionStorage.setItem(NAME_KEY, data.realName || $('username').value.trim());
-      sessionStorage.setItem(MOXI_ROLE.KEY, data.roleCode || 'ADMIN');
-      enterApp();
-    } catch (e) {
-      $('loginErr').textContent = e.message;
-    } finally {
-      btn.disabled = false;
-      btn.textContent = '登录';
-    }
-  });
-
-  function enterApp() {
-    $('gate').hidden = true;
-    $('app').hidden = false;
-    if (window.MOXI_ROLE) MOXI_ROLE.markAuthed();
-    if (window.MOXI_SHELL) MOXI_SHELL.syncFoot();
-    if (window.MOXI_SHELL) MOXI_SHELL.syncAccount();
-    if (!MOXI_ROLE.guardPage()) return;
-    MOXI_ROLE.applyNav();
-    // 代客预约要挑会员、定项目，是前台岗的活
-    if (!MOXI_ROLE.canEdit()) {
-      $('newBtn').hidden = true;
-    }
-    loadDay();
-  }
-
-  /* ===================== 取数 ===================== */
-  async function loadDay() {
-    renderLabel();
-    const d = state.date;
-    try {
-      state.list = await api('/admin/appointments?storeId=' + STORE_ID + '&date=' + d) || [];
-    } catch (e) {
-      state.list = [];
-      toast(e.message, true);
-    }
-    render();
-  }
-
-  function renderLabel() {
-    const d = parseIso(state.date);
-    const isToday = state.date === iso(new Date());
-    $('dayLabel').innerHTML = DOW[d.getDay()] + ' · ' + (d.getMonth() + 1) + '/' + d.getDate() +
-      (isToday ? ' <span style="color:var(--accent-deep)">今天</span>' : '') +
-      '<small>' + state.date + '</small>';
-  }
-
-  /* ===================== 渲染 ===================== */
-  function esc(s) {
-    return String(s == null ? '' : s)
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-  }
-
-  function render() {
-    renderFilters();
-
-    const list = $('list');
-    list.textContent = '';
-
-    const shown = state.filter === null
-      ? state.list
-      : state.list.filter((a) => a.status === state.filter);
-
-    if (!shown.length) {
-      const empty = document.createElement('div');
-      empty.className = 'empty';
-      const msg = state.list.length
-        ? '这个状态下没有预约'
-        : '这一天还没有预约<br>可以点右上角「代客预约」帮顾客下单';
-      empty.innerHTML = '<div><span class="mark" aria-hidden="true">約</span>' + msg + '</div>';
-      list.append(empty);
-      return;
+    const hm = (t) => String(t || '').slice(0, 5);
+    function minutes(start, end) {
+      const [sh, sm] = hm(start).split(':').map(Number);
+      const [eh, em] = hm(end).split(':').map(Number);
+      return Math.max(0, eh * 60 + em - sh * 60 - sm);
     }
 
-    for (const a of shown) {
-      list.append(card(a));
-    }
-  }
-
-  function renderFilters() {
-    const box = $('filters');
-    box.textContent = '';
-
-    const counts = { all: state.list.length };
-    for (const a of state.list) {
-      counts[a.status] = (counts[a.status] || 0) + 1;
-    }
-
-    const mk = (label, key, n) => {
-      const b = document.createElement('button');
-      b.className = 'chip';
-      b.setAttribute('aria-pressed', String(state.filter === key));
-      b.innerHTML = esc(label) + (n ? '<span class="n">' + n + '</span>' : '');
-      b.addEventListener('click', () => {
-        state.filter = key;
-        render();
-      });
-      return b;
+    const state = {
+      date: iso(new Date()),
+      list: [],
+      filter: null,        // null = 全部
+      projects: [],
+      therapists: [],
+      member: null,
+      /** 时段下拉里带出的技师名，未手选技师时用它回填 */
+      therapistNames: {},
+      loading: false
     };
 
-    box.append(mk('全部', null, counts.all));
-    for (const code of Object.keys(STATUS)) {
-      box.append(mk(STATUS[code].label, Number(code), counts[code] || 0));
+    const canEdit = () => !window.MOXI_ROLE || MOXI_ROLE.canEdit();
+
+    /* ===================== 外壳 ===================== */
+    function renderShell() {
+      const newBtn = canEdit() ? actionBtn('new', '代客预约', 'plus', 'btn primary') : '';
+      view.innerHTML = pageHeader('预约管理',
+        iconBtn('left', 'prev', '前一天') + iconBtn('right', 'next', '后一天')
+        + actionBtn('today', '回到今天', 'calendar', 'btn quiet') + newBtn,
+        '<div class="today">' + icon('calendar') + '<span id="dayLabel"></span></div>')
+        + '<div id="apptSummary"></div>'
+        + '<section class="panel directory">'
+        +   '<div class="panel-head">'
+        +     '<h2>预约列表 <em id="listCount"></em></h2>'
+        +     '<div class="filters"><div class="segments" id="filters" role="group" aria-label="按状态筛选"></div>'
+        +     '<span class="sum-line" id="sumLine"></span></div>'
+        +   '</div>'
+        +   '<div class="item-list" id="list"></div>'
+        + '</section>';
     }
 
-    // 未取消/未爽约的合计，前台最关心「今天还剩几单要接」
-    const active = state.list.filter((a) => a.status <= 2).length;
-    const sum = document.createElement('span');
-    sum.className = 'sum';
-    sum.innerHTML = '待接待 <b>' + active + '</b> / 共 <b>' + state.list.length + '</b> 单';
-    box.append(sum);
-  }
-
-  function card(a) {
-    const st = STATUS[a.status] || { label: '状态' + a.status, cls: '' };
-    const el = document.createElement('div');
-    el.className = 'card ' + st.cls;
-
-    const mins = minutes(a.startTime, a.endTime);
-    const when = document.createElement('div');
-    when.className = 'when';
-    when.innerHTML = '<span class="t">' + hm(a.startTime) + '</span>' +
-      '<span class="dur">' + hm(a.endTime) + ' · ' + mins + '′</span>';
-
-    const body = document.createElement('div');
-    body.className = 'body';
-    const phone = a.memberPhone || ('#' + a.memberId);
-    body.innerHTML =
-      '<div class="top">' +
-        '<span class="nm">' + esc(a.projectName || '—') + '</span>' +
-        '<span class="badge ' + st.cls + '">' + esc(st.label) + '</span>' +
-        '<span class="badge src">' + esc(SRC[a.source] || a.source || '—') + '</span>' +
-      '</div>' +
-      '<div class="meta">' +
-        '会员 <b class="num">' + esc(phone) + '</b>' +
-        ' · 技师 <b>' + esc(a.therapistName || '未指派') + '</b>' +
-        ' · 单号 <b class="num">' + esc(a.appointNo) + '</b>' +
-      '</div>' +
-      (a.remark ? '<div class="rm">备注：' + esc(a.remark) + '</div>' : '') +
-      (a.cancelReason ? '<div class="rm">取消原因：' + esc(a.cancelReason) + '</div>' : '');
-
-    const acts = document.createElement('div');
-    acts.className = 'acts';
-    for (const b of actionsFor(a)) acts.append(b);
-
-    el.append(when, body, acts);
-    return el;
-  }
-
-  /**
-   * 可执行动作按状态给：0 待确认 → 确认/取消；
-   * 1 已确认 → 到店/爽约/取消；2 已到店 → 取消；3/4/5 终态无动作。
-   * 不按状态裁剪按钮的话，点了必然报「状态已变更」。
-   */
-  function actionsFor(a) {
-    const out = [];
-    const add = (label, cls, fn) => {
-      const b = document.createElement('button');
-      b.className = 'btn sm ' + cls;
-      b.textContent = label;
-      b.addEventListener('click', fn);
-      out.push(b);
-    };
-
-    if (a.status === 0) {
-      add('确认', '', () => transit(a, 'confirm', '已确认'));
+    /* ===================== 取数 ===================== */
+    async function loadDay() {
+      renderLabel();
+      state.loading = true;
+      try {
+        state.list = await api('/admin/appointments?storeId=' + STORE_ID + '&date=' + state.date) || [];
+      } catch (e) {
+        state.list = [];
+        toast(e.message);
+      } finally {
+        state.loading = false;
+      }
+      render();
     }
-    if (a.status === 1) {
-      add('到店', '', () => transit(a, 'arrive', '已标记到店'));
+
+    function renderLabel() {
+      const d = parseIso(state.date);
+      const isToday = state.date === iso(new Date());
+      const el = $('#dayLabel');
+      if (!el) return;
+      el.innerHTML = '<b>' + DOW[d.getDay()] + ' · ' + (d.getMonth() + 1) + '/' + d.getDate() + '</b>'
+        + (isToday ? ' <span class="today-flag">今天</span>' : '')
+        + ' · ' + state.date;
     }
-    // 爽约、取消、核销都要动排期或动钱，技师只能标到店
-    if (MOXI_ROLE.canEdit()) {
+
+    /* ===================== 渲染 ===================== */
+    function renderSummary() {
+      const el = $('#apptSummary');
+      if (!el) return;
+      const total = state.list.length;
+      const active = state.list.filter((a) => a.status <= 2).length;
+      const done = state.list.filter((a) => a.status === 3).length;
+      const canceled = state.list.filter((a) => a.status === 4).length;
+      const noShow = state.list.filter((a) => a.status === 5).length;
+      el.innerHTML = summary3([
+        ['当日预约', num(total) + '<small>单</small>', state.date, 'calendar'],
+        ['待接待', num(active) + '<small>单</small>', '待确认 · 已确认 · 已到店', 'clock'],
+        ['已完成', num(done) + '<small>单</small>', '已取消 ' + canceled + ' · 爽约 ' + noShow, 'check']
+      ]);
+    }
+
+    function summary3(items) {
+      return MOXA.summary(items, 'member-summary');
+    }
+
+    function renderFilters() {
+      const box = $('#filters');
+      if (!box) return;
+      const counts = { all: state.list.length };
+      for (const a of state.list) counts[a.status] = (counts[a.status] || 0) + 1;
+
+      const mk = (label, key, n) =>
+        '<button type="button" data-action="filter" data-status="' + (key === null ? 'all' : key) + '"'
+        + ' aria-pressed="' + (state.filter === key) + '">' + esc(label)
+        + (n ? '<span class="n">' + n + '</span>' : '') + '</button>';
+
+      let html = mk('全部', null, counts.all);
+      for (const code of Object.keys(STATUS)) {
+        html += mk(STATUS[code].label, Number(code), counts[code] || 0);
+      }
+      box.innerHTML = html;
+
+      const active = state.list.filter((a) => a.status <= 2).length;
+      const sum = $('#sumLine');
+      if (sum) sum.innerHTML = '待接待 <b>' + active + '</b> / 共 <b>' + state.list.length + '</b> 单';
+    }
+
+    function statusTag(a) {
+      const st = STATUS[a.status] || { label: '状态' + a.status, cls: 'muted' };
+      return '<span class="tag ' + st.cls + '">' + esc(st.label) + '</span>';
+    }
+
+    function card(a) {
+      const mins = minutes(a.startTime, a.endTime);
+      const phone = a.memberPhone || ('#' + a.memberId);
+      const phoneText = window.MOXA.maskPhone ? MOXA.maskPhone(phone) : phone;
+      return '<div class="item-card">'
+        + '<div class="item-head">'
+        +   '<div class="item-title">' + esc(hm(a.startTime)) + ' · ' + esc(a.projectName || '—') + '</div>'
+        +   '<div class="item-tags">' + statusTag(a)
+        +     '<span class="tag muted">' + esc(SRC[a.source] || a.source || '—') + '</span></div>'
+        +   '<div class="spacer"></div>'
+        +   '<div class="item-meta">' + esc(hm(a.startTime)) + '–' + esc(hm(a.endTime)) + ' · ' + mins + ' 分钟</div>'
+        + '</div>'
+        + '<div class="item-grid">'
+        +   '<div class="cell"><small>会员</small><b>' + esc(phoneText) + '</b></div>'
+        +   '<div class="cell"><small>技师</small><b>' + esc(a.therapistName || '未指派') + '</b></div>'
+        +   '<div class="cell"><small>单号</small><b>' + esc(a.appointNo || '—') + '</b></div>'
+        + '</div>'
+        + (a.remark ? '<div class="item-note"><b>备注：</b>' + esc(a.remark) + '</div>' : '')
+        + (a.cancelReason ? '<div class="item-note cancel"><b>取消原因：</b>' + esc(a.cancelReason) + '</div>' : '')
+        + '<div class="item-foot">' + actionsHtml(a) + '</div>'
+        + '</div>';
+    }
+
+    /**
+     * 可执行动作按状态给：0 待确认 → 确认/取消；
+     * 1 已确认 → 到店/爽约/取消；2 已到店 → 取消/核销；3/4/5 终态无动作。
+     * 不按状态裁剪按钮的话，点了必然报「状态已变更」。
+     */
+    function actionsHtml(a) {
+      const id = esc(a.id);
+      let out = '';
+      if (a.status === 0) {
+        out += '<button type="button" class="btn sm" data-action="confirm" data-id="' + id + '">确认</button>';
+      }
       if (a.status === 1) {
-        add('爽约', 'quiet', () => transit(a, 'no-show', '已标记爽约'));
+        out += '<button type="button" class="btn sm" data-action="arrive" data-id="' + id + '">到店</button>';
       }
-      if (a.status === 0 || a.status === 1 || a.status === 2) {
-        add('取消', 'danger', () => openCancel(a));
+      // 爽约、取消、核销都要动排期或动钱，技师只能标到店
+      if (canEdit()) {
+        if (a.status === 1) {
+          out += '<button type="button" class="btn sm quiet" data-action="no-show" data-id="' + id + '">爽约</button>';
+        }
+        if (a.status === 0 || a.status === 1 || a.status === 2) {
+          out += '<button type="button" class="btn sm danger" data-action="cancel" data-id="' + id + '">取消</button>';
+        }
+        if (a.status === 2) {
+          out += '<button type="button" class="btn sm" data-action="checkout" data-id="' + id + '">核销</button>';
+        }
       }
-      if (a.status === 2) {
-        add('核销', '', () => openCheckout(a));
+      return out;
+    }
+
+    function render() {
+      renderSummary();
+      renderFilters();
+      const list = $('#list');
+      if (!list) return;
+      const shown = state.filter === null ? state.list : state.list.filter((a) => a.status === state.filter);
+      const count = $('#listCount');
+      if (count) count.textContent = String(shown.length);
+
+      if (!shown.length) {
+        list.innerHTML = '<div class="empty">' + icon('empty')
+          + '<b>' + (state.list.length ? '这个状态下没有预约' : '这一天还没有预约') + '</b>'
+          + '<p>' + (state.list.length ? '换个状态看看，或点右上角「代客预约」新建一单。'
+            : '可以点右上角「代客预约」帮顾客下单。') + '</p></div>';
+        return;
+      }
+      list.innerHTML = shown.map(card).join('');
+    }
+
+    function findAppt(id) {
+      return state.list.find((a) => String(a.id) === String(id));
+    }
+
+    /* ===================== 状态流转 ===================== */
+    async function transit(a, action, okMsg) {
+      try {
+        await api('/admin/appointments/' + encodeURIComponent(a.id) + '/' + action, { method: 'POST' });
+        toast(okMsg);
+        await loadDay();
+      } catch (e) {
+        toast(e.message);
+        // 失败多半是状态已被别处改过，重新拉一次让界面回到真实状态
+        await loadDay();
       }
     }
-    return out;
-  }
 
-  async function transit(a, action, okMsg) {
-    try {
-      await api('/admin/appointments/' + encodeURIComponent(a.id) + '/' + action, { method: 'POST' });
-      toast(okMsg);
-      await loadDay();
-    } catch (e) {
-      toast(e.message, true);
-      // 失败多半是状态已被别处改过，重新拉一次让界面回到真实状态
-      await loadDay();
+    /* ===================== 取消 ===================== */
+    function openCancel(a) {
+      const who = esc(a.memberPhone || ('会员 #' + a.memberId)) + ' · ' + esc(a.projectName || '—')
+        + ' · ' + esc(hm(a.startTime)) + '–' + esc(hm(a.endTime));
+      showModal('取消预约',
+        '<p class="dialog-note">' + who + '</p>'
+        + '<label class="field"><span>取消原因</span>'
+        + '<textarea id="cancelReason" placeholder="如：顾客临时有事 / 改约下周"></textarea></label>'
+        + '<p class="form-error" id="cancelErr" role="alert"></p>'
+        + '<div class="dialog-ops">'
+        + '<button type="button" class="btn quiet" data-action="close">返回</button>'
+        + '<button type="button" class="btn danger" id="cancelSave">确认取消</button>'
+        + '</div>');
+
+      const reason = $('#cancelReason');
+      if (reason) reason.focus();
+      const save = $('#cancelSave');
+      if (!save) return;
+      save.addEventListener('click', async () => {
+        const err = $('#cancelErr');
+        if (err) err.textContent = '';
+        save.disabled = true;
+        save.textContent = '处理中…';
+        try {
+          await api('/admin/appointments/' + encodeURIComponent(a.id) + '/cancel', {
+            method: 'POST',
+            body: JSON.stringify({ reason: (reason && reason.value.trim()) || null })
+          });
+          toast('预约已取消');
+          closeModal();
+          await loadDay();
+        } catch (e) {
+          if (err) err.textContent = e.message;
+        } finally {
+          save.disabled = false;
+          save.textContent = '确认取消';
+        }
+      });
     }
-  }
 
-  /* ===================== 核销 ===================== */
-  let coTarget = null;
+    /* ===================== 核销 ===================== */
+    /**
+     * 到店核销是收银台之外的另一件事：收银台只管收钱，
+     * 核销才负责扣卡次数、扣耗材、把预约置为已完成。
+     * 所以这里直接调 /admin/checkout，而不是跳去收银台。
+     */
+    async function openCheckout(a) {
+      const who = esc(a.memberPhone || ('会员 #' + a.memberId)) + ' · ' + esc(a.projectName || '—')
+        + ' · ' + esc(hm(a.startTime)) + '–' + esc(hm(a.endTime))
+        + ' · 技师 ' + esc(a.therapistName || '未指派');
 
-  /**
-   * 到店核销是收银台之外的另一件事：收银台只管收钱，
-   * 核销才负责扣卡次数、扣耗材、把预约置为已完成。
-   * 所以这里直接调 /admin/checkout，而不是跳去收银台。
-   */
-  async function openCheckout(a) {
-    coTarget = a;
-    $('coWho').textContent = (a.memberPhone || ('会员 #' + a.memberId)) + ' · ' +
-      a.projectName + ' · ' + hm(a.startTime) + '–' + hm(a.endTime) +
-      ' · 技师 ' + (a.therapistName || '未指派');
-    $('coTimes').value = '1';
-    $('coRemark').value = '';
-    $('coErr').textContent = '';
-    $('coSave').disabled = false;
+      showModal('到店核销',
+        '<p class="dialog-note">' + who + '</p>'
+        + '<label class="field"><span>扣次卡</span><select id="coCard"></select></label>'
+        + '<label class="field"><span>扣次数量</span>'
+        + '<input id="coTimes" type="number" min="0" step="1" value="1"></label>'
+        + '<label class="field"><span>备注</span><input id="coRemark" type="text" placeholder="可不填"></label>'
+        + '<p class="form-error" id="coErr" role="alert"></p>'
+        + '<div class="dialog-ops">'
+        + '<button type="button" class="btn quiet" data-action="close">取消</button>'
+        + '<button type="button" class="btn primary" id="coSave">确认核销</button>'
+        + '</div>');
 
-    const sel = $('coCard');
-    sel.textContent = '';
-    const none = document.createElement('option');
-    none.value = '';
-    none.textContent = '现金/次结（不扣卡）';
-    sel.append(none);
+      const sel = $('#coCard');
+      if (sel) {
+        sel.innerHTML = '<option value="">现金/次结（不扣卡）</option>';
+        try {
+          const cards = await api('/admin/member-cards/members/' + encodeURIComponent(a.memberId));
+          // 只有次卡且还剩次数才列出来；储值卡在这里没用，核销扣的是次数
+          const usable = (cards || []).filter(
+            (c) => c.cardType === 'TIMES' && c.status === 1 && Number(c.remainingTimes || 0) > 0
+          );
+          for (const c of usable) {
+            const o = document.createElement('option');
+            o.value = String(c.id);
+            o.textContent = c.cardName + ' · 剩 ' + c.remainingTimes + ' 次';
+            sel.append(o);
+          }
+          if (!usable.length && sel.options[0]) {
+            sel.options[0].textContent = '该会员没有可用次卡（现金/次结）';
+          }
+        } catch (e) {
+          const err = $('#coErr');
+          if (err) err.textContent = e.message;
+        }
+      }
 
-    try {
-      const cards = await api('/admin/member-cards/members/' + encodeURIComponent(a.memberId));
-      // 只有次卡且还剩次数才列出来；储值卡在这里没用，核销扣的是次数
-      const usable = (cards || []).filter(
-        (c) => c.cardType === 'TIMES' && c.status === 1 && Number(c.remainingTimes || 0) > 0
-      );
-      for (const c of usable) {
+      const save = $('#coSave');
+      if (!save) return;
+      save.addEventListener('click', async () => {
+        const err = $('#coErr');
+        if (err) err.textContent = '';
+        const cardId = sel ? sel.value : '';
+        const times = Number(($('#coTimes') && $('#coTimes').value) || 0);
+        if (cardId && (!Number.isInteger(times) || times <= 0)) {
+          if (err) err.textContent = '扣次数量需为正整数';
+          return;
+        }
+
+        const payload = {
+          storeId: STORE_ID,
+          memberId: a.memberId,
+          appointmentId: a.id,
+          projectId: a.projectId,
+          // 雪花 ID 19 位，转 Number 会丢精度（...666 → ...664），
+          // 后端按 Long 收字符串没问题，保持字符串原样发过去
+          memberCardId: cardId || null,
+          deductTimes: cardId ? times : 0,
+          therapistId: a.therapistId,
+          therapistName: a.therapistName,
+          remark: ($('#coRemark') && $('#coRemark').value.trim()) || null
+        };
+
+        save.disabled = true;
+        save.textContent = '处理中…';
+        try {
+          await api('/admin/checkout', { method: 'POST', body: JSON.stringify(payload) });
+          toast('已核销，预约已完成');
+          closeModal();
+          await loadDay();
+        } catch (e) {
+          if (err) err.textContent = e.message;
+        } finally {
+          save.disabled = false;
+          save.textContent = '确认核销';
+        }
+      });
+    }
+
+    /* ===================== 代客预约 ===================== */
+    async function openNew() {
+      state.member = null;
+      state.therapistNames = {};
+
+      showModal('代客预约',
+        '<div class="field"><span>会员（手机号或 ID）</span>'
+        + '<div class="search-wrap">'
+        + '<input id="mSearch" type="search" placeholder="输入手机号后回车查找" autocomplete="off">'
+        + '<div class="hits" id="mHits" hidden></div>'
+        + '</div></div>'
+        + '<label class="field"><span>已选会员</span>'
+        + '<input id="mChosen" type="text" readonly placeholder="尚未选择"></label>'
+        + '<label class="field"><span>项目</span><select id="nProject"></select></label>'
+        + '<label class="field"><span>技师</span><select id="nTherapist"></select></label>'
+        + '<div class="field-row">'
+        + '<label class="field"><span>日期</span><input id="nDate" type="date"></label>'
+        + '<label class="field"><span>开始时间</span><select id="nStart"></select></label>'
+        + '</div>'
+        + '<label class="field"><span>备注</span><input id="nRemark" type="text" placeholder="可不填"></label>'
+        + '<p class="form-error" id="newErr" role="alert"></p>'
+        + '<div class="drawer-ops">'
+        + '<button type="button" class="btn quiet" data-action="close">取消</button>'
+        + '<button type="button" class="btn primary" id="newSave">确定预约</button>'
+        + '</div>',
+        true);
+
+      const nDate = $('#nDate');
+      if (nDate) nDate.value = state.date;
+
+      const mSearch = $('#mSearch');
+      const mHits = $('#mHits');
+      let searchTimer = null;
+      if (mSearch) {
+        mSearch.addEventListener('input', () => {
+          clearTimeout(searchTimer);
+          const kw = mSearch.value.trim();
+          if (!kw) { if (mHits) mHits.hidden = true; return; }
+          searchTimer = setTimeout(() => searchMember(kw), 260);
+        });
+        mSearch.addEventListener('keydown', (ev) => {
+          if (ev.key === 'Enter') {
+            ev.preventDefault();
+            const kw = mSearch.value.trim();
+            if (kw) searchMember(kw);
+          }
+        });
+      }
+
+      const onSlotsChange = () => { refreshSlots(); };
+      if (nDate) nDate.addEventListener('change', onSlotsChange);
+      const nProject = $('#nProject');
+      const nTherapist = $('#nTherapist');
+      const nStart = $('#nStart');
+      if (nProject) nProject.addEventListener('change', onSlotsChange);
+      if (nTherapist) nTherapist.addEventListener('change', onSlotsChange);
+
+      /*
+       * 未手选技师时，选了时段就把技师下拉同步过去，
+       * 否则界面上「技师=暂不指派」而实际按该时段的技师下单，看着像填错了。
+       * 这里只改值、不派发 change，避免反过来把时段列表重置掉。
+       */
+      if (nStart) {
+        nStart.addEventListener('change', () => {
+          const th = $('#nTherapist');
+          if (!th || th.value) return;
+          const id = (nStart.value || '').split('|')[1];
+          if (!id) return;
+          const opt = [...th.options].find((o) => o.value === String(id));
+          if (opt) th.value = String(id);
+        });
+      }
+
+      const newSave = $('#newSave');
+      if (newSave) newSave.addEventListener('click', submitNew);
+
+      if (!state.projects.length || !state.therapists.length) {
+        try {
+          const [projects, therapists] = await Promise.all([
+            api('/admin/catalog/projects'),
+            api('/admin/schedules/therapists?storeId=' + STORE_ID)
+          ]);
+          state.projects = projects || [];
+          state.therapists = therapists || [];
+        } catch (e) {
+          const err = $('#newErr');
+          if (err) err.textContent = e.message;
+        }
+      }
+      fillSelect($('#nProject'), state.projects.map((p) => ({ v: p.id, t: p.name })));
+      fillSelect($('#nTherapist'), [{ v: '', t: '暂不指派' }]
+        .concat(state.therapists.map((t) => ({ v: t.id, t: t.name }))));
+      await refreshSlots();
+      if (mSearch) mSearch.focus();
+    }
+
+    function fillSelect(sel, items) {
+      if (!sel) return;
+      sel.textContent = '';
+      for (const it of items) {
         const o = document.createElement('option');
-        o.value = String(c.id);
-        o.textContent = c.cardName + ' · 剩 ' + c.remainingTimes + ' 次';
+        o.value = String(it.v);
+        o.textContent = it.t;
         sel.append(o);
       }
-      if (!usable.length) {
-        none.textContent = '该会员没有可用次卡（现金/次结）';
-      }
-    } catch (e) {
-      $('coErr').textContent = e.message;
     }
 
-    openMask('coMask');
-  }
+    /**
+     * 时段下拉直接用后端算好的可约时段：
+     * 它会排除技师休息、班次外、已被占的时间，前端自己算迟早算漏。
+     *
+     * <p>「全部技师」时同一时刻会有多条（李技师 16:00、王技师 16:00），
+     * 若 value 只放时间，select.value 只能取到第一条，技师就会与用户
+     * 读到的那一行对不上。所以 value 里带上技师，选项自带技师信息。
+     */
+    async function refreshSlots() {
+      const sel = $('#nStart');
+      if (!sel) return;
+      sel.textContent = '';
+      const dateEl = $('#nDate');
+      const projectEl = $('#nProject');
+      const therapistEl = $('#nTherapist');
+      const date = dateEl ? dateEl.value : '';
+      const projectId = projectEl ? projectEl.value : '';
+      const therapistId = therapistEl ? therapistEl.value : '';
+      if (!date) return;
 
-  $('coSave').addEventListener('click', async () => {
-    if (!coTarget) return;
-    const btn = $('coSave');
-    $('coErr').textContent = '';
-    const cardId = $('coCard').value;
-    const times = Number($('coTimes').value || 0);
-    if (cardId && (!Number.isInteger(times) || times <= 0)) {
-      $('coErr').textContent = '扣次数量需为正整数';
-      return;
-    }
+      const qs = new URLSearchParams({ storeId: String(STORE_ID), date: date });
+      if (projectId) qs.set('projectId', projectId);
+      if (therapistId) qs.set('therapistId', therapistId);
 
-    const payload = {
-      storeId: STORE_ID,
-      memberId: coTarget.memberId,
-      appointmentId: coTarget.id,
-      projectId: coTarget.projectId,
-      // 雪花 ID 19 位，转 Number 会丢精度（...666 → ...664），
-      // 后端按 Long 收字符串没问题，保持字符串原样发过去
-      memberCardId: cardId || null,
-      deductTimes: cardId ? times : 0,
-      therapistId: coTarget.therapistId,
-      therapistName: coTarget.therapistName,
-      remark: $('coRemark').value.trim() || null
-    };
-
-    btn.disabled = true;
-    btn.textContent = '处理中…';
-    try {
-      await api('/admin/checkout', { method: 'POST', body: JSON.stringify(payload) });
-      toast('已核销，预约已完成');
-      closeMask('coMask');
-      await loadDay();
-    } catch (e) {
-      $('coErr').textContent = e.message;
-    } finally {
-      btn.disabled = false;
-      btn.textContent = '确认核销';
-    }
-  });
-
-  /* ===================== 取消 ===================== */
-  let cancelTarget = null;
-
-  function openCancel(a) {
-    cancelTarget = a;
-    $('cancelWho').textContent = (a.memberPhone || ('会员 #' + a.memberId)) + ' · ' +
-      a.projectName + ' · ' + hm(a.startTime) + '–' + hm(a.endTime);
-    $('cancelReason').value = '';
-    $('cancelErr').textContent = '';
-    $('cancelSave').disabled = false;
-    openMask('cancelMask');
-    $('cancelReason').focus();
-  }
-
-  $('cancelSave').addEventListener('click', async () => {
-    if (!cancelTarget) return;
-    const btn = $('cancelSave');
-    $('cancelErr').textContent = '';
-    btn.disabled = true;
-    btn.textContent = '处理中…';
-    try {
-      await api('/admin/appointments/' + encodeURIComponent(cancelTarget.id) + '/cancel', {
-        method: 'POST',
-        body: JSON.stringify({ reason: $('cancelReason').value.trim() || null })
-      });
-      toast('预约已取消');
-      closeMask('cancelMask');
-      await loadDay();
-    } catch (e) {
-      $('cancelErr').textContent = e.message;
-    } finally {
-      btn.disabled = false;
-      btn.textContent = '确认取消';
-    }
-  });
-
-  /* ===================== 弹窗通用 ===================== */
-  function openMask(id) { $(id).hidden = false; }
-  function closeMask(id) { $(id).hidden = true; }
-
-  document.querySelectorAll('[data-close]').forEach((b) => {
-    b.addEventListener('click', () => closeMask(b.dataset.close));
-  });
-  document.querySelectorAll('.mask').forEach((m) => {
-    m.addEventListener('click', (ev) => { if (ev.target === m) m.hidden = true; });
-  });
-  document.addEventListener('keydown', (ev) => {
-    if (ev.key !== 'Escape') return;
-    document.querySelectorAll('.mask:not([hidden])').forEach((m) => { m.hidden = true; });
-  });
-
-  /* ===================== 代客预约 ===================== */
-  async function openNew() {
-    state.member = null;
-    $('mSearch').value = '';
-    $('mChosen').value = '';
-    $('mHits').hidden = true;
-    $('nDate').value = state.date;
-    $('nRemark').value = '';
-    $('newErr').textContent = '';
-    $('newSave').disabled = false;
-    openMask('newMask');
-
-    if (!state.projects.length || !state.therapists.length) {
+      let slots = [];
       try {
-        const [projects, therapists] = await Promise.all([
-          api('/admin/catalog/projects'),
-          api('/admin/schedules/therapists?storeId=' + STORE_ID)
-        ]);
-        state.projects = projects || [];
-        state.therapists = therapists || [];
+        slots = await api('/admin/schedules/slots?' + qs.toString()) || [];
       } catch (e) {
-        $('newErr').textContent = e.message;
+        const err = $('#newErr');
+        if (err) err.textContent = e.message;
+      }
+      // 弹窗已换内容时不要把旧结果写进去
+      if (!sel.isConnected) return;
+
+      const free = slots.filter((s) => s.available);
+      if (!free.length) {
+        const o = document.createElement('option');
+        o.value = '';
+        o.textContent = slots.length ? '这天没有可约时段' : '该技师当天休息';
+        sel.append(o);
+        return;
+      }
+      for (const s of free) {
+        const o = document.createElement('option');
+        o.value = hm(s.startTime) + '|' + s.therapistId;
+        o.textContent = hm(s.startTime) + (therapistId ? '' : ' · ' + s.therapistName);
+        sel.append(o);
+        if (s.therapistName) state.therapistNames[String(s.therapistId)] = s.therapistName;
       }
     }
-    fillSelect($('nProject'), state.projects.map((p) => ({ v: p.id, t: p.name })));
-    fillSelect($('nTherapist'), [{ v: '', t: '暂不指派' }]
-      .concat(state.therapists.map((t) => ({ v: t.id, t: t.name }))));
-    await refreshSlots();
-    $('mSearch').focus();
-  }
 
-  function fillSelect(sel, items) {
-    sel.textContent = '';
-    for (const it of items) {
-      const o = document.createElement('option');
-      o.value = String(it.v);
-      o.textContent = it.t;
-      sel.append(o);
-    }
-  }
-
-  /**
-   * 时段下拉直接用后端算好的可约时段：
-   * 它会排除技师休息、班次外、已被占的时间，前端自己算迟早算漏。
-   *
-   * <p>「全部技师」时同一时刻会有多条（李技师 16:00、王技师 16:00），
-   * 若 value 只放时间，select.value 只能取到第一条，技师就会与用户
-   * 读到的那一行对不上。所以 value 里带上技师，选项自带技师信息。
-   */
-  async function refreshSlots() {
-    const sel = $('nStart');
-    sel.textContent = '';
-    const date = $('nDate').value;
-    const projectId = $('nProject').value;
-    const therapistId = $('nTherapist').value;
-    if (!date) return;
-
-    const qs = new URLSearchParams({ storeId: String(STORE_ID), date: date });
-    if (projectId) qs.set('projectId', projectId);
-    if (therapistId) qs.set('therapistId', therapistId);
-
-    let slots = [];
-    try {
-      slots = await api('/admin/schedules/slots?' + qs.toString()) || [];
-    } catch (e) {
-      $('newErr').textContent = e.message;
-    }
-
-    const free = slots.filter((s) => s.available);
-    if (!free.length) {
-      const o = document.createElement('option');
-      o.value = '';
-      o.textContent = slots.length ? '这天没有可约时段' : '该技师当天休息';
-      sel.append(o);
-      return;
-    }
-    for (const s of free) {
-      const o = document.createElement('option');
-      o.value = hm(s.startTime) + '|' + s.therapistId;
-      o.textContent = hm(s.startTime) + (therapistId ? '' : ' · ' + s.therapistName);
-      sel.append(o);
-      if (s.therapistName) state.therapistNames[String(s.therapistId)] = s.therapistName;
-    }
-  }
-
-  $('nDate').addEventListener('change', refreshSlots);
-  $('nProject').addEventListener('change', refreshSlots);
-  $('nTherapist').addEventListener('change', refreshSlots);
-
-  /*
-   * 未手选技师时，选了时段就把技师下拉同步过去，
-   * 否则界面上「技师=暂不指派」而实际按该时段的技师下单，看着像填错了。
-   * 这里只改值、不派发 change，避免反过来把时段列表重置掉。
-   */
-  $('nStart').addEventListener('change', () => {
-    if ($('nTherapist').value) return;
-    const id = ($('nStart').value || '').split('|')[1];
-    if (!id) return;
-    const opt = [...$('nTherapist').options].find((o) => o.value === String(id));
-    if (opt) $('nTherapist').value = String(id);
-  });
-
-  let searchTimer = null;
-  $('mSearch').addEventListener('input', () => {
-    clearTimeout(searchTimer);
-    const kw = $('mSearch').value.trim();
-    if (!kw) { $('mHits').hidden = true; return; }
-    searchTimer = setTimeout(() => searchMember(kw), 260);
-  });
-  $('mSearch').addEventListener('keydown', (ev) => {
-    if (ev.key === 'Enter') {
-      ev.preventDefault();
-      const kw = $('mSearch').value.trim();
-      if (kw) searchMember(kw);
-    }
-  });
-
-  async function searchMember(kw) {
-    const box = $('mHits');
-    box.textContent = '';
-    let rows = [];
-    try {
-      rows = await api('/admin/members?keyword=' + encodeURIComponent(kw) + '&limit=8') || [];
-    } catch (e) {
+    async function searchMember(kw) {
+      const box = $('#mHits');
+      if (!box) return;
+      box.textContent = '';
+      let rows = [];
+      try {
+        rows = await api('/admin/members?keyword=' + encodeURIComponent(kw) + '&limit=8') || [];
+      } catch (e) {
+        box.hidden = false;
+        box.innerHTML = '<div class="hit-msg bad">' + esc(e.message) + '</div>';
+        return;
+      }
+      if (!box.isConnected) return;
+      if (!rows.length) {
+        box.hidden = false;
+        box.innerHTML = '<div class="hit-msg">没有找到会员</div>';
+        return;
+      }
+      for (const m of rows) {
+        const b = document.createElement('button');
+        b.className = 'hit';
+        b.type = 'button';
+        b.innerHTML = '<span class="p">' + esc(m.phone || '(无手机号)') + '</span>'
+          + '<span class="i">ID ' + esc(m.id) + ' · 积分 ' + (m.points || 0)
+          + ' · 余额 ' + esc(money(m.balance || 0)) + '</span>';
+        b.addEventListener('click', () => {
+          state.member = m;
+          const chosen = $('#mChosen');
+          const search = $('#mSearch');
+          if (chosen) chosen.value = (m.phone || '(无手机号)') + ' · ID ' + m.id;
+          if (search) search.value = m.phone || '';
+          box.hidden = true;
+        });
+        box.append(b);
+      }
       box.hidden = false;
-      box.innerHTML = '<div style="padding:10px 12px;font-size:var(--fs-meta);color:var(--bad)">' +
-        esc(e.message) + '</div>';
-      return;
     }
-    if (!rows.length) {
-      box.hidden = false;
-      box.innerHTML = '<div style="padding:10px 12px;font-size:var(--fs-meta);color:var(--muted)">没有找到会员</div>';
-      return;
+
+    async function submitNew() {
+      const btn = $('#newSave');
+      const err = $('#newErr');
+      if (err) err.textContent = '';
+      if (!state.member) { if (err) err.textContent = '请先选择会员'; return; }
+      const nStart = $('#nStart');
+      const picked = nStart ? nStart.value : '';
+      if (!picked) { if (err) err.textContent = '请选择可约时段'; return; }
+      const nDate = $('#nDate');
+      const date = nDate ? nDate.value : '';
+      if (!date) { if (err) err.textContent = '请选择日期'; return; }
+
+      const [start, slotTherapistId] = picked.split('|');
+      // 手选了技师就用它；没选则用时段自带的那位——两者都空才不指派。
+      // 技师名优先取下拉文本，回落到时段里记下的名字。
+      const nTherapist = $('#nTherapist');
+      const nProject = $('#nProject');
+      const chosenId = nTherapist ? nTherapist.value : '';
+      const therapistId = chosenId || slotTherapistId || null;
+      const therapistName = !therapistId ? null
+        : (chosenId && nTherapist.selectedOptions[0] ? nTherapist.selectedOptions[0].textContent
+          : (state.therapistNames[String(slotTherapistId)] || null));
+
+      const payload = {
+        storeId: STORE_ID,
+        memberId: state.member.id,
+        projectId: (nProject && nProject.value) || null,
+        therapistId: therapistId || null,
+        therapistName: therapistName,
+        appointDate: date,
+        startTime: start,
+        source: 'ADMIN',
+        remark: ($('#nRemark') && $('#nRemark').value.trim()) || null
+      };
+
+      if (btn) { btn.disabled = true; btn.textContent = '提交中…'; }
+      try {
+        await api('/admin/appointments', { method: 'POST', body: JSON.stringify(payload) });
+        toast('预约已创建');
+        closeModal();
+        state.date = date;
+        await loadDay();
+      } catch (e) {
+        if (err) err.textContent = e.message;
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '确定预约'; }
+      }
     }
-    for (const m of rows) {
-      const b = document.createElement('button');
-      b.className = 'hit';
-      b.type = 'button';
-      b.innerHTML = '<span class="p">' + esc(m.phone || '(无手机号)') + '</span>' +
-        '<span class="i">ID ' + esc(m.id) + ' · 积分 ' + (m.points || 0) +
-        ' · 余额 ¥' + Number(m.balance || 0).toFixed(2) + '</span>';
-      b.addEventListener('click', () => {
-        state.member = m;
-        $('mChosen').value = (m.phone || '(无手机号)') + ' · ID ' + m.id;
-        $('mSearch').value = m.phone || '';
-        box.hidden = true;
-      });
-      box.append(b);
-    }
-    box.hidden = false;
-  }
 
-  $('newSave').addEventListener('click', async () => {
-    const btn = $('newSave');
-    $('newErr').textContent = '';
-    if (!state.member) { $('newErr').textContent = '请先选择会员'; return; }
-    const picked = $('nStart').value;
-    if (!picked) { $('newErr').textContent = '请选择可约时段'; return; }
-    const date = $('nDate').value;
-    if (!date) { $('newErr').textContent = '请选择日期'; return; }
+    /* ===================== 事件 ===================== */
+    view.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-action]');
+      if (!btn) return;
+      const action = btn.dataset.action;
 
-    const [start, slotTherapistId] = picked.split('|');
-    // 手选了技师就用它；没选则用时段自带的那位——两者都空才不指派。
-    // 技师名优先取下拉文本，回落到时段里记下的名字。
-    const chosenId = $('nTherapist').value;
-    const therapistId = chosenId || slotTherapistId || null;
-    const therapistName = !therapistId ? null
-      : (chosenId ? $('nTherapist').selectedOptions[0].textContent
-                  : (state.therapistNames[String(slotTherapistId)] || null));
+      if (action === 'prev') {
+        state.date = iso(addDays(parseIso(state.date), -1));
+        loadDay();
+      } else if (action === 'next') {
+        state.date = iso(addDays(parseIso(state.date), 1));
+        loadDay();
+      } else if (action === 'today') {
+        state.date = iso(new Date());
+        loadDay();
+      } else if (action === 'new') {
+        openNew();
+      } else if (action === 'filter') {
+        const s = btn.dataset.status;
+        state.filter = s === 'all' ? null : Number(s);
+        render();
+      } else if (action === 'confirm' || action === 'arrive' || action === 'no-show') {
+        const a = findAppt(btn.dataset.id);
+        if (!a) return;
+        const msg = { confirm: '已确认', arrive: '已标记到店', 'no-show': '已标记爽约' }[action];
+        transit(a, action, msg);
+      } else if (action === 'cancel') {
+        const a = findAppt(btn.dataset.id);
+        if (a) openCancel(a);
+      } else if (action === 'checkout') {
+        const a = findAppt(btn.dataset.id);
+        if (a) openCheckout(a);
+      }
+    });
 
-    const payload = {
-      storeId: STORE_ID,
-      memberId: state.member.id,
-      projectId: $('nProject').value || null,
-      therapistId: therapistId || null,
-      therapistName: therapistName,
-      appointDate: date,
-      startTime: start,
-      source: 'ADMIN',
-      remark: $('nRemark').value.trim() || null
-    };
-
-    btn.disabled = true;
-    btn.textContent = '提交中…';
-    try {
-      await api('/admin/appointments', { method: 'POST', body: JSON.stringify(payload) });
-      toast('预约已创建');
-      closeMask('newMask');
-      state.date = date;
-      await loadDay();
-    } catch (e) {
-      $('newErr').textContent = e.message;
-    } finally {
-      btn.disabled = false;
-      btn.textContent = '确定预约';
-    }
-  });
-
-  /* ===================== 日期切换 ===================== */
-  $('prevDay').addEventListener('click', () => {
-    state.date = iso(addDays(parseIso(state.date), -1));
-    loadDay();
-  });
-  $('nextDay').addEventListener('click', () => {
-    state.date = iso(addDays(parseIso(state.date), 1));
-    loadDay();
-  });
-  $('todayBtn').addEventListener('click', () => {
-    state.date = iso(new Date());
-    loadDay();
-  });
-  $('newBtn').addEventListener('click', openNew);
-
-  /* ===================== 启动 ===================== */
-  if (token()) {
-    enterApp();
-  } else {
-    location.replace('/login.html');
-  }
-</script>
-<script src="/select.js"></script>
-<script src="/shell.js"></script>
+    /* ===================== 启动 ===================== */
+    MOXA.initShell({ active: '/appointments.html' }).then(() => {
+      renderShell();
+      loadDay();
+    });
+  })();
+  </script>
 </body>
 </html>

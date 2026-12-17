@@ -1,1045 +1,606 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>提成 · 艾灸养生</title>
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<style>
-  :root{
-    --paper:#f7f2ea; --surface:#fffdf9; --surface-2:#faf6f0; --surface-3:#f4ece1;
-    --ink:#2a2420; --ink-2:#5c534b; --muted:#6f6459;
-    --hair:#e9e1d5; --hair-2:#e6dccb; --hair-3:#dfd3c2;
-    --accent:#b4552f; --accent-deep:#8f3f22; --gold:#c9a36a; --gold-soft:#faf1e6;
-    --ok:#2f7a52; --warn:#8a5a1c; --bad:#a8412c; --info:#3f6b8f;
-    --r:10px; --r-md:12px;
-    --fs-meta:12px;--fs-body:14px;--fs-sub:15px;--fs-head:18px;--fs-title:22px;--fs-display:28px;--fs-metric:28px;
-    /* 全站只用一套字体：与原型一致，全部 sans，不出现第二种字体。
-       页面只准引用 var(--font-sans)，不许再写具体字体名。 */
-    --font-sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
-    --ease:cubic-bezier(.23,1,.32,1);--dur:170ms;
-    --shadow-1:0 1px 2px rgba(74,52,36,.05);
-    --shadow-2:0 16px 36px -28px rgba(74,52,36,.36);
-    --shadow-3:0 40px 80px -40px rgba(52,38,28,.45);
-  }
-  *{box-sizing:border-box;margin:0;padding:0}
-  html{font-size:16px}
-  body{
-    font-family:var(--font-sans);
-    color:var(--ink);background:var(--paper);font-size:var(--fs-body);line-height:1.55;
-    -webkit-font-smoothing:antialiased;
-    background-image:repeating-linear-gradient(0deg,transparent 0 3px,oklch(93% 0.014 72 / .28) 3px 4px);
-  }
-  button,input,select{font:inherit;color:inherit}
-  button{cursor:pointer;background:none;border:0}
-  :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-  .num{font-variant-numeric:tabular-nums}
-
-  .gate{min-height:100vh;display:grid;place-items:center;padding:24px}
-  .gate[hidden]{display:none}
-  .gate-card{width:352px;background:var(--surface);border:1px solid var(--hair-2);border-top:2px solid var(--accent);
-    border-radius:var(--r-md);padding:32px 28px;box-shadow:var(--shadow-2)}
-  .gate-brand{display:flex;align-items:center;gap:12px;margin-bottom:26px}
-  .seal{width:38px;height:38px;background:var(--accent);color:#fff;display:grid;place-items:center;
-    font-family:var(--font-sans);font-size:var(--fs-head);border-radius:4px;flex:0 0 38px}
-  .gate-brand b{font-family:var(--font-sans);font-size:var(--fs-head);letter-spacing:-.01em;display:block}
-  .gate-brand .sub{font-size:var(--fs-meta);color:var(--muted);letter-spacing:.04em}
-  .gate-card label{display:block;font-size:var(--fs-meta);color:var(--muted);margin-bottom:6px}
-  .gate-card input{width:100%;height:44px;border:1px solid var(--hair-2);background:var(--surface);
-    border-radius:var(--r);padding:0 12px;font-size:var(--fs-body);
-    transition:border-color var(--dur) var(--ease),box-shadow var(--dur) var(--ease)}
-  .gate-card input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(180,85,47,.1);outline:none}
-  .gate-field{margin-bottom:16px}
-  .gate-err{font-size:var(--fs-meta);color:var(--bad);min-height:18px;margin-bottom:10px}
-
-  /* 四行：顶栏 / 分栏 / 工具栏 / 内容区，少一行会让工具栏吃掉整个剩余高度 */
-  .app{display:grid;grid-template-rows:64px auto auto minmax(0,1fr);height:100vh}
-
-  .toolbar{display:flex;align-items:center;gap:12px;padding:12px 24px;border-bottom:1px solid var(--hair);
-    background:var(--surface);flex-wrap:wrap}
-  .seg{display:flex;border:1px solid var(--hair-2);border-radius:9px;overflow:hidden;background:var(--surface-2)}
-  .seg button{padding:7px 14px;font-size:var(--fs-meta);color:var(--ink-2);letter-spacing:.02em;
-    border-right:1px solid var(--hair-2);transition:background var(--dur) var(--ease),color var(--dur) var(--ease)}
-  .seg button:last-child{border-right:0}
-  .seg button:hover{background:var(--gold-soft);color:var(--accent-deep)}
-  .seg button[aria-pressed="true"]{background:var(--accent);color:#fff;font-weight:600}
-  .range-label{font-size:var(--fs-meta);color:var(--muted);font-variant-numeric:tabular-nums}
-  .range-label b{color:var(--ink-2);font-weight:600}
-  .spacer{margin-left:auto}
-  .btn{height:34px;padding:0 14px;border-radius:var(--r);background:var(--accent);color:#fff;
-    border:1px solid var(--accent-deep);font-size:var(--fs-meta);letter-spacing:.04em;
-    box-shadow:0 1px 2px oklch(35% 0.08 45 / .2);
-    transition:background var(--dur) var(--ease),transform 120ms var(--ease)}
-  .btn:hover{background:var(--accent-deep)}
-  .btn:active{transform:scale(.99)}
-  .btn[disabled]{background:var(--hair-2);border-color:var(--hair-2);color:var(--muted);box-shadow:none;cursor:not-allowed}
-  .btn.quiet{background:transparent;color:var(--ink-2);border-color:var(--hair-2);box-shadow:none}
-  .btn.quiet:hover{color:var(--accent-deep);border-color:var(--gold);background:var(--gold-soft)}
-  .btn.danger{background:transparent;color:var(--bad);border-color:#e3c4bd;box-shadow:none}
-  .btn.danger:hover{background:rgba(168,65,44,.07);border-color:var(--bad)}
-  .btn.sm{height:27px;padding:0 10px;font-size:var(--fs-meta);letter-spacing:.02em}
-
-  .board{overflow:auto;padding:18px 24px 48px;min-height:0}
-  .wrap{max-width:1180px;display:grid;gap:16px}
-
-  .tabs{display:flex;gap:2px;border-bottom:1px solid var(--hair);background:var(--surface-2);
-    padding:0 24px}
-  .tabs button{padding:11px 16px;font-size:var(--fs-meta);color:var(--muted);letter-spacing:.04em;
-    border-bottom:2px solid transparent;margin-bottom:-1px;
-    transition:color var(--dur) var(--ease),border-color var(--dur) var(--ease)}
-  .tabs button:hover{color:var(--accent-deep)}
-  .tabs button[aria-selected="true"]{color:var(--accent-deep);font-weight:600;border-bottom-color:var(--accent)}
-
-  .panel{background:var(--surface);border:1px solid var(--hair-2);border-radius:var(--r-md);
-    box-shadow:var(--shadow-1);overflow:hidden}
-  .panel-head{display:flex;align-items:baseline;gap:10px;padding:14px 18px 0}
-  .panel-head h2{font-family:var(--font-sans);font-size:var(--fs-sub);font-weight:600;letter-spacing:-.01em}
-  .panel-head .note{font-size:var(--fs-meta);color:var(--muted);margin-left:auto;font-variant-numeric:tabular-nums}
-  .panel-body{padding:14px 18px 18px}
-
-  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:12px}
-  .kpi{background:var(--surface);border:1px solid var(--hair-2);border-radius:var(--r-md);
-    padding:15px 17px 16px;box-shadow:var(--shadow-1)}
-  .kpi.lead{border-top:2px solid var(--accent)}
-  .kpi .lbl{font-size:var(--fs-meta);color:var(--muted);letter-spacing:.04em;margin-bottom:7px}
-  .kpi .val{font-family:var(--font-sans);font-size:var(--fs-display);font-weight:650;line-height:1.15;
-    font-variant-numeric:tabular-nums;letter-spacing:-.01em}
-  .kpi.lead .val{color:var(--accent-deep)}
-  .kpi .val .cur{font-size:var(--fs-body);font-weight:400;color:var(--muted);margin-right:1px}
-  .kpi .sub{font-size:var(--fs-meta);color:var(--muted);margin-top:6px;font-variant-numeric:tabular-nums}
-
-  .tbl-wrap{overflow-x:auto}
-  table.tbl{width:100%;border-collapse:collapse;font-size:var(--fs-body)}
-  .tbl th{text-align:left;font-size:var(--fs-meta);font-weight:600;color:var(--muted);letter-spacing:.04em;
-    padding:0 12px 9px;border-bottom:1px solid var(--hair-2);white-space:nowrap}
-  .tbl th.r,.tbl td.r{text-align:right}
-  .tbl td{padding:10px 12px;border-bottom:1px solid var(--hair);font-variant-numeric:tabular-nums;
-    vertical-align:middle}
-  .tbl tbody tr:last-child td{border-bottom:0}
-  .tbl tbody tr:hover{background:var(--surface-2)}
-  .tbl td.nm{font-weight:600;font-variant-numeric:normal}
-  .tbl td .dim{color:var(--muted);font-size:var(--fs-meta);font-weight:400;margin-left:6px;font-variant-numeric:tabular-nums}
-  .tbl tfoot td{padding:11px 12px;border-top:1px solid var(--hair-3);font-weight:600;
-    background:var(--surface-2);font-variant-numeric:tabular-nums}
-  .tbl .acts{text-align:right;white-space:nowrap}
-  .tbl .acts .btn{margin-left:6px}
-
-  .badge{display:inline-block;font-size:var(--fs-meta);line-height:1.6;padding:1px 8px;border-radius:3px;
-    border:1px solid var(--hair-2);background:var(--surface-3);color:var(--ink-2);letter-spacing:.02em;white-space:nowrap}
-  .badge.ok{border-color:#cde6d3;background:#f1f8f2;color:var(--ok)}
-  .badge.wait{border-color:#e8d9b8;background:#fdf6e7;color:var(--warn)}
-  .badge.off{border-color:var(--hair-2);background:var(--surface-2);color:var(--muted)}
-  .badge.void{border-color:#e3c4bd;background:#fdf2ef;color:var(--bad)}
-  .badge.t{font-family:var(--font-sans);letter-spacing:.04em}
-
-  .empty{display:grid;place-items:center;padding:44px 20px;text-align:center;color:var(--muted);
-    font-size:var(--fs-meta);line-height:2}
-  .empty .mark{font-family:var(--font-sans);font-size:var(--fs-title);color:var(--hair-3);display:block;margin-bottom:4px}
-
-  .mask{position:fixed;inset:0;z-index:70;background:rgba(52,38,28,.34);backdrop-filter:blur(3px);
-    display:grid;place-items:center;padding:24px}
-  .mask[hidden]{display:none}
-  .modal{width:432px;max-width:100%;max-height:min(88vh,660px);display:flex;flex-direction:column;overflow:hidden;
-    background:var(--surface);border:1px solid var(--hair-2);border-top:2px solid var(--accent);
-    border-radius:var(--r-md);box-shadow:var(--shadow-3);animation:pop 180ms var(--ease)}
-  @keyframes pop{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
-  .modal-head{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;
-    border-bottom:1px solid var(--hair);flex:0 0 auto}
-  .modal-head h3{font-family:var(--font-sans);font-size:var(--fs-head);font-weight:600;letter-spacing:-.01em}
-  .mclose{font-size:var(--fs-title);color:var(--muted);padding:4px 8px;line-height:1;border-radius:6px}
-  .mclose:hover{color:var(--accent)}
-  .modal-body{padding:18px 20px 6px;overflow-y:auto;flex:1 1 auto;min-height:0}
-  .modal-foot{display:flex;gap:10px;padding:14px 20px 18px;flex:0 0 auto;border-top:1px solid var(--hair)}
-  .modal-foot .btn{flex:1;height:42px}
-
-  .field{margin-bottom:14px}
-  .field label{display:block;font-size:var(--fs-meta);color:var(--muted);margin-bottom:6px}
-  .field input,.field select,.field textarea{width:100%;height:42px;border:1px solid var(--hair-2);background-color:var(--surface);
-    border-radius:var(--r);padding:0 11px;font-size:var(--fs-body);
-    transition:border-color var(--dur) var(--ease),box-shadow var(--dur) var(--ease)}
-  .field select{padding-right:30px}
-  /* 下拉框统一外观：去掉浏览器自带箭头，换成和日期区间控件同款细线箭头 */
-  select{appearance:none;-webkit-appearance:none;-moz-appearance:none;cursor:pointer;
-    background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236f6459' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
-    background-repeat:no-repeat;background-position:right 10px center;background-size:12px 12px;
-    text-overflow:ellipsis;white-space:nowrap}
-  select:hover{border-color:var(--gold)}
-  select:disabled{color:var(--muted);cursor:not-allowed}
-  select option{color:var(--ink);background:var(--surface)}
-  .field textarea{height:auto;padding:10px 11px;resize:vertical;min-height:60px;line-height:1.6}
-  .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent);
-    box-shadow:0 0 0 3px rgba(180,85,47,.1);outline:none}
-  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  .hint{font-size:var(--fs-meta);color:var(--muted);margin-top:-6px;margin-bottom:12px;line-height:1.6}
-  .m-err{font-size:var(--fs-meta);color:var(--bad);min-height:18px;line-height:1.6;margin-top:2px}
-
-  .toast{position:fixed;left:50%;bottom:36px;transform:translate(-50%,14px);z-index:120;
-    background:var(--ink);color:#fdf9f3;font-size:var(--fs-meta);letter-spacing:.02em;
-    padding:11px 18px;border-radius:9px;box-shadow:0 12px 30px -14px rgba(42,36,32,.6);
-    opacity:0;pointer-events:none;transition:opacity var(--dur) var(--ease),transform var(--dur) var(--ease);
-    max-width:min(88vw,520px);text-align:center;line-height:1.6}
-  .toast.show{opacity:1;transform:translate(-50%,0)}
-  .toast.err{background:var(--bad)}
-
-  @media(max-width:860px){
-    .board{padding:14px 16px 36px}
-    .toolbar,.tabs{padding-left:16px;padding-right:16px}
-    .kpi .val{font-size:var(--fs-title)}
-    .kpis{grid-template-columns:repeat(auto-fit,minmax(136px,1fr))}
-    .tbl th,.tbl td{white-space:nowrap}
-    .tbl-wrap{-webkit-overflow-scrolling:touch}
-  }
-  @media(prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01ms!important}}
-</style>
-<script src="/role-guard.js"></script>
-<link rel="stylesheet" href="/shell.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#103e35">
+  <title>提成管理 · 艾灸养生店</title>
+  <link rel="icon" href="/assets/mark.svg">
+  <link rel="stylesheet" href="/moxa.css">
+  <link rel="stylesheet" href="/daterange.css">
+  <script src="/role-guard.js"></script>
+  <style>
+    /* 页面专属：区间工具条与表格补充 */
+    .comm-tools .daterange { width: 240px; flex: none; }
+    .comm-tools .segments { flex: none; }
+    .comm-table tfoot td { height: 46px; background: var(--row); font-weight: 600; border-top: 1px solid var(--line); border-bottom: 0; }
+    .comm-table .muted { margin-left: 6px; font-size: 12px; }
+    .comm-table tr.off { opacity: .6; }
+    .comm-table td.acts { text-align: right; white-space: nowrap; }
+    .comm-table td.acts .btn + .btn { margin-left: 6px; }
+    .panel-head em:empty { display: none; }
+    @media (max-width: 670px) {
+      .comm-tools .daterange { width: 100%; flex-basis: 100%; }
+    }
+  </style>
 </head>
 <body>
-
-<div class="gate" id="gate">
-  <form class="gate-card" id="loginForm">
-    <div class="gate-brand">
-      <span class="seal" aria-hidden="true">艾</span>
-      <div><b>艾灸养生</b><span class="sub">提成管理</span></div>
-    </div>
-    <div class="gate-field">
-      <label for="username">账号</label>
-      <input id="username" name="username" type="text" autocomplete="username" required>
-    </div>
-    <div class="gate-field">
-      <label for="password">密码</label>
-      <input id="password" name="password" type="password" autocomplete="current-password" required>
-    </div>
-    <p class="gate-err" id="loginErr" role="alert"></p>
-    <button class="btn" type="submit" id="loginBtn" style="width:100%;height:46px">登录</button>
-  </form>
-</div>
-
-<div class="app" id="app" hidden>
-  <aside class="sidebar" id="sidebar">
-    <div class="brand">
-      <span class="seal" aria-hidden="true">艾</span>
-      <div><b>艾灸养生店</b><span class="sub">门店管理</span></div>
-    </div>
-    <nav class="sidenav" aria-label="主导航">
-      <p class="nav-group">门店</p>
-      <a class="nav-item" href="/index.html"><svg aria-hidden="true"><use href="/icons.svg#i-grid"/></svg><span>概览</span></a>
-      <a class="nav-item" href="/cashier.html"><svg aria-hidden="true"><use href="/icons.svg#i-cash"/></svg><span>收银台</span></a>
-      <a class="nav-item" href="/orders.html"><svg aria-hidden="true"><use href="/icons.svg#i-list"/></svg><span>订单</span></a>
-      <a class="nav-item" href="/appointments.html"><svg aria-hidden="true"><use href="/icons.svg#i-calendar"/></svg><span>预约</span></a>
-      <a class="nav-item" href="/schedule.html"><svg aria-hidden="true"><use href="/icons.svg#i-book"/></svg><span>排班</span></a>
-      <a class="nav-item" href="/notices.html"><svg aria-hidden="true"><use href="/icons.svg#i-bell"/></svg><span>消息</span></a>
-      <p class="nav-group">客户</p>
-      <a class="nav-item" href="/members.html"><svg aria-hidden="true"><use href="/icons.svg#i-users"/></svg><span>会员</span></a>
-      <a class="nav-item" href="/recharge.html"><svg aria-hidden="true"><use href="/icons.svg#i-wallet"/></svg><span>充值</span></a>
-      <a class="nav-item" href="/catalog.html"><svg aria-hidden="true"><use href="/icons.svg#i-box"/></svg><span>项目</span></a>
-      <a class="nav-item" href="/inventory.html"><svg aria-hidden="true"><use href="/icons.svg#i-box"/></svg><span>库存</span></a>
-      <p class="nav-group">经营</p>
-      <a class="nav-item" href="/report.html"><svg aria-hidden="true"><use href="/icons.svg#i-chart"/></svg><span>报表</span></a>
-      <a class="nav-item" href="/commission.html" aria-current="page"><svg aria-hidden="true"><use href="/icons.svg#i-chart"/></svg><span>提成</span></a>
-      <p class="nav-group">系统</p>
-      <a class="nav-item" href="/recharge-rules.html"><svg aria-hidden="true"><use href="/icons.svg#i-wallet"/></svg><span>充值规则</span></a>
-      <a class="nav-item" href="/member-levels.html"><svg aria-hidden="true"><use href="/icons.svg#i-users"/></svg><span>会员等级</span></a>
-      <a class="nav-item" href="/staff.html"><svg aria-hidden="true"><use href="/icons.svg#i-users"/></svg><span>员工账号</span></a>
-      <a class="nav-item" href="/store.html"><svg aria-hidden="true"><use href="/icons.svg#i-book"/></svg><span>门店资料</span></a>
-      <a class="nav-item" href="/permissions.html"><svg aria-hidden="true"><use href="/icons.svg#i-switch"/></svg><span>权限维护</span></a>
-    </nav>
+  <aside id="sidebar" aria-label="门店管理导航">
+    <div class="brand"><img src="/assets/mark.svg" alt="" width="44" height="44"><div>艾灸养生<small>MOXA WELLNESS</small></div></div>
+    <nav id="navigation" aria-label="主导航"></nav>
   </aside>
-  <div class="sidebar-mask" id="sidebarMask"></div>
-  <div class="main">
-    <header class="pagebar">
-      <button class="mobile-menu-btn" id="menuBtn" aria-label="打开导航" aria-expanded="false"><svg aria-hidden="true"><use href="/icons.svg#i-menu"/></svg></button>
-      <h1>提成</h1>
-      <span class="sep" aria-hidden="true"></span>
-      <span class="sub">艾灸养生店</span>
-      <div class="right" id="pagebarRight"></div>
+  <button class="veil" data-action="menu" aria-label="收起导航"></button>
+  <div class="workspace">
+    <header class="bar">
+      <button class="icon-button" id="menu" data-action="menu" aria-label="切换导航" aria-controls="sidebar" aria-expanded="true" data-icon="menu"></button>
+      <div class="store"><span data-icon="store"></span>艾灸养生店</div>
+      <div class="demo"><i></i>实时数据</div>
+      <button class="bell icon-button" data-action="notifications" aria-label="待办提醒" data-icon="bell"></button>
+      <button class="user" data-action="account" aria-label="账号菜单" aria-haspopup="true" aria-expanded="false"><span class="userpic" data-icon="user"></span><b id="userName">店长</b><span data-icon="down"></span></button>
+      <div class="popover" id="popover" hidden></div>
     </header>
-
-  <div class="tabs" role="tablist" aria-label="提成视图">
-    <button role="tab" data-tab="perf" aria-selected="true">业绩</button>
-    <button role="tab" data-tab="records" aria-selected="false">明细</button>
-    <button role="tab" data-tab="settle" aria-selected="false">结算单</button>
-    <button role="tab" data-tab="rules" aria-selected="false">规则</button>
-  </div>
-
-  <div class="toolbar">
-    <div class="seg" id="rangeSeg" role="group" aria-label="统计区间">
-      <button type="button" data-preset="7d">近 7 天</button>
-      <button type="button" data-preset="month">本月</button>
-      <button type="button" data-preset="lastMonth">上月</button>
-      <button type="button" data-preset="year">本年</button>
-    </div>
-    <div class="range-label" id="rangeLabel">—</div>
-    <div class="spacer"></div>
-    <button class="btn quiet" id="reloadBtn">刷新</button>
-  </div>
-
-  <div class="board">
-    <div class="wrap">
-      <section class="kpis" id="kpis" aria-label="提成汇总"></section>
-      <section class="panel">
+    <main id="view">
+      <div id="commHead"></div>
+      <div class="toolbar-line comm-tools">
+        <div class="segments" id="rangeSeg" role="group" aria-label="快捷统计区间">
+          <button type="button" data-action="preset" data-preset="7d" aria-pressed="false">近 7 天</button>
+          <button type="button" data-action="preset" data-preset="month" aria-pressed="true">本月</button>
+          <button type="button" data-action="preset" data-preset="lastMonth" aria-pressed="false">上月</button>
+          <button type="button" data-action="preset" data-preset="year" aria-pressed="false">本年</button>
+        </div>
+        <button type="button" class="daterange" id="rangePicker" aria-label="选择统计区间" aria-haspopup="dialog" aria-expanded="false">
+          <svg class="dr-cal" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>
+          <span class="dr-start">开始日期</span><span class="dr-dash">—</span><span class="dr-end">结束日期</span>
+          <svg class="dr-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div class="range-label" id="rangeLabel">—</div>
+        <div class="spacer"></div>
+      </div>
+      <div id="commNotice"></div>
+      <div id="commSummary"></div>
+      <div class="tabs" id="commTabs" role="tablist" aria-label="提成视图">
+        <button role="tab" data-action="tab" data-tab="perf" aria-pressed="true">业绩</button>
+        <button role="tab" data-action="tab" data-tab="records" aria-pressed="false">明细</button>
+        <button role="tab" data-action="tab" data-tab="settle" aria-pressed="false">结算单</button>
+        <button role="tab" data-action="tab" data-tab="rules" aria-pressed="false">规则</button>
+      </div>
+      <section class="panel flush">
         <div class="panel-head">
-          <h2 id="paneTitle">技师业绩</h2>
-          <span class="note" id="paneNote"></span>
+          <h2><span id="paneTitle">技师业绩</span><em id="paneCount"></em></h2>
+          <div class="tools" id="paneTools"></div>
         </div>
-        <div class="panel-body"><div class="tbl-wrap" id="pane"></div></div>
+        <div id="pane"></div>
       </section>
-    </div>
+    </main>
+    <div class="mobile-tabs"><a href="/index.html" data-icon="dashboard">今日概览</a><a href="/members.html" data-icon="users">会员管理</a></div>
   </div>
-  </div>
-</div>
-
-<div class="mask" id="ruleMask" hidden>
-  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="ruleTitle">
-    <div class="modal-head">
-      <h3 id="ruleTitle">新建提成规则</h3>
-      <button class="mclose" type="button" data-close="ruleMask" aria-label="关闭">×</button>
-    </div>
-    <div class="modal-body">
-      <div class="field">
-        <label for="rName">规则名称</label>
-        <input id="rName" type="text" placeholder="如：技师项目提成 15%">
-      </div>
-      <div class="two">
-        <div class="field">
-          <label for="rBiz">业务类型</label>
-          <select id="rBiz">
-            <option value="PROJECT">项目</option>
-            <option value="CARD">卡项</option>
-            <option value="GOODS">商品</option>
-            <option value="ALL">全部</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="rRole">适用角色</label>
-          <select id="rRole">
-            <option value="THERAPIST">技师</option>
-            <option value="CASHIER">收银员</option>
-          </select>
-        </div>
-      </div>
-      <div class="two">
-        <div class="field">
-          <label for="rCalc">计算方式</label>
-          <select id="rCalc">
-            <option value="RATE">按比例</option>
-            <option value="FIXED">固定金额</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="rPriority">优先级</label>
-          <input id="rPriority" type="number" min="0" step="1" value="10">
-        </div>
-      </div>
-      <div class="field" id="rateField">
-        <label for="rRate">提成比例（%）</label>
-        <input id="rRate" type="number" min="0" max="100" step="0.5" value="15">
-      </div>
-      <div class="field" id="fixedField" hidden>
-        <label for="rFixed">每件固定金额（元）</label>
-        <input id="rFixed" type="number" min="0" step="0.5" value="5">
-      </div>
-      <p class="hint" id="ruleHint">比例按营业额计算，15 表示提 15%。</p>
-      <p class="m-err" id="ruleErr" role="alert"></p>
-    </div>
-    <div class="modal-foot">
-      <button class="btn quiet" type="button" data-close="ruleMask">取消</button>
-      <button class="btn" type="button" id="ruleSave">保存</button>
-    </div>
-  </div>
-</div>
-
-<div class="mask" id="settleMask" hidden>
-  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settleTitle">
-    <div class="modal-head">
-      <h3 id="settleTitle">发起结算</h3>
-      <button class="mclose" type="button" data-close="settleMask" aria-label="关闭">×</button>
-    </div>
-    <div class="modal-body">
-      <div class="field">
-        <label for="sStaff">员工</label>
-        <select id="sStaff"></select>
-      </div>
-      <div class="two">
-        <div class="field">
-          <label for="sStart">开始日期</label>
-          <input id="sStart" type="date">
-        </div>
-        <div class="field">
-          <label for="sEnd">结束日期</label>
-          <input id="sEnd" type="date">
-        </div>
-      </div>
-      <div class="field">
-        <label for="sRemark">备注</label>
-        <input id="sRemark" type="text" placeholder="选填，如：12 月上半月">
-      </div>
-      <p class="hint" id="settleHint">把区间内未结算的提成记录打成一张结算单。</p>
-      <p class="m-err" id="settleErr" role="alert"></p>
-    </div>
-    <div class="modal-foot">
-      <button class="btn quiet" type="button" data-close="settleMask">取消</button>
-      <button class="btn" type="button" id="settleSave">生成结算单</button>
-    </div>
-  </div>
-</div>
-
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
-
-<script>
+  <dialog id="modal" aria-labelledby="modalTitle"></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="/moxa-icons.js"></script>
+  <script src="/moxa.js"></script>
+  <script src="/daterange.js"></script>
+  <script>
   'use strict';
+  (() => {
+    const { $, $$, api, esc, num, money, currency, dateTimeStr, toast, showModal, closeModal,
+      pageHeader, iconBtn, actionBtn, summary } = MOXA;
+    const STORE_ID = 1;
+    const canMoney = () => !window.MOXI_ROLE || MOXI_ROLE.canSeeMoney();
 
-  const $ = (id) => document.getElementById(id);
-  const TOKEN_KEY = 'moxi.cashier.token';
-  const NAME_KEY = 'moxi.cashier.name';
-  const STORE_ID = 1;
+    const PRESETS = { '7d': '近 7 天', month: '本月', lastMonth: '上月', year: '本年' };
+    const BIZ = { PROJECT: '项目', CARD: '卡项', GOODS: '商品', ALL: '全部' };
+    const ROLE = { THERAPIST: '技师', CASHIER: '收银员' };
+    const REC_STATUS = { 0: ['未结算', 'warn'], 1: ['已结算', 'ok'], 2: ['已作废', 'bad'] };
+    const SETTLE_STATUS = { 1: ['已结算', 'ok'], 2: ['已撤销', 'bad'] };
 
-  function humanize(msg) {
-    const plain = String(msg || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
-    return plain.length > 96 ? plain.slice(0, 96) + '…' : plain;
-  }
-
-  let toastTimer = null;
-  function toast(msg, isErr) {
-    const t = $('toast');
-    t.textContent = humanize(msg);
-    t.className = 'toast show' + (isErr ? ' err' : '');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { t.className = 'toast'; }, isErr ? 5200 : 2600);
-  }
-
-  function esc(s) {
-    return String(s == null ? '' : s)
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-  }
-
-  function token() { return sessionStorage.getItem(TOKEN_KEY) || ''; }
-
-  /* 19 位雪花 ID 超出安全整数，parse 前转字符串，否则 id 会静默改值 */
-  const BIG_INT = /([:\[,]\s*)(-?\d{16,})(?=\s*[,}\]])/g;
-
-  async function api(path, opts) {
-    const o = Object.assign({ headers: {} }, opts || {});
-    o.headers = Object.assign({ 'Content-Type': 'application/json' }, o.headers || {});
-    const t = token();
-    if (t) o.headers['Authorization'] = 'Bearer ' + t;
-
-    let res;
-    try {
-      res = await fetch(path, o);
-    } catch (e) {
-      throw new Error('网络不通，请检查服务是否在运行');
-    }
-    if (res.status === 401 || res.status === 403) {
-      logout(true);
-      throw new Error('登录已过期，请重新登录');
-    }
-    const text = await res.text();
-    let body = null;
-    try {
-      body = text ? JSON.parse(text.replace(BIG_INT, '$1"$2"')) : null;
-    } catch (e) { /* 非 JSON */ }
-    if (!body) {
-      if (!res.ok) throw new Error('服务返回 ' + res.status);
-      return null;
-    }
-    if (typeof body.code === 'number' && body.code !== 0) {
-      throw new Error(body.message || ('请求失败 code=' + body.code));
-    }
-    return body.data;
-  }
-
-  /* ===================== 日期 ===================== */
-  const pad = (n) => String(n).padStart(2, '0');
-  const iso = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-
-  function addDays(d, n) {
-    const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-    x.setDate(x.getDate() + n);
-    return x;
-  }
-
-  function presetRange(preset) {
-    const now = new Date();
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    switch (preset) {
-      case '7d': return [addDays(today, -6), today];
-      case 'month': return [new Date(today.getFullYear(), today.getMonth(), 1), today];
-      case 'lastMonth': return [new Date(today.getFullYear(), today.getMonth() - 1, 1),
-                                new Date(today.getFullYear(), today.getMonth(), 0)];
-      case 'year': return [new Date(today.getFullYear(), 0, 1), today];
-      default: return [addDays(today, -6), today];
-    }
-  }
-
-  /* ===================== 金额 ===================== */
-  const num = (v) => Number(v || 0);
-  const money = (v) => '¥' + num(v).toLocaleString('zh-CN',
-    { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-  /* 后端 rate 是 0.15 这种小数，界面上按百分比输入和展示 */
-  function rateText(r) {
-    if (!r) return '—';
-    return (num(r.rate) * 100).toFixed(num(r.rate) * 100 % 1 === 0 ? 0 : 2) + '%';
-  }
-
-  const BIZ = { PROJECT: '项目', CARD: '卡项', GOODS: '商品', ALL: '全部' };
-  const ROLE = { THERAPIST: '技师', CASHIER: '收银员' };
-  const REC_STATUS = {
-    0: { label: '未结算', cls: 'wait' },
-    1: { label: '已结算', cls: 'ok' },
-    2: { label: '已作废', cls: 'void' }
-  };
-  const SETTLE_STATUS = {
-    1: { label: '已结算', cls: 'ok' },
-    2: { label: '已撤销', cls: 'void' }
-  };
-
-  const state = {
-    tab: 'perf',
-    preset: 'month',
-    start: null,
-    end: null,
-    perf: [],
-    records: [],
-    settlements: [],
-    rules: [],
-    staff: [],
-    editingRuleId: null,
-    loading: false
-  };
-
-  /* ===================== 取数 ===================== */
-  async function load() {
-    if (state.loading) return;
-    state.loading = true;
-    $('reloadBtn').disabled = true;
-
-    const [start, end] = presetRange(state.preset);
-    state.start = start;
-    state.end = end;
-    const s = iso(start);
-    const e = iso(end);
-
-    $('rangeLabel').innerHTML = s === e
-      ? '统计 <b>' + esc(s) + '</b>'
-      : '<b>' + esc(s) + '</b> — <b>' + esc(e) + '</b>';
-
-    try {
-      const range = '&start=' + s + '&end=' + e;
-      const [perf, records, settlements, rules] = await Promise.all([
-        api('/admin/commission/performance?storeId=' + STORE_ID + range) || [],
-        api('/admin/commission/records' + '?start=' + s + '&end=' + e) || [],
-        api('/admin/commission/settlements' + '?start=' + s + '&end=' + e) || [],
-        api('/admin/commission/rules') || []
-      ]);
-      state.perf = perf;
-      state.records = records;
-      state.settlements = settlements;
-      state.rules = rules;
-      renderKpis();
-      renderPane();
-    } catch (e) {
-      toast(e.message, true);
-    } finally {
-      state.loading = false;
-      $('reloadBtn').disabled = false;
-    }
-  }
-
-  /* ===================== KPI ===================== */
-  function renderKpis() {
-    const perfAmount = state.perf.reduce((s, p) => s + num(p.performanceAmount), 0);
-    const commission = state.perf.reduce((s, p) => s + num(p.commissionAmount), 0);
-    const settled = state.perf.reduce((s, p) => s + num(p.settledAmount), 0);
-    const unsettled = state.perf.reduce((s, p) => s + num(p.unsettledAmount), 0);
-    const bizCount = state.perf.reduce((s, p) => s + num(p.bizCount), 0);
-
-    const cards = [
-      { lead: true, lbl: '应计提成', val: commission, cur: true,
-        sub: unsettled > 0 ? '待结算 ' + money(unsettled) : '已全部结算' },
-      { lbl: '业绩额', val: perfAmount, cur: true, sub: bizCount + ' 笔业务' },
-      { lbl: '已结算', val: settled, cur: true,
-        sub: commission > 0 ? (settled / commission * 100).toFixed(0) + '% 已结清' : '—' },
-      { lbl: '参与人数', val: state.perf.length, sub: '有业绩记录的员工' }
-    ];
-
-    $('kpis').innerHTML = cards.map((c) => {
-      const text = c.cur ? money(c.val) : String(c.val);
-      const body = c.cur
-        ? '<span class="cur">¥</span>' + esc(text.slice(1))
-        : esc(text);
-      return '<div class="kpi' + (c.lead ? ' lead' : '') + '">' +
-        '<div class="lbl">' + esc(c.lbl) + '</div>' +
-        '<div class="val">' + body + '</div>' +
-        '<div class="sub">' + esc(c.sub) + '</div>' +
-        '</div>';
-    }).join('');
-  }
-
-  /* ===================== 分栏 ===================== */
-  function renderPane() {
-    const note = $('paneNote');
-    const pane = $('pane');
-    note.textContent = '';
-
-    if (state.tab === 'perf') return renderPerf(pane, note);
-    if (state.tab === 'records') return renderRecords(pane, note);
-    if (state.tab === 'settle') return renderSettlements(pane, note);
-    return renderRules(pane, note);
-  }
-
-  function renderPerf(pane, note) {
-    $('paneTitle').textContent = '技师业绩';
-    const list = state.perf.slice().sort((a, b) => num(b.commissionAmount) - num(a.commissionAmount));
-
-    if (!list.length) {
-      pane.innerHTML = '<div class="empty"><span class="mark">·</span>这段时间没有产生提成</div>';
-      return;
-    }
-
-    note.textContent = list.length + ' 人';
-
-    const body = list.map((p) => {
-      const ratio = num(p.performanceAmount) > 0
-        ? (num(p.commissionAmount) / num(p.performanceAmount) * 100).toFixed(1) + '%'
-        : '—';
-      return '<tr>' +
-        '<td class="nm">' + esc(p.staffName || ('员工 #' + p.staffId)) + '</td>' +
-        '<td class="r">' + num(p.bizCount) + '</td>' +
-        '<td class="r">' + esc(money(p.performanceAmount)) + '</td>' +
-        '<td class="r">' + ratio + '</td>' +
-        '<td class="r">' + esc(money(p.commissionAmount)) + '</td>' +
-        '<td class="r">' + esc(money(p.settledAmount)) + '</td>' +
-        '<td class="r">' + (num(p.unsettledAmount) > 0
-          ? '<span class="badge wait">' + esc(money(p.unsettledAmount)) + '</span>'
-          : '<span class="badge off">已结清</span>') + '</td>' +
-        '<td class="acts">' +
-          (num(p.unsettledAmount) > 0
-            ? '<button class="btn sm" data-settle="' + esc(p.staffId) + '">结算</button>'
-            : '') +
-        '</td>' +
-        '</tr>';
-    }).join('');
-
-    const tBiz = list.reduce((s, p) => s + num(p.bizCount), 0);
-    const tPerf = list.reduce((s, p) => s + num(p.performanceAmount), 0);
-    const tComm = list.reduce((s, p) => s + num(p.commissionAmount), 0);
-    const tSettled = list.reduce((s, p) => s + num(p.settledAmount), 0);
-    const tUn = list.reduce((s, p) => s + num(p.unsettledAmount), 0);
-
-    pane.innerHTML = '<table class="tbl">' +
-      '<thead><tr><th>员工</th><th class="r">业务笔数</th><th class="r">业绩额</th>' +
-      '<th class="r">提成率</th><th class="r">应计提成</th><th class="r">已结算</th>' +
-      '<th class="r">待结算</th><th></th></tr></thead>' +
-      '<tbody>' + body + '</tbody>' +
-      '<tfoot><tr><td>合计</td><td class="r">' + tBiz + '</td><td class="r">' + esc(money(tPerf)) + '</td>' +
-      '<td class="r">' + (tPerf > 0 ? (tComm / tPerf * 100).toFixed(1) + '%' : '—') + '</td>' +
-      '<td class="r">' + esc(money(tComm)) + '</td><td class="r">' + esc(money(tSettled)) + '</td>' +
-      '<td class="r">' + esc(money(tUn)) + '</td><td></td></tr></tfoot></table>';
-
-    for (const b of pane.querySelectorAll('[data-settle]')) {
-      b.addEventListener('click', () => openSettle(b.dataset.settle));
-    }
-  }
-
-  function renderRecords(pane, note) {
-    $('paneTitle').textContent = '提成明细';
-    const list = state.records.slice().sort((a, b) =>
-      String(b.bizTime || '').localeCompare(String(a.bizTime || '')));
-
-    if (!list.length) {
-      pane.innerHTML = '<div class="empty"><span class="mark">·</span>这段时间没有提成记录</div>';
-      return;
-    }
-
-    note.textContent = list.length + ' 条';
-
-    const body = list.map((r) => {
-      const st = REC_STATUS[r.status] || { label: '未知', cls: 'off' };
-      /* 记录里只存了 rate，固定金额规则没有单价可看，别拿 fixedAmount 硬凑 */
-      const calc = r.calcType === 'FIXED'
-        ? '固定'
-        : rateText(r);
-      return '<tr>' +
-        '<td><span class="dim" style="margin:0">' + esc(String(r.bizTime || '').replace('T', ' ').slice(0, 16)) + '</span></td>' +
-        '<td class="nm">' + esc(r.staffName || ('员工 #' + r.staffId)) + '</td>' +
-        '<td>' + esc(r.projectName || '—') +
-          '<span class="dim">' + esc(BIZ[r.itemType] || r.itemType || '') + '</span></td>' +
-        '<td class="r">' + esc(money(r.baseAmount)) + '</td>' +
-        '<td class="r">' + calc + '</td>' +
-        '<td class="r">' + esc(money(r.commissionAmount)) + '</td>' +
-        '<td class="r"><span class="badge ' + st.cls + '">' + esc(st.label) + '</span></td>' +
-        '</tr>';
-    }).join('');
-
-    pane.innerHTML = '<table class="tbl">' +
-      '<thead><tr><th>时间</th><th>员工</th><th>计提对象</th><th class="r">基数</th>' +
-      '<th class="r">比例</th><th class="r">提成</th><th class="r">状态</th></tr></thead>' +
-      '<tbody>' + body + '</tbody></table>';
-  }
-
-  function renderSettlements(pane, note) {
-    $('paneTitle').textContent = '结算单';
-    const list = state.settlements.slice().sort((a, b) =>
-      String(b.settleNo || '').localeCompare(String(a.settleNo || '')));
-
-    if (!list.length) {
-      pane.innerHTML = '<div class="empty"><span class="mark">·</span>这段时间没有结算单' +
-        '<br><span style="font-size:var(--fs-meta)">可在「业绩」里点某个人的「结算」发起</span></div>';
-      return;
-    }
-
-    note.textContent = list.length + ' 张';
-
-    const body = list.map((s) => {
-      const st = SETTLE_STATUS[s.status] || { label: '未知', cls: 'off' };
-      const canRevoke = s.status === 1;
-      return '<tr>' +
-        '<td class="nm"><span class="badge t">' + esc(s.settleNo) + '</span></td>' +
-        '<td>' + esc(s.staffName || ('员工 #' + s.staffId)) + '</td>' +
-        '<td><span class="dim" style="margin:0">' + esc(s.periodStart) + ' — ' + esc(s.periodEnd) + '</span></td>' +
-        '<td class="r">' + num(s.recordCount) + '</td>' +
-        '<td class="r">' + esc(money(s.totalAmount)) + '</td>' +
-        '<td class="r"><span class="badge ' + st.cls + '">' + esc(st.label) + '</span></td>' +
-        '<td class="acts">' + (canRevoke
-          ? '<button class="btn sm danger" data-revoke="' + esc(s.id) + '">撤销</button>'
-          : '') + '</td>' +
-        '</tr>';
-    }).join('');
-
-    const total = list.filter((s) => s.status === 1)
-      .reduce((sum, s) => sum + num(s.totalAmount), 0);
-
-    pane.innerHTML = '<table class="tbl">' +
-      '<thead><tr><th>结算单号</th><th>员工</th><th>区间</th><th class="r">记录数</th>' +
-      '<th class="r">金额</th><th class="r">状态</th><th></th></tr></thead>' +
-      '<tbody>' + body + '</tbody>' +
-      '<tfoot><tr><td colspan="4">有效结算合计</td><td class="r">' + esc(money(total)) + '</td>' +
-      '<td></td><td></td></tr></tfoot></table>';
-
-    for (const b of pane.querySelectorAll('[data-revoke]')) {
-      b.addEventListener('click', () => revoke(b.dataset.revoke));
-    }
-  }
-
-  function renderRules(pane, note) {
-    $('paneTitle').textContent = '提成规则';
-    const list = state.rules.slice().sort((a, b) =>
-      (num(b.priority) - num(a.priority)) || (num(a.id) - num(b.id)));
-
-    if (!list.length) {
-      pane.innerHTML = '<div class="empty"><span class="mark">·</span>还没有配置提成规则' +
-        '<br><span style="font-size:var(--fs-meta)">没有规则就不会产生提成</span></div>';
-      note.textContent = '';
-      return;
-    }
-
-    note.innerHTML = '<button class="btn sm" id="newRule">新建规则</button>';
-
-    const body = list.map((r) => {
-      const off = num(r.status) !== 1;
-      const calc = r.calcType === 'FIXED'
-        ? esc(money(r.fixedAmount)) + '<span class="dim">/件</span>'
-        : rateText(r);
-      return '<tr' + (off ? ' style="opacity:.6"' : '') + '>' +
-        '<td class="nm">' + esc(r.ruleName) + '</td>' +
-        '<td>' + esc(BIZ[r.bizType] || r.bizType) + '</td>' +
-        '<td>' + esc(ROLE[r.roleCode] || r.roleCode || '—') + '</td>' +
-        '<td class="r">' + calc + '</td>' +
-        '<td class="r">' + num(r.priority) + '</td>' +
-        '<td class="r">' + (off
-          ? '<span class="badge off">停用</span>'
-          : '<span class="badge ok">启用</span>') + '</td>' +
-        '<td class="acts">' +
-          '<button class="btn sm quiet" data-edit="' + esc(r.id) + '">修改</button>' +
-          (off ? '' : '<button class="btn sm danger" data-off="' + esc(r.id) + '">停用</button>') +
-        '</td>' +
-        '</tr>';
-    }).join('');
-
-    pane.innerHTML = '<table class="tbl">' +
-      '<thead><tr><th>规则名称</th><th>业务类型</th><th>角色</th><th class="r">提成</th>' +
-      '<th class="r">优先级</th><th class="r">状态</th><th></th></tr></thead>' +
-      '<tbody>' + body + '</tbody></table>';
-
-    $('newRule').addEventListener('click', () => openRule(null));
-    for (const b of pane.querySelectorAll('[data-edit]')) {
-      b.addEventListener('click', () => openRule(b.dataset.edit));
-    }
-    for (const b of pane.querySelectorAll('[data-off]')) {
-      b.addEventListener('click', () => disableRule(b.dataset.off));
-    }
-  }
-
-  /* ===================== 规则弹窗 ===================== */
-  function openRule(id) {
-    state.editingRuleId = id || null;
-    $('ruleErr').textContent = '';
-    const r = id ? state.rules.find((x) => String(x.id) === String(id)) : null;
-
-    $('ruleTitle').textContent = r ? '修改提成规则' : '新建提成规则';
-    $('rName').value = r ? (r.ruleName || '') : '';
-    $('rBiz').value = r ? (r.bizType || 'PROJECT') : 'PROJECT';
-    $('rRole').value = r ? (r.roleCode || 'THERAPIST') : 'THERAPIST';
-    $('rCalc').value = r ? (r.calcType || 'RATE') : 'RATE';
-    $('rPriority').value = r ? num(r.priority) : 10;
-    $('rRate').value = r ? (num(r.rate) * 100) : 15;
-    $('rFixed').value = r ? num(r.fixedAmount) : 5;
-    syncCalcFields();
-    $('ruleMask').hidden = false;
-    $('rName').focus();
-  }
-
-  function syncCalcFields() {
-    const isFixed = $('rCalc').value === 'FIXED';
-    $('rateField').hidden = isFixed;
-    $('fixedField').hidden = !isFixed;
-    $('ruleHint').textContent = isFixed
-      ? '固定金额按件计提，5 表示每件提 5 元。'
-      : '比例按营业额计算，15 表示提 15%。';
-  }
-
-  $('rCalc').addEventListener('change', syncCalcFields);
-
-  $('ruleSave').addEventListener('click', async () => {
-    const btn = $('ruleSave');
-    $('ruleErr').textContent = '';
-
-    const name = $('rName').value.trim();
-    if (!name) { $('ruleErr').textContent = '请填写规则名称'; return; }
-
-    const calcType = $('rCalc').value;
-    const ratePct = Number($('rRate').value);
-    const fixed = Number($('rFixed').value);
-
-    if (calcType === 'RATE' && (!isFinite(ratePct) || ratePct < 0 || ratePct > 100)) {
-      $('ruleErr').textContent = '提成比例应在 0–100 之间';
-      return;
-    }
-    if (calcType === 'FIXED' && (!isFinite(fixed) || fixed < 0)) {
-      $('ruleErr').textContent = '固定金额不能为负';
-      return;
-    }
-
-    /* 后端收的是小数比例（0.15），界面上填的是百分数，这里换算 */
-    const payload = {
-      storeId: STORE_ID,
-      ruleName: name,
-      roleCode: $('rRole').value,
-      bizType: $('rBiz').value,
-      calcType: calcType,
-      rate: calcType === 'RATE' ? ratePct / 100 : 0,
-      fixedAmount: calcType === 'FIXED' ? fixed : 0,
-      priority: Number($('rPriority').value) || 0,
-      status: 1
+    const state = {
+      tab: 'perf', preset: 'month', start: null, end: null,
+      perf: [], records: [], settlements: [], rules: [], loading: false
     };
 
-    btn.disabled = true;
-    btn.textContent = '保存中…';
-    try {
-      if (state.editingRuleId) {
-        await api('/admin/commission/rules/' + state.editingRuleId,
-          { method: 'PUT', body: JSON.stringify(payload) });
-        toast('规则已更新');
-      } else {
-        await api('/admin/commission/rules', { method: 'POST', body: JSON.stringify(payload) });
-        toast('规则已创建');
+    /* ===================== 日期 ===================== */
+    const pad = (n) => String(n).padStart(2, '0');
+    const iso = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    const addDays = (d, n) => {
+      const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+      x.setDate(x.getDate() + n);
+      return x;
+    };
+    const todayDate = () => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); };
+
+    function presetRange(preset) {
+      const t = todayDate();
+      switch (preset) {
+        case '7d': return [addDays(t, -6), t];
+        case 'month': return [new Date(t.getFullYear(), t.getMonth(), 1), t];
+        case 'lastMonth': return [new Date(t.getFullYear(), t.getMonth() - 1, 1), new Date(t.getFullYear(), t.getMonth(), 0)];
+        case 'year': return [new Date(t.getFullYear(), 0, 1), t];
+        default: return [addDays(t, -6), t];
       }
-      $('ruleMask').hidden = true;
-      await load();
-    } catch (e) {
-      $('ruleErr').textContent = e.message;
-    } finally {
-      btn.disabled = false;
-      btn.textContent = '保存';
     }
-  });
 
-  async function disableRule(id) {
-    const r = state.rules.find((x) => String(x.id) === String(id));
-    if (!confirm('停用规则「' + (r ? r.ruleName : id) + '」？\n\n已产生的提成记录不受影响，之后的新业务不再按这条计提。')) return;
-    try {
-      await api('/admin/commission/rules/' + id, { method: 'DELETE' });
-      toast('规则已停用');
-      await load();
-    } catch (e) {
-      toast(e.message, true);
+    const picker = () => $('#rangePicker');
+    function currentRange() {
+      const btn = picker();
+      return { start: (btn && btn.dataset.start) || '', end: (btn && btn.dataset.end) || '' };
     }
-  }
-
-  /* ===================== 结算弹窗 ===================== */
-  async function openSettle(staffId) {
-    $('settleErr').textContent = '';
-    const sel = $('sStaff');
-    sel.textContent = '';
-
-    /* 员工下拉用业绩里出现过的人，避免为选人再引一个接口 */
-    const people = state.perf.slice();
-    if (!people.length) {
-      $('settleErr').textContent = '这段时间没有可结算的业绩';
+    function setRange(start, end) {
+      const btn = picker();
+      if (btn && window.MoxiDateRange) MoxiDateRange.set(btn, start, end);
     }
-    for (const p of people) {
-      const o = document.createElement('option');
-      o.value = String(p.staffId);
-      o.textContent = (p.staffName || ('员工 #' + p.staffId)) +
-        ' · 待结 ' + money(p.unsettledAmount);
-      sel.append(o);
+    function matchPreset(start, end) {
+      if (!start || !end) return '';
+      return Object.keys(PRESETS).find((k) => {
+        const pair = presetRange(k);
+        return iso(pair[0]) === start && iso(pair[1]) === end;
+      }) || '';
     }
-    if (staffId) sel.value = String(staffId);
+    function syncSegs() {
+      $$('#rangeSeg [data-preset]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.preset === state.preset)));
+    }
+    function refreshBtns(disabled) {
+      $$('[data-action="refresh"]').forEach((b) => { b.disabled = disabled; });
+    }
 
-    $('sStart').value = iso(state.start);
-    $('sEnd').value = iso(state.end);
-    $('sRemark').value = '';
-    $('settleMask').hidden = false;
-  }
+    /* ===================== 金额 / 文案 ===================== */
+    /* 后端 rate 是 0.15 这种小数，界面上按百分比输入和展示 */
+    function rateText(r) {
+      if (!r) return '—';
+      return (num(r.rate) * 100).toFixed(num(r.rate) * 100 % 1 === 0 ? 0 : 2) + '%';
+    }
+    function emptyHtml(title, desc, retry) {
+      return '<div class="empty">' + icon('empty') + '<b>' + esc(title) + '</b><p>' + esc(desc || '') + '</p>'
+        + (retry ? '<button class="btn" data-action="refresh">' + icon('refresh') + '重试</button>' : '') + '</div>';
+    }
 
-  $('settleSave').addEventListener('click', async () => {
-    const btn = $('settleSave');
-    $('settleErr').textContent = '';
+    /* ===================== 取数 ===================== */
+    async function load() {
+      if (state.loading) return;
+      let range = currentRange();
+      if (!range.start || !range.end) {
+        const pair = presetRange(state.preset || 'month');
+        range = { start: iso(pair[0]), end: iso(pair[1]) };
+        setRange(range.start, range.end);
+      }
+      const s = range.start, e = range.end;
+      state.start = s;
+      state.end = e;
+      state.loading = true;
+      refreshBtns(true);
 
-    if (!$('sStaff').value) { $('settleErr').textContent = '请选择员工'; return; }
-    const s = $('sStart').value;
-    const e = $('sEnd').value;
-    if (!s || !e) { $('settleErr').textContent = '请选择起止日期'; return; }
-    if (e < s) { $('settleErr').textContent = '结束日期不能早于开始日期'; return; }
+      $('#rangeLabel').innerHTML = s === e
+        ? '统计 <b>' + esc(s) + '</b>'
+        : '<b>' + esc(s) + '</b> — <b>' + esc(e) + '</b>';
 
-    btn.disabled = true;
-    btn.textContent = '生成中…';
-    try {
-      const res = await api('/admin/commission/settlements', {
-        method: 'POST',
-        body: JSON.stringify({
-          staffId: $('sStaff').value,
-          start: s,
-          end: e,
-          remark: $('sRemark').value.trim() || null
-        })
+      try {
+        const sq = encodeURIComponent(s), eq = encodeURIComponent(e);
+        const [perf, records, settlements, rules] = await Promise.all([
+          api('/admin/commission/performance?storeId=' + STORE_ID + '&start=' + sq + '&end=' + eq) || [],
+          api('/admin/commission/records?start=' + sq + '&end=' + eq) || [],
+          api('/admin/commission/settlements?start=' + sq + '&end=' + eq) || [],
+          api('/admin/commission/rules') || []
+        ]);
+        state.perf = perf || [];
+        state.records = records || [];
+        state.settlements = settlements || [];
+        state.rules = rules || [];
+        renderNotice();
+        renderSummary();
+        renderPane();
+      } catch (ex) {
+        toast(ex.message);
+        const pane = $('#pane');
+        if (pane && !pane.firstElementChild) {
+          pane.innerHTML = emptyHtml('加载失败', ex.message, true);
+        }
+      } finally {
+        state.loading = false;
+        refreshBtns(false);
+      }
+    }
+
+    function renderShell() {
+      $('#commHead').innerHTML = pageHeader('提成管理', iconBtn('refresh', 'refresh', '刷新提成数据'));
+    }
+
+    /* ===================== 汇总 ===================== */
+    function renderNotice() {
+      $('#commNotice').innerHTML = canMoney() ? ''
+        : '<div class="notice-box">' + icon('coin') + '<span>当前账号不显示营业额，金额相关指标已隐藏。</span></div>';
+    }
+    function renderSummary() {
+      const moneyOk = canMoney();
+      const perfAmount = state.perf.reduce((s, p) => s + num(p.performanceAmount), 0);
+      const commission = state.perf.reduce((s, p) => s + num(p.commissionAmount), 0);
+      const settled = state.perf.reduce((s, p) => s + num(p.settledAmount), 0);
+      const unsettled = state.perf.reduce((s, p) => s + num(p.unsettledAmount), 0);
+      const bizCount = state.perf.reduce((s, p) => s + num(p.bizCount), 0);
+      const items = [
+        ['应计提成', moneyOk ? currency(commission) : '—',
+          moneyOk ? (unsettled > 0 ? '待结算 ' + money(unsettled) : '已全部结算') : '当前账号不显示营业额', 'coin'],
+        ['业绩额', moneyOk ? currency(perfAmount) : '—', moneyOk ? bizCount + ' 笔业务' : '当前账号不显示营业额', 'trend'],
+        ['已结算', moneyOk ? currency(settled) : '—',
+          moneyOk ? (commission > 0 ? (settled / commission * 100).toFixed(0) + '% 已结清' : '—') : '—', 'check'],
+        ['参与人数', num(state.perf.length) + '<small>人</small>', '有业绩记录的员工', 'users']
+      ];
+      $('#commSummary').innerHTML = summary(items);
+    }
+
+    /* ===================== 分栏 ===================== */
+    function renderPane() {
+      const count = $('#paneCount'), tools = $('#paneTools');
+      count.textContent = '';
+      tools.innerHTML = '';
+      if (state.tab === 'perf') return renderPerf();
+      if (state.tab === 'records') return renderRecords();
+      if (state.tab === 'settle') return renderSettlements();
+      return renderRules();
+    }
+
+    function renderPerf() {
+      $('#paneTitle').textContent = '技师业绩';
+      const list = state.perf.slice().sort((a, b) => num(b.commissionAmount) - num(a.commissionAmount));
+      if (!list.length) {
+        $('#pane').innerHTML = emptyHtml('这段时间没有产生提成', '换个日期区间，或先配置提成规则');
+        return;
+      }
+      const moneyOk = canMoney();
+      $('#paneCount').textContent = list.length + ' 人';
+      const moneyCell = (v) => (moneyOk ? esc(money(v)) : '—');
+      const body = list.map((p) => {
+        const ratio = num(p.performanceAmount) > 0
+          ? (num(p.commissionAmount) / num(p.performanceAmount) * 100).toFixed(1) + '%'
+          : '—';
+        return '<tr>'
+          + '<td>' + esc(p.staffName || ('员工 #' + p.staffId)) + '</td>'
+          + '<td class="numeric">' + num(p.bizCount) + '</td>'
+          + '<td class="numeric">' + moneyCell(p.performanceAmount) + '</td>'
+          + '<td class="numeric">' + (moneyOk ? ratio : '—') + '</td>'
+          + '<td class="numeric">' + moneyCell(p.commissionAmount) + '</td>'
+          + '<td class="numeric">' + moneyCell(p.settledAmount) + '</td>'
+          + '<td class="numeric">' + (moneyOk
+            ? (num(p.unsettledAmount) > 0
+              ? '<span class="tag warn">' + esc(money(p.unsettledAmount)) + '</span>'
+              : '<span class="tag muted">已结清</span>')
+            : '—') + '</td>'
+          + '<td class="acts">' + (num(p.unsettledAmount) > 0
+            ? '<button class="btn sm" data-action="settle" data-id="' + esc(p.staffId) + '">结算</button>'
+            : '') + '</td>'
+          + '</tr>';
+      }).join('');
+      const tBiz = list.reduce((s, p) => s + num(p.bizCount), 0);
+      const tPerf = list.reduce((s, p) => s + num(p.performanceAmount), 0);
+      const tComm = list.reduce((s, p) => s + num(p.commissionAmount), 0);
+      const tSettled = list.reduce((s, p) => s + num(p.settledAmount), 0);
+      const tUn = list.reduce((s, p) => s + num(p.unsettledAmount), 0);
+      $('#pane').innerHTML = '<div class="table-wrap"><table class="comm-table">'
+        + '<thead><tr><th>员工</th><th class="numeric">业务笔数</th><th class="numeric">业绩额</th>'
+        + '<th class="numeric">提成率</th><th class="numeric">应计提成</th><th class="numeric">已结算</th>'
+        + '<th class="numeric">待结算</th><th></th></tr></thead>'
+        + '<tbody>' + body + '</tbody>'
+        + '<tfoot><tr><td>合计</td><td class="numeric">' + tBiz + '</td><td class="numeric">' + moneyCell(tPerf) + '</td>'
+        + '<td class="numeric">' + (moneyOk && tPerf > 0 ? (tComm / tPerf * 100).toFixed(1) + '%' : '—') + '</td>'
+        + '<td class="numeric">' + moneyCell(tComm) + '</td><td class="numeric">' + moneyCell(tSettled) + '</td>'
+        + '<td class="numeric">' + moneyCell(tUn) + '</td><td></td></tr></tfoot></table></div>';
+    }
+
+    function renderRecords() {
+      $('#paneTitle').textContent = '提成明细';
+      const list = state.records.slice().sort((a, b) =>
+        String(b.bizTime || '').localeCompare(String(a.bizTime || '')));
+      if (!list.length) {
+        $('#pane').innerHTML = emptyHtml('这段时间没有提成记录', '有业务核销后才会产生提成');
+        return;
+      }
+      const moneyOk = canMoney();
+      $('#paneCount').textContent = list.length + ' 条';
+      const body = list.map((r) => {
+        const st = REC_STATUS[r.status] || ['未知', 'muted'];
+        /* 记录里只存了 rate，固定金额规则没有单价可看，别拿 fixedAmount 硬凑 */
+        const calc = r.calcType === 'FIXED' ? '固定' : rateText(r);
+        return '<tr>'
+          + '<td>' + esc(dateTimeStr(r.bizTime)) + '</td>'
+          + '<td>' + esc(r.staffName || ('员工 #' + r.staffId)) + '</td>'
+          + '<td>' + esc(r.projectName || '—') + '<span class="muted">' + esc(BIZ[r.itemType] || r.itemType || '') + '</span></td>'
+          + '<td class="numeric">' + (moneyOk ? esc(money(r.baseAmount)) : '—') + '</td>'
+          + '<td class="numeric">' + calc + '</td>'
+          + '<td class="numeric">' + (moneyOk ? esc(money(r.commissionAmount)) : '—') + '</td>'
+          + '<td class="numeric"><span class="tag ' + st[1] + '">' + esc(st[0]) + '</span></td>'
+          + '</tr>';
+      }).join('');
+      $('#pane').innerHTML = '<div class="table-wrap"><table class="comm-table">'
+        + '<thead><tr><th>时间</th><th>员工</th><th>计提对象</th><th class="numeric">基数</th>'
+        + '<th class="numeric">比例</th><th class="numeric">提成</th><th class="numeric">状态</th></tr></thead>'
+        + '<tbody>' + body + '</tbody></table></div>';
+    }
+
+    function renderSettlements() {
+      $('#paneTitle').textContent = '结算单';
+      const list = state.settlements.slice().sort((a, b) =>
+        String(b.settleNo || '').localeCompare(String(a.settleNo || '')));
+      if (!list.length) {
+        $('#pane').innerHTML = emptyHtml('这段时间没有结算单', '可在「业绩」里点某个人的「结算」发起');
+        return;
+      }
+      const moneyOk = canMoney();
+      $('#paneCount').textContent = list.length + ' 张';
+      const body = list.map((s) => {
+        const st = SETTLE_STATUS[s.status] || ['未知', 'muted'];
+        const canRevoke = s.status === 1;
+        return '<tr>'
+          + '<td><span class="tag muted">' + esc(s.settleNo) + '</span></td>'
+          + '<td>' + esc(s.staffName || ('员工 #' + s.staffId)) + '</td>'
+          + '<td><span class="muted">' + esc(s.periodStart) + ' — ' + esc(s.periodEnd) + '</span></td>'
+          + '<td class="numeric">' + num(s.recordCount) + '</td>'
+          + '<td class="numeric">' + (moneyOk ? esc(money(s.totalAmount)) : '—') + '</td>'
+          + '<td class="numeric"><span class="tag ' + st[1] + '">' + esc(st[0]) + '</span></td>'
+          + '<td class="acts">' + (canRevoke
+            ? '<button class="btn sm danger" data-action="revoke" data-id="' + esc(s.id) + '">撤销</button>'
+            : '') + '</td>'
+          + '</tr>';
+      }).join('');
+      const total = list.filter((s) => s.status === 1)
+        .reduce((sum, s) => sum + num(s.totalAmount), 0);
+      $('#pane').innerHTML = '<div class="table-wrap"><table class="comm-table">'
+        + '<thead><tr><th>结算单号</th><th>员工</th><th>区间</th><th class="numeric">记录数</th>'
+        + '<th class="numeric">金额</th><th class="numeric">状态</th><th></th></tr></thead>'
+        + '<tbody>' + body + '</tbody>'
+        + '<tfoot><tr><td colspan="4">有效结算合计</td><td class="numeric">'
+        + (moneyOk ? esc(money(total)) : '—') + '</td><td></td><td></td></tr></tfoot></table></div>';
+    }
+
+    function renderRules() {
+      $('#paneTitle').textContent = '提成规则';
+      /* 规则为空时也要能新建，否则永远没有第一条规则 */
+      $('#paneTools').innerHTML = actionBtn('new-rule', '新建规则', 'plus', 'btn primary');
+      const list = state.rules.slice().sort((a, b) =>
+        (num(b.priority) - num(a.priority)) || (num(a.id) - num(b.id)));
+      if (!list.length) {
+        $('#pane').innerHTML = emptyHtml('还没有配置提成规则', '没有规则就不会产生提成');
+        return;
+      }
+      $('#paneCount').textContent = list.length + ' 条';
+      const body = list.map((r) => {
+        const off = num(r.status) !== 1;
+        const calc = r.calcType === 'FIXED'
+          ? esc(money(r.fixedAmount)) + '<span class="muted">/件</span>'
+          : rateText(r);
+        return '<tr' + (off ? ' class="off"' : '') + '>'
+          + '<td>' + esc(r.ruleName) + '</td>'
+          + '<td>' + esc(BIZ[r.bizType] || r.bizType || '—') + '</td>'
+          + '<td>' + esc(ROLE[r.roleCode] || r.roleCode || '—') + '</td>'
+          + '<td class="numeric">' + calc + '</td>'
+          + '<td class="numeric">' + num(r.priority) + '</td>'
+          + '<td class="numeric">' + (off
+            ? '<span class="tag muted">停用</span>'
+            : '<span class="tag ok">启用</span>') + '</td>'
+          + '<td class="acts">'
+          + '<button class="btn sm quiet" data-action="edit-rule" data-id="' + esc(r.id) + '">修改</button>'
+          + (off ? '' : '<button class="btn sm danger" data-action="off-rule" data-id="' + esc(r.id) + '">停用</button>')
+          + '</td>'
+          + '</tr>';
+      }).join('');
+      $('#pane').innerHTML = '<div class="table-wrap"><table class="comm-table">'
+        + '<thead><tr><th>规则名称</th><th>业务类型</th><th>角色</th><th class="numeric">提成</th>'
+        + '<th class="numeric">优先级</th><th class="numeric">状态</th><th></th></tr></thead>'
+        + '<tbody>' + body + '</tbody></table></div>';
+    }
+
+    /* ===================== 规则弹窗 ===================== */
+    function openRule(id) {
+      const r = id ? state.rules.find((x) => String(x.id) === String(id)) : null;
+      const cur = r || { ruleName: '', bizType: 'PROJECT', roleCode: 'THERAPIST', calcType: 'RATE', priority: 10, rate: 0.15, fixedAmount: 5 };
+      const options = (map, value) => Object.keys(map).map((k) =>
+        '<option value="' + k + '"' + (value === k ? ' selected' : '') + '>' + esc(map[k]) + '</option>').join('');
+      const html = '<form id="ruleForm" autocomplete="off">'
+        + '<label class="field"><span>规则名称</span><input name="ruleName" type="text" placeholder="如：技师项目提成 15%" value="'
+        + esc(cur.ruleName || '') + '"></label>'
+        + '<div class="field-row">'
+        + '<label class="field"><span>业务类型</span><select name="bizType">' + options(BIZ, cur.bizType || 'PROJECT') + '</select></label>'
+        + '<label class="field"><span>适用角色</span><select name="roleCode">' + options(ROLE, cur.roleCode || 'THERAPIST') + '</select></label>'
+        + '</div>'
+        + '<div class="field-row">'
+        + '<label class="field"><span>计算方式</span><select name="calcType">'
+        + '<option value="RATE"' + (cur.calcType !== 'FIXED' ? ' selected' : '') + '>按比例</option>'
+        + '<option value="FIXED"' + (cur.calcType === 'FIXED' ? ' selected' : '') + '>固定金额</option>'
+        + '</select></label>'
+        + '<label class="field"><span>优先级</span><input name="priority" type="number" min="0" step="1" value="'
+        + esc(num(cur.priority)) + '"></label>'
+        + '</div>'
+        + '<label class="field" id="rateField"><span>提成比例（%）</span><input name="rate" type="number" min="0" max="100" step="0.5" value="'
+        + esc(r ? num(r.rate) * 100 : 15) + '"></label>'
+        + '<label class="field" id="fixedField" hidden><span>每件固定金额（元）</span><input name="fixedAmount" type="number" min="0" step="0.5" value="'
+        + esc(r ? num(r.fixedAmount) : 5) + '"></label>'
+        + '<p class="form-hint" id="ruleHint">比例按营业额计算，15 表示提 15%。</p>'
+        + '<p class="form-error" role="alert"></p>'
+        + '<div class="drawer-ops"><button type="button" class="btn" data-action="close">取消</button>'
+        + '<button class="btn primary" type="submit">保存</button></div></form>';
+      showModal(r ? '修改提成规则' : '新建提成规则', html, true);
+      const form = $('#ruleForm');
+      const calcSel = form.elements.calcType;
+      const syncCalc = () => {
+        const isFixed = calcSel.value === 'FIXED';
+        $('#rateField').hidden = isFixed;
+        $('#fixedField').hidden = !isFixed;
+        $('#ruleHint').textContent = isFixed
+          ? '固定金额按件计提，5 表示每件提 5 元。'
+          : '比例按营业额计算，15 表示提 15%。';
+      };
+      calcSel.addEventListener('change', syncCalc);
+      syncCalc();
+      form.elements.ruleName.focus();
+
+      form.onsubmit = async (ev) => {
+        ev.preventDefault();
+        const err = form.querySelector('.form-error');
+        err.textContent = '';
+        const name = form.elements.ruleName.value.trim();
+        if (!name) { err.textContent = '请填写规则名称'; return; }
+        const calcType = calcSel.value;
+        const ratePct = Number(form.elements.rate.value);
+        const fixed = Number(form.elements.fixedAmount.value);
+        if (calcType === 'RATE' && (!isFinite(ratePct) || ratePct < 0 || ratePct > 100)) {
+          err.textContent = '提成比例应在 0–100 之间';
+          return;
+        }
+        if (calcType === 'FIXED' && (!isFinite(fixed) || fixed < 0)) {
+          err.textContent = '固定金额不能为负';
+          return;
+        }
+        /* 后端收的是小数比例（0.15），界面上填的是百分数，这里换算 */
+        const payload = {
+          storeId: STORE_ID,
+          ruleName: name,
+          roleCode: form.elements.roleCode.value,
+          bizType: form.elements.bizType.value,
+          calcType: calcType,
+          rate: calcType === 'RATE' ? ratePct / 100 : 0,
+          fixedAmount: calcType === 'FIXED' ? fixed : 0,
+          priority: Number(form.elements.priority.value) || 0,
+          status: 1
+        };
+        const btn = form.querySelector('button.btn.primary');
+        if (btn) { btn.disabled = true; btn.textContent = '保存中…'; }
+        try {
+          if (r) {
+            await api('/admin/commission/rules/' + encodeURIComponent(r.id), { method: 'PUT', body: JSON.stringify(payload) });
+            toast('规则已更新');
+          } else {
+            await api('/admin/commission/rules', { method: 'POST', body: JSON.stringify(payload) });
+            toast('规则已创建');
+          }
+          closeModal();
+          await load();
+        } catch (ex) {
+          err.textContent = ex.message;
+          if (btn) { btn.disabled = false; btn.textContent = '保存'; }
+        }
+      };
+    }
+
+    async function disableRule(id) {
+      const r = state.rules.find((x) => String(x.id) === String(id));
+      if (!confirm('停用规则「' + (r ? r.ruleName : id) + '」？\n\n已产生的提成记录不受影响，之后的新业务不再按这条计提。')) return;
+      try {
+        await api('/admin/commission/rules/' + encodeURIComponent(id), { method: 'DELETE' });
+        toast('规则已停用');
+        await load();
+      } catch (ex) { toast(ex.message); }
+    }
+
+    /* ===================== 结算弹窗 ===================== */
+    function openSettle(staffId) {
+      const people = state.perf.slice();
+      const options = people.map((p) => '<option value="' + esc(p.staffId) + '">'
+        + esc((p.staffName || ('员工 #' + p.staffId)) + ' · 待结 ' + money(p.unsettledAmount)) + '</option>').join('');
+      const html = '<form id="settleForm" autocomplete="off">'
+        + '<p class="form-hint">把区间内未结算的提成记录打成一张结算单。</p>'
+        + '<label class="field"><span>员工</span><select name="staffId">' + (options || '<option value="">没有可结算的员工</option>') + '</select></label>'
+        + '<div class="field-row">'
+        + '<label class="field"><span>开始日期</span><input name="start" type="date" value="' + esc(state.start || '') + '"></label>'
+        + '<label class="field"><span>结束日期</span><input name="end" type="date" value="' + esc(state.end || '') + '"></label>'
+        + '</div>'
+        + '<label class="field"><span>备注</span><input name="remark" type="text" placeholder="选填，如：12 月上半月"></label>'
+        + '<p class="form-error" role="alert">' + (people.length ? '' : '这段时间没有可结算的业绩') + '</p>'
+        + '<div class="drawer-ops"><button type="button" class="btn" data-action="close">取消</button>'
+        + '<button class="btn primary" type="submit">生成结算单</button></div></form>';
+      showModal('发起结算', html);
+      const form = $('#settleForm');
+      if (staffId) form.elements.staffId.value = String(staffId);
+
+      form.onsubmit = async (ev) => {
+        ev.preventDefault();
+        const err = form.querySelector('.form-error');
+        err.textContent = '';
+        if (!form.elements.staffId.value) { err.textContent = '请选择员工'; return; }
+        const s = form.elements.start.value;
+        const e = form.elements.end.value;
+        if (!s || !e) { err.textContent = '请选择起止日期'; return; }
+        if (e < s) { err.textContent = '结束日期不能早于开始日期'; return; }
+        const btn = form.querySelector('button.btn.primary');
+        if (btn) { btn.disabled = true; btn.textContent = '生成中…'; }
+        try {
+          const res = await api('/admin/commission/settlements', {
+            method: 'POST',
+            body: JSON.stringify({
+              staffId: form.elements.staffId.value,
+              start: s,
+              end: e,
+              remark: form.elements.remark.value.trim() || null
+            })
+          });
+          toast('结算单 ' + (res && res.settleNo ? res.settleNo : '') + ' 已生成，共 '
+            + (res ? res.recordCount : 0) + ' 条 ' + money(res ? res.totalAmount : 0));
+          closeModal();
+          await load();
+        } catch (ex) {
+          err.textContent = ex.message;
+          if (btn) { btn.disabled = false; btn.textContent = '生成结算单'; }
+        }
+      };
+    }
+
+    async function revoke(id) {
+      const s = state.settlements.find((x) => String(x.id) === String(id));
+      if (!confirm('撤销结算单「' + (s ? s.settleNo : id) + '」？\n\n撤销后这些提成记录回到未结算状态，可以重新结算。')) return;
+      try {
+        await api('/admin/commission/settlements/' + encodeURIComponent(id) + '/revoke', {
+          method: 'POST', body: JSON.stringify({ reason: '管理员撤销' })
+        });
+        toast('结算单已撤销');
+        await load();
+      } catch (ex) { toast(ex.message); }
+    }
+
+    /* ===================== 区间切换 ===================== */
+    function initRange() {
+      const btn = picker();
+      const pair = presetRange(state.preset);
+      setRange(iso(pair[0]), iso(pair[1]));
+      syncSegs();
+      btn.addEventListener('dr:change', (e) => {
+        const detail = e.detail || {};
+        if (!detail.start || !detail.end) { toast('请选择完整的日期区间'); return; }
+        state.preset = matchPreset(detail.start, detail.end);
+        syncSegs();
+        load();
       });
-      toast('结算单 ' + (res && res.settleNo ? res.settleNo : '') + ' 已生成，共 ' +
-        (res ? res.recordCount : 0) + ' 条 ' + money(res ? res.totalAmount : 0));
-      $('settleMask').hidden = true;
-      await load();
-    } catch (e2) {
-      $('settleErr').textContent = e2.message;
-    } finally {
-      btn.disabled = false;
-      btn.textContent = '生成结算单';
     }
-  });
 
-  async function revoke(id) {
-    const s = state.settlements.find((x) => String(x.id) === String(id));
-    if (!confirm('撤销结算单「' + (s ? s.settleNo : id) + '」？\n\n撤销后这些提成记录回到未结算状态，可以重新结算。')) return;
-    try {
-      await api('/admin/commission/settlements/' + id + '/revoke',
-        { method: 'POST', body: JSON.stringify({ reason: '管理员撤销' }) });
-      toast('结算单已撤销');
-      await load();
-    } catch (e) {
-      toast(e.message, true);
-    }
-  }
-
-  /* ===================== 弹窗通用 ===================== */
-  for (const b of document.querySelectorAll('[data-close]')) {
-    b.addEventListener('click', () => { $(b.dataset.close).hidden = true; });
-  }
-  for (const m of document.querySelectorAll('.mask')) {
-    m.addEventListener('click', (ev) => { if (ev.target === m) m.hidden = true; });
-  }
-  document.addEventListener('keydown', (ev) => {
-    if (ev.key !== 'Escape') return;
-    for (const m of document.querySelectorAll('.mask')) {
-      if (!m.hidden) { m.hidden = true; return; }
-    }
-  });
-
-  /* ===================== 分栏切换 ===================== */
-  for (const b of document.querySelectorAll('.tabs [data-tab]')) {
-    b.addEventListener('click', () => {
-      state.tab = b.dataset.tab;
-      for (const x of document.querySelectorAll('.tabs [data-tab]')) {
-        x.setAttribute('aria-selected', String(x === b));
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-action]'); if (!btn) return;
+      const action = btn.dataset.action;
+      if (action === 'preset') {
+        state.preset = btn.dataset.preset;
+        const pair = presetRange(state.preset);
+        setRange(iso(pair[0]), iso(pair[1]));
+        syncSegs();
+        load();
+      } else if (action === 'refresh') {
+        load().then(() => toast('已刷新'));
+      } else if (action === 'tab') {
+        state.tab = btn.dataset.tab;
+        $$('#commTabs [data-tab]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+        renderPane();
+      } else if (action === 'new-rule') {
+        openRule(null);
+      } else if (action === 'edit-rule') {
+        openRule(btn.dataset.id);
+      } else if (action === 'off-rule') {
+        disableRule(btn.dataset.id);
+      } else if (action === 'settle') {
+        openSettle(btn.dataset.id);
+      } else if (action === 'revoke') {
+        revoke(btn.dataset.id);
       }
-      renderPane();
     });
-  }
 
-  /* ===================== 登录 ===================== */
-  function logout(silent) {
-    sessionStorage.removeItem(TOKEN_KEY);
-    sessionStorage.removeItem(NAME_KEY);
-    sessionStorage.removeItem(MOXI_ROLE.KEY);
-    // 登录框要重新出现：<html> 上的 authed 不摘掉，CSS 会一直把它藏着
-    if (window.MOXI_ROLE) MOXI_ROLE.markAuthed();
-    $('app').hidden = true;
-    location.replace('/login.html');
-    if (!silent) toast('已退出');
-    $('password').value = '';
-  }
-
-  $('loginForm').addEventListener('submit', async (ev) => {
-    ev.preventDefault();
-    const btn = $('loginBtn');
-    $('loginErr').textContent = '';
-    btn.disabled = true;
-    btn.textContent = '登录中…';
-    try {
-      const data = await api('/admin/auth/login', {
-        method: 'POST',
-        body: JSON.stringify({ username: $('username').value.trim(), password: $('password').value })
-      });
-      sessionStorage.setItem(TOKEN_KEY, data.token);
-      sessionStorage.setItem(NAME_KEY, data.realName || $('username').value.trim());
-      sessionStorage.setItem(MOXI_ROLE.KEY, data.roleCode || 'ADMIN');
-      enterApp();
-    } catch (e) {
-      $('loginErr').textContent = e.message;
-    } finally {
-      btn.disabled = false;
-      btn.textContent = '登录';
-    }
-  });
-
-  function enterApp() {
-    $('gate').hidden = true;
-    $('app').hidden = false;
-    if (window.MOXI_ROLE) MOXI_ROLE.markAuthed();
-    if (window.MOXI_SHELL) MOXI_SHELL.syncFoot();
-    if (window.MOXI_SHELL) MOXI_SHELL.syncAccount();
-    if (!MOXI_ROLE.guardPage()) return;
-    MOXI_ROLE.applyNav();
-    syncSeg();
-    load();
-  }
-
-  /* ===================== 区间切换 ===================== */
-  function syncSeg() {
-    for (const b of $('rangeSeg').querySelectorAll('button')) {
-      b.setAttribute('aria-pressed', String(b.dataset.preset === state.preset));
-    }
-  }
-
-  $('rangeSeg').addEventListener('click', (ev) => {
-    const b = ev.target.closest('button[data-preset]');
-    if (!b) return;
-    state.preset = b.dataset.preset;
-    syncSeg();
-    load();
-  });
-
-  $('reloadBtn').addEventListener('click', load);
-
-  /* ===================== 启动 ===================== */
-  if (token()) {
-    enterApp();
-  } else {
-    location.replace('/login.html');
-  }
-</script>
-<script src="/select.js"></script>
-<script src="/shell.js"></script>
+    MOXA.initShell({ active: '/commission.html' }).then(() => {
+      renderShell();
+      initRange();
+      load();
+    });
+  })();
+  </script>
 </body>
 </html>

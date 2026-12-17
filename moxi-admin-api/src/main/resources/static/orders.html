@@ -1,520 +1,421 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>订单 · 艾灸养生</title>
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/app.css">
-<link rel="stylesheet" href="/daterange.css">
-<script src="/role-guard.js"></script>
-<link rel="stylesheet" href="/shell.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#103e35">
+  <title>订单管理 · 艾灸养生店</title>
+  <link rel="icon" href="/assets/mark.svg">
+  <link rel="stylesheet" href="/moxa.css">
+  <link rel="stylesheet" href="/daterange.css">
+  <script src="/role-guard.js"></script>
+  <style>
+    [hidden] { display: none !important; }
+    .refund-warn { display: grid; gap: 6px; padding: 12px 16px; border-radius: 10px; background: #fcf0dc; color: #7a4b10; font-size: 13px; line-height: 1.7; margin: 14px 0; }
+    .refund-warn p { margin: 0; }
+    .order-avatar { width: 32px; height: 32px; font-size: 13px; background: #e5f1e9; color: #176550; }
+    .detail-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; }
+    .detail-head h3 { font-weight: 600; }
+  </style>
 </head>
 <body>
-
-<div class="gate" id="gate">
-  <form class="gate-card" id="loginForm">
-    <div class="gate-brand">
-      <span class="seal" aria-hidden="true">艾</span>
-      <div><b>艾灸养生</b><span class="sub">订单</span></div>
-    </div>
-    <div class="gate-field">
-      <label for="username">账号</label>
-      <input id="username" name="username" type="text" autocomplete="username" required>
-    </div>
-    <div class="gate-field">
-      <label for="password">密码</label>
-      <input id="password" type="password" autocomplete="current-password" required>
-    </div>
-    <p class="gate-err" id="loginErr" role="alert"></p>
-    <button class="btn" type="submit" id="loginBtn" style="width:100%;height:46px">登录</button>
-  </form>
-</div>
-
-<div class="app" id="app" hidden>
-  <aside class="sidebar" id="sidebar">
-    <div class="brand">
-      <span class="seal" aria-hidden="true">艾</span>
-      <div><b>艾灸养生店</b><span class="sub">门店管理</span></div>
-    </div>
-    <nav class="sidenav" aria-label="主导航">
-      <p class="nav-group">门店</p>
-      <a class="nav-item" href="/index.html"><svg aria-hidden="true"><use href="/icons.svg#i-grid"/></svg><span>概览</span></a>
-      <a class="nav-item" href="/cashier.html"><svg aria-hidden="true"><use href="/icons.svg#i-cash"/></svg><span>收银台</span></a>
-      <a class="nav-item" href="/orders.html" aria-current="page"><svg aria-hidden="true"><use href="/icons.svg#i-list"/></svg><span>订单</span></a>
-      <a class="nav-item" href="/appointments.html"><svg aria-hidden="true"><use href="/icons.svg#i-calendar"/></svg><span>预约</span></a>
-      <a class="nav-item" href="/schedule.html"><svg aria-hidden="true"><use href="/icons.svg#i-book"/></svg><span>排班</span></a>
-      <a class="nav-item" href="/notices.html"><svg aria-hidden="true"><use href="/icons.svg#i-bell"/></svg><span>消息</span></a>
-      <p class="nav-group">客户</p>
-      <a class="nav-item" href="/members.html"><svg aria-hidden="true"><use href="/icons.svg#i-users"/></svg><span>会员</span></a>
-      <a class="nav-item" href="/recharge.html"><svg aria-hidden="true"><use href="/icons.svg#i-wallet"/></svg><span>充值</span></a>
-      <a class="nav-item" href="/catalog.html"><svg aria-hidden="true"><use href="/icons.svg#i-box"/></svg><span>项目</span></a>
-      <a class="nav-item" href="/inventory.html"><svg aria-hidden="true"><use href="/icons.svg#i-box"/></svg><span>库存</span></a>
-      <p class="nav-group">经营</p>
-      <a class="nav-item" href="/report.html"><svg aria-hidden="true"><use href="/icons.svg#i-chart"/></svg><span>报表</span></a>
-      <a class="nav-item" href="/commission.html"><svg aria-hidden="true"><use href="/icons.svg#i-chart"/></svg><span>提成</span></a>
-      <p class="nav-group">系统</p>
-      <a class="nav-item" href="/recharge-rules.html"><svg aria-hidden="true"><use href="/icons.svg#i-wallet"/></svg><span>充值规则</span></a>
-      <a class="nav-item" href="/member-levels.html"><svg aria-hidden="true"><use href="/icons.svg#i-users"/></svg><span>会员等级</span></a>
-      <a class="nav-item" href="/staff.html"><svg aria-hidden="true"><use href="/icons.svg#i-users"/></svg><span>员工账号</span></a>
-      <a class="nav-item" href="/store.html"><svg aria-hidden="true"><use href="/icons.svg#i-book"/></svg><span>门店资料</span></a>
-      <a class="nav-item" href="/permissions.html"><svg aria-hidden="true"><use href="/icons.svg#i-switch"/></svg><span>权限维护</span></a>
-    </nav>
+  <aside id="sidebar" aria-label="门店管理导航">
+    <div class="brand"><img src="/assets/mark.svg" alt="" width="44" height="44"><div>艾灸养生<small>MOXA WELLNESS</small></div></div>
+    <nav id="navigation" aria-label="主导航"></nav>
   </aside>
-  <div class="sidebar-mask" id="sidebarMask"></div>
-  <div class="main">
-    <header class="pagebar">
-      <button class="mobile-menu-btn" id="menuBtn" aria-label="打开导航" aria-expanded="false"><svg aria-hidden="true"><use href="/icons.svg#i-menu"/></svg></button>
-      <h1>订单</h1>
-      <span class="sep" aria-hidden="true"></span>
-      <span class="sub">艾灸养生店</span>
-      <div class="right" id="pagebarRight"></div>
+  <button class="veil" data-action="menu" aria-label="收起导航"></button>
+  <div class="workspace">
+    <header class="bar">
+      <button class="icon-button" id="menu" data-action="menu" aria-label="切换导航" aria-controls="sidebar" aria-expanded="true" data-icon="menu"></button>
+      <div class="store"><span data-icon="store"></span>艾灸养生店</div>
+      <div class="demo"><i></i>实时数据</div>
+      <button class="bell icon-button" data-action="notifications" aria-label="待办提醒" data-icon="bell"></button>
+      <button class="user" data-action="account" aria-label="账号菜单" aria-haspopup="true" aria-expanded="false"><span class="userpic" data-icon="user"></span><b id="userName">店长</b><span data-icon="down"></span></button>
+      <div class="popover" id="popover" hidden></div>
     </header>
-
-  <div class="toolbar">
-    <span class="range-label" id="countLabel">—</span>
-    <div class="spacer"></div>
-    <button class="btn quiet" id="reloadBtn">刷新</button>
-    <button class="btn" id="gotoCashier">去收银台开单</button>
+    <main id="view"></main>
+    <div class="mobile-tabs"><a href="/index.html" data-icon="dashboard">今日概览</a><a href="/members.html" data-icon="users">会员管理</a></div>
   </div>
+  <dialog id="modal" aria-labelledby="modalTitle"></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="/moxa-icons.js"></script>
+  <script src="/moxa.js"></script>
+  <script src="/daterange.js"></script>
+  <script>
+  'use strict';
+  (() => {
+    const { $, $$, api, esc, num, fmt, plainMoney, money, currency, dateTimeStr, maskPhone, debounce, toast, showModal, closeModal, pageHeader, actionBtn, iconBtn, summary } = MOXA;
+    const view = $('#view');
+    const ACTIVE = '/orders.html';
 
-  <div class="board">
-    <div class="wrap">
-      <section class="kpis" id="kpis" aria-label="今日订单概览"></section>
+    /* 状态码 → 文案与颜色，与库里的 status 注释一一对应 */
+    const STATUS = {
+      0: ['待支付', 'warn'],
+      1: ['已支付', 'ok'],
+      2: ['部分退款', 'info'],
+      3: ['已退款', 'bad'],
+      4: ['已取消', 'bad']
+    };
+    const TYPE_LABEL = { PROJECT: '项目', CARD: '卡项', GOODS: '商品', RECHARGE: '充值' };
+    /* 库里的收款方式是英文枚举，页面上一律显示中文 */
+    const PAY_LABEL = {
+      WECHAT: '微信', ALIPAY: '支付宝', CASH: '现金',
+      BALANCE: '账户余额', CARD: '储值卡', QRCODE: '扫码'
+    };
+    const DEFAULT_FILTERS = () => ({ keyword: '', orderType: '', status: '', from: '', to: '' });
+    const state = {
+      orders: [],
+      filters: DEFAULT_FILTERS(),
+      loading: false,
+      hasMore: false,
+      order: null
+    };
+    /* 一次 50 单。以前列表硬顶 50 条且没有翻页，第 51 单之后永远看不到，
+       页面上却写「共 50 单」——看着像全店只有 50 单。 */
+    const PAGE_SIZE = 50;
 
-      <div class="notice">
-        <span class="mark" aria-hidden="true">·</span>
-        <span>收款在收银台完成，退款在订单详情里操作。退款只记本店账目，支付宝收到的钱请到支付宝后台原路退回。</span>
-      </div>
+    const canCashier = () => !window.MOXI_ROLE || MOXI_ROLE.can('cashier.operate');
+    const canMoney = () => !window.MOXI_ROLE || MOXI_ROLE.canSeeMoney();
 
-      <section class="panel">
-        <div class="panel-head">
-          <h2>订单记录</h2>
-          <span class="note" id="listNote"></span>
-        </div>
-
-        <form class="filters" id="filters" novalidate>
-          <label class="field" for="filterKeyword">
-            <span>订单号或手机号</span>
-            <input type="text" id="filterKeyword" placeholder="输入订单号片段或完整手机号" autocomplete="off">
-          </label>
-          <label class="field" for="filterType">
-            <span>订单类型</span>
-            <select id="filterType">
-              <option value="">全部</option>
-              <option value="PROJECT">项目</option>
-              <option value="CARD">卡项</option>
-              <option value="GOODS">商品</option>
-              <option value="RECHARGE">充值</option>
-            </select>
-          </label>
-          <label class="field" for="filterStatus">
-            <span>状态</span>
-            <select id="filterStatus">
-              <option value="">全部</option>
-              <option value="0">待支付</option>
-              <option value="1">已支付</option>
-              <option value="2">部分退款</option>
-              <option value="3">已退款</option>
-              <option value="4">已取消</option>
-            </select>
-          </label>
-          <div class="field field-dates">
-            <span>日期区间</span>
-            <button type="button" class="daterange" id="filterRange" aria-label="选择日期区间" aria-haspopup="dialog" aria-expanded="false">
-              <span class="sr-only">选择日期区间</span>
-              <svg class="dr-cal" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>
-              <span class="dr-start">开始日期</span><span class="dr-dash">—</span><span class="dr-end">结束日期</span>
-              <svg class="dr-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-            </button>
-          </div>
-          <div class="filter-actions">
-            <button class="btn" type="submit">查询</button>
-            <button class="btn quiet" type="button" id="resetBtn">重置</button>
-          </div>
-        </form>
-
-        <div class="panel-body">
-          <div class="cards" id="orderList">
-            <div class="skeleton">正在读取…</div>
-          </div>
-          <div class="list-more" id="moreRow" hidden>
-            <button class="btn quiet" id="moreBtn">再看 50 单</button>
-          </div>
-        </div>
-      </section>
-    </div>
-  </div>
-  </div>
-</div>
-
-<div class="drawer-mask" id="drawerMask"></div>
-<aside class="drawer" id="drawer" aria-label="订单详情">
-  <div class="drawer-head">
-    <h3 id="drawerTitle">订单详情</h3>
-    <button class="close" id="drawerClose" aria-label="关闭">×</button>
-  </div>
-  <div class="drawer-body" id="drawerBody"></div>
-</aside>
-
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
-
-<script src="/app.js"></script>
-<script src="/daterange.js"></script>
-<script>
-'use strict';
-
-const state = {
-  orders: [],
-  filters: { keyword: '', orderType: '', status: '', from: '', to: '' },
-  loading: false,
-  hasMore: false
-};
-
-/* 一次 50 单。以前列表硬顶 50 条且没有翻页，第 51 单之后永远看不到，
-   页面上却写「共 50 单」——看着像全店只有 50 单。 */
-const PAGE_SIZE = 50;
-
-/* 状态码 → 文案与颜色，与库里的 status 注释一一对应 */
-const STATUS = {
-  0: ['待支付', 'warn'],
-  1: ['已支付', 'ok'],
-  2: ['部分退款', 'info'],
-  3: ['已退款', 'bad'],
-  4: ['已取消', 'bad']
-};
-const TYPE_LABEL = { PROJECT: '项目', CARD: '卡项', GOODS: '商品', RECHARGE: '充值' };
-/* 库里的收款方式是英文枚举，页面上一律显示中文 */
-const PAY_LABEL = {
-  WECHAT: '微信', ALIPAY: '支付宝', CASH: '现金',
-  BALANCE: '账户余额', CARD: '储值卡', QRCODE: '扫码'
-};
-
-function statusTag(s) {
-  const [label, cls] = STATUS[num(s)] || ['未知', ''];
-  return '<span class="tag ' + cls + '">' + esc(label) + '</span>';
-}
-
-function typeLabel(t) {
-  return TYPE_LABEL[t] || t || '—';
-}
-
-function payLabel(t) {
-  return PAY_LABEL[t] || t || '—';
-}
-
-/* 手机号只留首尾，卡片上不铺满一整串数字 */
-function maskPhone(p) {
-  const s = String(p || '');
-  return s.length >= 7 ? s.slice(0, 3) + '****' + s.slice(-4) : s;
-}
-
-/* ===================== 取数 ===================== */
-async function loadStats() {
-  try {
-    const s = await api('/admin/orders/summary');
-    const cards = [
-      { lbl: '今日成交', val: String(num(s.todayCount)), sub: '已支付与已退款的单量', lead: true },
-      { lbl: '今日实收', val: money(s.todayPaid), sub: '不含待支付与已取消' },
-      { lbl: '待支付', val: String(num(s.unpaidCount)), sub: '挂单未收款，全店口径' }
-    ];
-    $('kpis').innerHTML = cards.map(c => `
-      <div class="kpi${c.lead ? ' lead' : ''}">
-        <div class="lbl">${esc(c.lbl)}</div>
-        <div class="val">${esc(c.val)}</div>
-        <div class="sub">${esc(c.sub)}</div>
-      </div>`).join('');
-  } catch (e) {
-    toast(e.message, true);
-  }
-}
-
-async function loadOrders(append) {
-  if (state.loading) return;
-  state.loading = true;
-  $('reloadBtn').disabled = true;
-
-  const f = state.filters;
-  const qs = [];
-  // 输入框一个，但后端分两个参数：纯数字当手机号，其余当单号
-  if (f.keyword) {
-    if (/^\d{6,}$/.test(f.keyword)) qs.push('phone=' + encodeURIComponent(f.keyword));
-    else qs.push('orderNo=' + encodeURIComponent(f.keyword));
-  }
-  if (f.orderType) qs.push('orderType=' + encodeURIComponent(f.orderType));
-  if (f.status) qs.push('status=' + encodeURIComponent(f.status));
-  if (f.from) qs.push('from=' + encodeURIComponent(f.from));
-  if (f.to) qs.push('to=' + encodeURIComponent(f.to));
-
-  const offset = append ? state.orders.length : 0;
-  qs.push('limit=' + PAGE_SIZE, 'offset=' + offset);
-
-  try {
-    const rows = await api('/admin/orders' + (qs.length ? '?' + qs.join('&') : '')) || [];
-    state.orders = append ? state.orders.concat(rows) : rows;
-    state.hasMore = rows.length >= PAGE_SIZE;
-    renderList();
-    const shown = state.orders.length;
-    const filtered = f.keyword || f.orderType || f.status || f.from || f.to;
-    $('countLabel').innerHTML = filtered
-      ? '筛出 <b>' + shown + '</b> 单'
-      : '已列出 <b>' + shown + '</b> 单';
-    $('listNote').textContent = shown ? '点「详情」看明细' : '';
-    $('moreRow').hidden = !state.hasMore;
-  } catch (e) {
-    toast(e.message, true);
-    $('orderList').innerHTML = '<div class="empty"><span class="mark">·</span>' + esc(e.message) + '</div>';
-  } finally {
-    state.loading = false;
-    $('reloadBtn').disabled = false;
-  }
-}
-
-function refresh() {
-  loadStats();
-  loadOrders();
-}
-
-/* ===================== 渲染 ===================== */
-function renderList() {
-  const rows = state.orders;
-  if (!rows.length) {
-    const f = state.filters;
-    const filtered = f.keyword || f.orderType || f.status || f.from || f.to;
-    $('orderList').innerHTML = filtered
-      ? '<div class="empty"><span class="mark">·</span>没有匹配的订单<br>换个单号或放宽日期再试</div>'
-      : '<div class="empty"><span class="mark">·</span>还没有订单<br>在收银台开单收款后，这里会按时间倒序列出</div>';
-    return;
-  }
-
-  $('orderList').innerHTML = rows.map(o => {
-    const status = num(o.status);
-    const paid = num(o.paidAmount);
-    const refunded = num(o.refundAmount);
-    return `
-      <article class="card">
-        <div class="card-head">
-          <span class="avatar" aria-hidden="true">单</span>
-          <div class="who-line">
-            <b>${esc(o.orderNo || '')}</b>
-            <span>${esc(o.memberPhone ? maskPhone(o.memberPhone) : '散客')}</span>
-          </div>
-          <span class="time">${esc(dateTime(o.createTime))}</span>
-        </div>
-        <div class="card-body">
-          <div class="metric"><small>应收</small><strong>${esc(money(o.payAmount))}</strong></div>
-          <div class="metric actual"><small>实收</small><strong>${esc(money(paid))}</strong></div>
-          <div class="metric"><small>${refunded > 0 ? '已退' : '优惠'}</small><strong>${esc(money(refunded > 0 ? refunded : o.discountAmount))}</strong></div>
-        </div>
-        <div class="card-foot">
-          <span class="tag">${esc(typeLabel(o.orderType))}</span>
-          ${statusTag(status)}
-          <span class="acts">
-            <button class="link-btn" data-detail="${esc(o.id)}">详情</button>
-          </span>
-        </div>
-      </article>`;
-  }).join('');
-
-  $('orderList').querySelectorAll('[data-detail]').forEach(btn => {
-    btn.addEventListener('click', () => openDetail(btn.dataset.detail));
-  });
-}
-
-/* ===================== 详情 ===================== */
-async function openDetail(id) {
-  openDrawer('订单详情', '<div class="skeleton">正在读取…</div>');
-  try {
-    const o = await api('/admin/orders/' + id);
-    if (!o) {
-      $('drawerBody').innerHTML = '<div class="empty"><span class="mark">·</span>订单不存在</div>';
-      return;
+    function statusTag(s) {
+      const [label, cls] = STATUS[num(s)] || ['未知', ''];
+      return '<span class="tag ' + cls + '">' + esc(label) + '</span>';
     }
-    $('drawerTitle').textContent = '订单 ' + (o.orderNo || '');
-    const items = o.items || [];
-    const rows = items.map(it => `
-      <tr>
-        <td class="nm">${esc(it.itemName || '')}</td>
-        <td class="r">${esc(money(it.price))}</td>
-        <td class="r">×${esc(num(it.quantity))}</td>
-        <td class="r">${esc(money(it.amount))}</td>
-      </tr>`).join('');
+    function typeLabel(t) { return TYPE_LABEL[t] || t || '—'; }
+    function payLabel(t) { return PAY_LABEL[t] || t || '—'; }
 
-    $('drawerBody').innerHTML = `
-      <dl class="kv">
-        <dt>订单号</dt><dd>${esc(o.orderNo || '—')}</dd>
-        <dt>状态</dt><dd>${statusTag(o.status)}</dd>
-        <dt>类型</dt><dd>${esc(typeLabel(o.orderType))}</dd>
-        <dt>客户</dt><dd>${esc(o.memberPhone ? maskPhone(o.memberPhone) : '散客')}</dd>
-        <dt>应收</dt><dd>${esc(money(o.payAmount))}</dd>
-        <dt>优惠</dt><dd>${esc(money(o.discountAmount))}</dd>
-        <dt>实收</dt><dd>${esc(money(o.paidAmount))}</dd>
-        <dt>已退</dt><dd>${esc(money(o.refundAmount))}</dd>
-        <dt>收款方式</dt><dd>${esc(payLabel(o.payType))}</dd>
-        <dt>收银员</dt><dd>${esc(o.cashier || '—')}</dd>
-        <dt>销售员</dt><dd>${esc(o.sellerName || '—')}</dd>
-        <dt>收款时间</dt><dd>${esc(o.payTime ? dateTime(o.payTime) : '未收款')}</dd>
-        <dt>建单时间</dt><dd>${esc(dateTime(o.createTime))}</dd>
-        ${o.remark ? '<dt>备注</dt><dd>' + esc(o.remark) + '</dd>' : ''}
-      </dl>
-
-      <div>
-        <div class="panel-head" style="padding:0 0 8px">
-          <h2>明细</h2><span class="note">${items.length} 项</span>
-        </div>
-        ${items.length ? `
-        <div class="tbl-wrap">
-          <table class="tbl">
-            <thead><tr><th>项目</th><th class="r">单价</th><th class="r">数量</th><th class="r">金额</th></tr></thead>
-            <tbody>${rows}</tbody>
-          </table>
-        </div>` : '<div class="empty"><span class="mark">·</span>这单没有明细</div>'}
-      </div>
-      ${refundBlock(o)}
-    `;
-
-    const refundBtn = $('drawerBody').querySelector('#refundBtn');
-    if (refundBtn) refundBtn.addEventListener('click', () => openRefund(o));
-  } catch (e) {
-    $('drawerBody').innerHTML = '<div class="empty"><span class="mark">·</span>' + esc(e.message) + '</div>';
-  }
-}
-
-/* ===================== 退款 ===================== */
-/* 可退上限：实付减已退。状态不是已支付/部分退款就没有可退的。 */
-function refundable(o) {
-  const status = num(o.status);
-  if (status !== 1 && status !== 2) return 0;
-  const left = num(o.paidAmount) - num(o.refundAmount);
-  return left > 0 ? left : 0;
-}
-
-function refundBlock(o) {
-  // 没有 cashier.operate 的账号连按钮都不该看到：后端也会挡，但前端先收起来更省事
-  if (!MOXI_ROLE.can('cashier.operate')) return '';
-  const left = refundable(o);
-  if (left <= 0) return '';
-  return `
-    <div class="refund-box">
-      <div class="refund-head">
-        <b>退款</b>
-        <span class="note">这单最多还能退 ${esc(money(left))}</span>
-      </div>
-      <p class="refund-hint">退款只记本店账目。支付宝收到的钱需要另到支付宝后台原路退回，两边都做完才算真正退干净。</p>
-      <div class="form-row">
-        <button class="btn quiet" id="refundBtn">发起退款</button>
-      </div>
-    </div>`;
-}
-
-function openRefund(o) {
-  const left = refundable(o);
-  const payType = o.payType || '';
-  const backToCard = payType === 'BALANCE';
-  const willVoidCard = o.orderType === 'CARD'
-    || (o.items || []).some(it => it.itemType === 'CARD');
-
-  openDrawer('退款 · ' + (o.orderNo || ''), `
-    <dl class="kv">
-      <dt>订单号</dt><dd>${esc(o.orderNo || '—')}</dd>
-      <dt>实收</dt><dd>${esc(money(o.paidAmount))}</dd>
-      <dt>已退</dt><dd>${esc(money(o.refundAmount))}</dd>
-      <dt>可退</dt><dd><b>${esc(money(left))}</b></dd>
-      <dt>收款方式</dt><dd>${esc(payLabel(payType))}</dd>
-    </dl>
-    <div class="field">
-      <label for="refundAmount">退款金额</label>
-      <input id="refundAmount" type="number" min="0.01" step="0.01" max="${left}"
-             value="${left.toFixed(2)}" inputmode="decimal">
-      <small class="hint">默认全额退。退一部分就改小，改小后这单会变成「部分退款」，提成与积分不动。</small>
-    </div>
-    <div class="field">
-      <label for="refundRemark">退款原因</label>
-      <input id="refundRemark" type="text" maxlength="100" placeholder="如：顾客临时有事">
-      <small class="hint">会记进流水，事后对账看得到谁为什么退的。</small>
-    </div>
-    <div class="refund-warn">
-      ${backToCard ? '<p>这单是余额支付，退多少就退回扣款的那张储值卡。</p>' : ''}
-      ${willVoidCard ? '<p><b>这单含卡项，全额退完卡会当场作废</b>，顾客不能再用它核销。</p>' : ''}
-      <p>退款不可撤销，金额填错只能再开单补收。</p>
-    </div>
-    <div class="form-row">
-      <button class="btn" id="refundOk">确认退款 ${esc(money(left))}</button>
-    </div>
-  `);
-
-  const amountInput = $('refundAmount');
-  const okBtn = $('refundOk');
-  const syncBtn = () => {
-    const v = num(amountInput.value);
-    okBtn.disabled = !(v > 0 && v <= left);
-    if (!(v > 0)) okBtn.textContent = '填退款金额';
-    else if (v > left) okBtn.textContent = '最多只能退 ' + money(left);
-    else okBtn.textContent = '确认退款 ' + money(v);
-  };
-  amountInput.addEventListener('input', syncBtn);
-  syncBtn();
-
-  okBtn.addEventListener('click', async () => {
-    const amount = num(amountInput.value);
-    if (!(amount > 0) || amount > left) {
-      toast('退款金额要大于 0 且不超过 ' + money(left), true);
-      return;
+    function loadingHtml(text) {
+      return '<div class="record"><span><b>' + esc(text || '正在读取…') + '</b><small>读取订单数据</small></span></div>';
     }
-    const remark = $('refundRemark').value.trim();
-    const full = amount >= left;
-    const tip = full
-      ? '确认整单退 ' + money(amount) + '？' + (willVoidCard ? '卡会一并作废。' : '')
-      : '确认退 ' + money(amount) + '？这单会变成部分退款。';
-    if (!confirm(tip + '\n退款不可撤销。')) return;
 
-    okBtn.disabled = true;
-    try {
-      const res = await api('/admin/cashier/orders/' + o.id + '/refund?amount=' +
-        encodeURIComponent(amount.toFixed(2)) +
-        (remark ? '&remark=' + encodeURIComponent(remark) : ''), { method: 'POST' });
-      closeDrawer();
-      toast('已退 ' + money(amount) + (backToCard ? '，钱已退回储值卡' : ''));
-      if (num(res && res.status) === 3) {
-        toast('整单已退款，提成与积分已收回' + (willVoidCard ? '，会员卡已作废' : ''));
+    /* ===================== 外壳渲染 ===================== */
+    function renderShell() {
+      const tools = iconBtn('refresh', 'refresh', '刷新订单')
+        + '<a class="btn primary" href="/cashier.html">' + icon('cashier') + '去收银台开单</a>';
+      view.innerHTML = pageHeader('订单管理', tools)
+        + '<div id="orderSummary"></div>'
+        + '<div class="notice-box">' + icon('orders') + '<span>收款在收银台完成，退款在订单详情里操作。退款只记本店账目，支付宝收到的钱请到支付宝后台原路退回。</span></div>'
+        + '<section class="panel flush">'
+        + '<div class="panel-head"><h2>订单记录</h2><div class="range-label"><span id="countLabel">—</span> <span id="listNote"></span></div></div>'
+        + '<form class="filter-bar" id="filters" novalidate>'
+        + '<label class="search-box">' + icon('search')
+        + '<input type="search" id="filterKeyword" aria-label="订单号或手机号" placeholder="输入订单号片段或完整手机号" autocomplete="off"></label>'
+        + '<label class="select"><select id="filterType" aria-label="订单类型">'
+        + '<option value="">全部类型</option><option value="PROJECT">项目</option><option value="CARD">卡项</option><option value="GOODS">商品</option><option value="RECHARGE">充值</option>'
+        + '</select>' + icon('down') + '</label>'
+        + '<label class="select"><select id="filterStatus" aria-label="订单状态">'
+        + '<option value="">全部状态</option><option value="0">待支付</option><option value="1">已支付</option><option value="2">部分退款</option><option value="3">已退款</option><option value="4">已取消</option>'
+        + '</select>' + icon('down') + '</label>'
+        + '<button type="button" class="daterange" id="filterRange" aria-label="选择日期区间" aria-haspopup="dialog" aria-expanded="false">'
+        + '<span class="sr-only">选择日期区间</span>'
+        + '<svg class="dr-cal" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>'
+        + '<span class="dr-start">开始日期</span><span class="dr-dash">—</span><span class="dr-end">结束日期</span>'
+        + '<svg class="dr-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'
+        + '</button>'
+        + '<button class="btn" type="submit">查询</button>'
+        + '<button class="btn quiet" type="button" id="resetBtn">重置</button>'
+        + '</form>'
+        + '<div class="item-list" id="orderList">' + loadingHtml() + '</div>'
+        + '<div class="toolbar-line" id="moreRow" hidden style="justify-content:center;margin-bottom:12px"><button class="btn quiet" data-action="more">再看 50 单</button></div>'
+        + '</section>';
+
+      const form = $('#filters');
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const range = MoxiDateRange.get($('#filterRange'));
+        state.filters = {
+          keyword: $('#filterKeyword').value.trim(),
+          orderType: $('#filterType').value,
+          status: $('#filterStatus').value,
+          from: range.start,
+          to: range.end
+        };
+        loadOrders();
+      });
+      $('#resetBtn').addEventListener('click', () => {
+        $('#filterKeyword').value = '';
+        $('#filterType').value = '';
+        $('#filterStatus').value = '';
+        if (window.MoxiDateRange) MoxiDateRange.clear($('#filterRange'));
+        state.filters = DEFAULT_FILTERS();
+        loadOrders();
+      });
+    }
+
+    /* ===================== 取数 ===================== */
+    async function loadStats() {
+      try {
+        const s = await api('/admin/orders/summary') || {};
+        const moneyOk = canMoney();
+        const el = $('#orderSummary');
+        if (!el) return;
+        el.innerHTML = summary([
+          ['今日成交', num(s.todayCount) + '<small>单</small>', '已支付与已退款的单量', 'orders'],
+          ['今日实收', moneyOk ? currency(s.todayPaid) : '—', moneyOk ? '不含待支付与已取消' : '当前账号不显示营业额', 'wallet'],
+          ['待支付', num(s.unpaidCount) + '<small>单</small>', '挂单未收款，全店口径', 'clock']
+        ], 'member-summary');
+      } catch (e) {
+        toast(e.message);
       }
-      refresh();
-    } catch (e) {
-      okBtn.disabled = false;
-      toast(e.message, true);
     }
-  });
-}
 
-/* ===================== 事件 ===================== */
-$('filters').addEventListener('submit', (e) => {
-  e.preventDefault();
-  state.filters = {
-    keyword: $('filterKeyword').value.trim(),
-    orderType: $('filterType').value,
-    status: $('filterStatus').value,
-    from: MoxiDateRange.get($('filterRange')).start,
-    to: MoxiDateRange.get($('filterRange')).end
-  };
-  loadOrders();
-});
+    async function loadOrders(append) {
+      if (state.loading) return;
+      state.loading = true;
+      const reload = $('[data-action="refresh"]');
+      if (reload) reload.disabled = true;
 
-$('resetBtn').addEventListener('click', () => {
-  $('filterKeyword').value = '';
-  $('filterType').value = '';
-  $('filterStatus').value = '';
-  MoxiDateRange.clear($('filterRange'));
-  state.filters = { keyword: '', orderType: '', status: '', from: '', to: '' };
-  loadOrders();
-});
+      const f = state.filters;
+      const qs = [];
+      // 输入框一个，但后端分两个参数：纯数字当手机号，其余当单号
+      if (f.keyword) {
+        if (/^\d{6,}$/.test(f.keyword)) qs.push('phone=' + encodeURIComponent(f.keyword));
+        else qs.push('orderNo=' + encodeURIComponent(f.keyword));
+      }
+      if (f.orderType) qs.push('orderType=' + encodeURIComponent(f.orderType));
+      if (f.status) qs.push('status=' + encodeURIComponent(f.status));
+      if (f.from) qs.push('from=' + encodeURIComponent(f.from));
+      if (f.to) qs.push('to=' + encodeURIComponent(f.to));
 
-$('reloadBtn').addEventListener('click', refresh);
-$('moreBtn').addEventListener('click', () => loadOrders(true));
-$('gotoCashier').addEventListener('click', () => { MOXI_NAV.go('/cashier.html'); });
+      const offset = append ? state.orders.length : 0;
+      qs.push('limit=' + PAGE_SIZE, 'offset=' + offset);
 
-bootPage(refresh);
-</script>
-<script src="/select.js"></script>
-<script src="/shell.js"></script>
+      try {
+        const rows = await api('/admin/orders' + (qs.length ? '?' + qs.join('&') : '')) || [];
+        state.orders = append ? state.orders.concat(rows) : rows;
+        state.hasMore = rows.length >= PAGE_SIZE;
+        renderList();
+        const shown = state.orders.length;
+        const filtered = f.keyword || f.orderType || f.status || f.from || f.to;
+        const countEl = $('#countLabel');
+        if (countEl) countEl.innerHTML = filtered
+          ? '筛出 <b>' + shown + '</b> 单'
+          : '已列出 <b>' + shown + '</b> 单';
+        const noteEl = $('#listNote');
+        if (noteEl) noteEl.textContent = shown ? '点「详情」看明细' : '';
+        const moreEl = $('#moreRow');
+        if (moreEl) moreEl.hidden = !state.hasMore;
+      } catch (e) {
+        toast(e.message);
+        const box = $('#orderList');
+        if (box) box.innerHTML = '<div class="empty">' + icon('empty') + '<b>加载失败</b><p>' + esc(e.message) + '</p>'
+          + '<button class="btn" data-action="refresh">' + icon('refresh') + '重试</button></div>';
+      } finally {
+        state.loading = false;
+        if (reload) reload.disabled = false;
+      }
+    }
+
+    function refresh() {
+      loadStats();
+      loadOrders();
+    }
+
+    /* ===================== 渲染 ===================== */
+    function renderList() {
+      const rows = state.orders;
+      const box = $('#orderList');
+      if (!box) return;
+      if (!rows.length) {
+        const f = state.filters;
+        const filtered = f.keyword || f.orderType || f.status || f.from || f.to;
+        box.innerHTML = filtered
+          ? '<div class="empty">' + icon('empty') + '<b>没有匹配的订单</b><p>换个单号或放宽日期再试</p></div>'
+          : '<div class="empty">' + icon('empty') + '<b>还没有订单</b><p>在收银台开单收款后，这里会按时间倒序列出</p></div>';
+        return;
+      }
+
+      box.innerHTML = rows.map(o => {
+        const status = num(o.status);
+        const paid = num(o.paidAmount);
+        const refunded = num(o.refundAmount);
+        return '<article class="item-card">'
+          + '<div class="item-head">'
+          + '<span class="avatar order-avatar" aria-hidden="true">单</span>'
+          + '<span class="item-title">' + esc(o.orderNo || '') + '</span>'
+          + '<span class="item-meta">' + esc(o.memberPhone ? maskPhone(o.memberPhone) : '散客') + '</span>'
+          + '<span class="spacer"></span>'
+          + '<span class="item-meta">' + esc(dateTimeStr(o.createTime)) + '</span>'
+          + '</div>'
+          + '<div class="item-grid">'
+          + '<div class="cell"><small>应收</small><b>' + esc(money(o.payAmount)) + '</b></div>'
+          + '<div class="cell"><small>实收</small><b>' + esc(money(paid)) + '</b></div>'
+          + '<div class="cell"><small>' + (refunded > 0 ? '已退' : '优惠') + '</small><b>'
+          + esc(money(refunded > 0 ? refunded : o.discountAmount)) + '</b></div>'
+          + '</div>'
+          + '<div class="item-foot">'
+          + '<span class="tag">' + esc(typeLabel(o.orderType)) + '</span>'
+          + statusTag(status)
+          + '<span class="spacer"></span>'
+          + '<button class="btn sm quiet" data-action="detail" data-id="' + esc(o.id) + '">详情</button>'
+          + '</div>'
+          + '</article>';
+      }).join('');
+    }
+
+    /* ===================== 详情 ===================== */
+    async function openDetail(id) {
+      state.order = null;
+      showModal('订单详情', loadingHtml(), true);
+      try {
+        const o = await api('/admin/orders/' + encodeURIComponent(id));
+        if (!o) {
+          showModal('订单详情', '<div class="empty">' + icon('empty') + '<b>订单不存在</b><p>可能已被删除或编号有误</p></div>', true);
+          return;
+        }
+        state.order = o;
+        const items = o.items || [];
+        const rows = items.map(it => '<tr>'
+          + '<td>' + esc(it.itemName || '') + '</td>'
+          + '<td class="numeric">' + esc(money(it.price)) + '</td>'
+          + '<td class="numeric">×' + esc(num(it.quantity)) + '</td>'
+          + '<td class="numeric">' + esc(money(it.amount)) + '</td>'
+          + '</tr>').join('');
+
+        const html = '<dl class="kv">'
+          + '<dt>订单号</dt><dd>' + esc(o.orderNo || '—') + '</dd>'
+          + '<dt>状态</dt><dd>' + statusTag(o.status) + '</dd>'
+          + '<dt>类型</dt><dd>' + esc(typeLabel(o.orderType)) + '</dd>'
+          + '<dt>客户</dt><dd>' + esc(o.memberPhone ? maskPhone(o.memberPhone) : '散客') + '</dd>'
+          + '<dt>应收</dt><dd>' + esc(money(o.payAmount)) + '</dd>'
+          + '<dt>优惠</dt><dd>' + esc(money(o.discountAmount)) + '</dd>'
+          + '<dt>实收</dt><dd>' + esc(money(o.paidAmount)) + '</dd>'
+          + '<dt>已退</dt><dd>' + esc(money(o.refundAmount)) + '</dd>'
+          + '<dt>收款方式</dt><dd>' + esc(payLabel(o.payType)) + '</dd>'
+          + '<dt>收银员</dt><dd>' + esc(o.cashier || '—') + '</dd>'
+          + '<dt>销售员</dt><dd>' + esc(o.sellerName || '—') + '</dd>'
+          + '<dt>收款时间</dt><dd>' + esc(o.payTime ? dateTimeStr(o.payTime) : '未收款') + '</dd>'
+          + '<dt>建单时间</dt><dd>' + esc(dateTimeStr(o.createTime)) + '</dd>'
+          + (o.remark ? '<dt>备注</dt><dd>' + esc(o.remark) + '</dd>' : '')
+          + '</dl>'
+          + '<div class="detail-head"><h3>明细</h3><span class="item-meta">' + items.length + ' 项</span></div>'
+          + (items.length
+            ? '<div class="table-wrap"><table><thead><tr><th>项目</th><th class="numeric">单价</th><th class="numeric">数量</th><th class="numeric">金额</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
+            : '<div class="empty">' + icon('empty') + '<b>这单没有明细</b><p>订单里没有商品或项目行</p></div>')
+          + refundBlock(o);
+
+        showModal('订单 ' + (o.orderNo || ''), html, true);
+      } catch (e) {
+        showModal('订单详情', '<div class="empty">' + icon('empty') + '<b>读取失败</b><p>' + esc(e.message) + '</p></div>', true);
+      }
+    }
+
+    /* ===================== 退款 ===================== */
+    /* 可退上限：实付减已退。状态不是已支付/部分退款就没有可退的。 */
+    function refundable(o) {
+      const status = num(o.status);
+      if (status !== 1 && status !== 2) return 0;
+      const left = num(o.paidAmount) - num(o.refundAmount);
+      return left > 0 ? left : 0;
+    }
+
+    function refundBlock(o) {
+      // 没有 cashier.operate 的账号连按钮都不该看到：后端也会挡，但前端先收起来更省事
+      if (!canCashier()) return '';
+      const left = refundable(o);
+      if (left <= 0) return '';
+      return '<div class="notice-box" style="margin:16px 0 8px">' + icon('wallet')
+        + '<span><b>退款</b> · 这单最多还能退 ' + esc(money(left))
+        + '。退款只记本店账目。支付宝收到的钱需要另到支付宝后台原路退回，两边都做完才算真正退干净。</span></div>'
+        + '<div class="drawer-ops" style="justify-content:flex-start;margin-top:8px">'
+        + '<button class="btn" id="refundBtn" data-action="refund">发起退款</button></div>';
+    }
+
+    function openRefund(o) {
+      const left = refundable(o);
+      const payType = o.payType || '';
+      const backToCard = payType === 'BALANCE';
+      const willVoidCard = o.orderType === 'CARD'
+        || (o.items || []).some(it => it.itemType === 'CARD');
+
+      const html = '<dl class="kv">'
+        + '<dt>订单号</dt><dd>' + esc(o.orderNo || '—') + '</dd>'
+        + '<dt>实收</dt><dd>' + esc(money(o.paidAmount)) + '</dd>'
+        + '<dt>已退</dt><dd>' + esc(money(o.refundAmount)) + '</dd>'
+        + '<dt>可退</dt><dd><b>' + esc(money(left)) + '</b></dd>'
+        + '<dt>收款方式</dt><dd>' + esc(payLabel(payType)) + '</dd>'
+        + '</dl>'
+        + '<label class="field"><span>退款金额</span>'
+        + '<input id="refundAmount" type="number" min="0.01" step="0.01" max="' + esc(left.toFixed(2)) + '" value="' + esc(left.toFixed(2)) + '" inputmode="decimal">'
+        + '<small class="hint">默认全额退。退一部分就改小，改小后这单会变成「部分退款」，提成与积分不动。</small></label>'
+        + '<label class="field"><span>退款原因</span>'
+        + '<input id="refundRemark" type="text" maxlength="100" placeholder="如：顾客临时有事">'
+        + '<small class="hint">会记进流水，事后对账看得到谁为什么退的。</small></label>'
+        + '<div class="refund-warn">'
+        + (backToCard ? '<p>这单是余额支付，退多少就退回扣款的那张储值卡。</p>' : '')
+        + (willVoidCard ? '<p><b>这单含卡项，全额退完卡会当场作废</b>，顾客不能再用它核销。</p>' : '')
+        + '<p>退款不可撤销，金额填错只能再开单补收。</p>'
+        + '</div>'
+        + '<div class="drawer-ops">'
+        + '<button class="btn" type="button" data-action="close">取消</button>'
+        + '<button class="btn primary" id="refundOk" type="button">确认退款 ' + esc(money(left)) + '</button>'
+        + '</div>';
+      showModal('退款 · ' + (o.orderNo || ''), html, true);
+
+      const amountInput = $('#refundAmount');
+      const okBtn = $('#refundOk');
+      const syncBtn = () => {
+        const v = num(amountInput.value);
+        okBtn.disabled = !(v > 0 && v <= left);
+        if (!(v > 0)) okBtn.textContent = '填退款金额';
+        else if (v > left) okBtn.textContent = '最多只能退 ' + money(left);
+        else okBtn.textContent = '确认退款 ' + money(v);
+      };
+      amountInput.addEventListener('input', syncBtn);
+      syncBtn();
+
+      okBtn.addEventListener('click', async () => {
+        const amount = num(amountInput.value);
+        if (!(amount > 0) || amount > left) {
+          toast('退款金额要大于 0 且不超过 ' + money(left));
+          return;
+        }
+        const remark = $('#refundRemark').value.trim();
+        const full = amount >= left;
+        const tip = full
+          ? '确认整单退 ' + money(amount) + '？' + (willVoidCard ? '卡会一并作废。' : '')
+          : '确认退 ' + money(amount) + '？这单会变成部分退款。';
+        if (!confirm(tip + '\n退款不可撤销。')) return;
+
+        okBtn.disabled = true;
+        try {
+          const res = await api('/admin/cashier/orders/' + encodeURIComponent(o.id) + '/refund?amount='
+            + encodeURIComponent(amount.toFixed(2))
+            + (remark ? '&remark=' + encodeURIComponent(remark) : ''), { method: 'POST' });
+          closeModal();
+          toast('已退 ' + money(amount) + (backToCard ? '，钱已退回储值卡' : ''));
+          if (num(res && res.status) === 3) {
+            toast('整单已退款，提成与积分已收回' + (willVoidCard ? '，会员卡已作废' : ''));
+          }
+          refresh();
+        } catch (e) {
+          okBtn.disabled = false;
+          toast(e.message);
+        }
+      });
+    }
+
+    /* ===================== 事件 ===================== */
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-action]'); if (!btn) return;
+      const action = btn.dataset.action;
+      if (action === 'refresh') { refresh(); }
+      else if (action === 'more') { loadOrders(true); }
+      else if (action === 'detail') { openDetail(btn.dataset.id); }
+      else if (action === 'refund') {
+        if (state.order) openRefund(state.order);
+      }
+    });
+
+    const allowed = () => !window.MOXI_ROLE || MOXI_ROLE.pageAllowed(ACTIVE);
+    let shellRendered = false;
+    if (allowed()) { renderShell(); shellRendered = true; }
+    MOXA.initShell({ active: ACTIVE }).then(() => {
+      if (window.MOXI_ROLE && !MOXI_ROLE.pageAllowed(ACTIVE)) return;
+      if (!shellRendered) { renderShell(); shellRendered = true; }
+      refresh();
+    });
+  })();
+  </script>
 </body>
 </html>

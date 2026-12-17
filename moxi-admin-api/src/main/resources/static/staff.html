@@ -1,475 +1,350 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>员工账号 · 艾灸养生</title>
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/app.css">
-<script src="/role-guard.js"></script>
-<link rel="stylesheet" href="/shell.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#103e35">
+  <title>员工账号 · 艾灸养生店</title>
+  <link rel="icon" href="/assets/mark.svg">
+  <link rel="stylesheet" href="/moxa.css">
+  <script src="/role-guard.js"></script>
 </head>
 <body>
-
-<div class="gate" id="gate">
-  <form class="gate-card" id="loginForm">
-    <div class="gate-brand">
-      <span class="seal" aria-hidden="true">艾</span>
-      <div><b>艾灸养生</b><span class="sub">员工账号</span></div>
-    </div>
-    <div class="gate-field">
-      <label for="username">账号</label>
-      <input id="username" name="username" type="text" autocomplete="username" required>
-    </div>
-    <div class="gate-field">
-      <label for="password">密码</label>
-      <input id="password" type="password" autocomplete="current-password" required>
-    </div>
-    <p class="gate-err" id="loginErr" role="alert"></p>
-    <button class="btn" type="submit" id="loginBtn" style="width:100%;height:46px">登录</button>
-  </form>
-</div>
-
-<div class="app" id="app" hidden>
-  <aside class="sidebar" id="sidebar">
-    <div class="brand">
-      <span class="seal" aria-hidden="true">艾</span>
-      <div><b>艾灸养生店</b><span class="sub">门店管理</span></div>
-    </div>
-    <nav class="sidenav" aria-label="主导航">
-      <p class="nav-group">门店</p>
-      <a class="nav-item" href="/index.html"><svg aria-hidden="true"><use href="/icons.svg#i-grid"/></svg><span>概览</span></a>
-      <a class="nav-item" href="/cashier.html"><svg aria-hidden="true"><use href="/icons.svg#i-cash"/></svg><span>收银台</span></a>
-      <a class="nav-item" href="/orders.html"><svg aria-hidden="true"><use href="/icons.svg#i-list"/></svg><span>订单</span></a>
-      <a class="nav-item" href="/appointments.html"><svg aria-hidden="true"><use href="/icons.svg#i-calendar"/></svg><span>预约</span></a>
-      <a class="nav-item" href="/schedule.html"><svg aria-hidden="true"><use href="/icons.svg#i-book"/></svg><span>排班</span></a>
-      <a class="nav-item" href="/notices.html"><svg aria-hidden="true"><use href="/icons.svg#i-bell"/></svg><span>消息</span></a>
-      <p class="nav-group">客户</p>
-      <a class="nav-item" href="/members.html"><svg aria-hidden="true"><use href="/icons.svg#i-users"/></svg><span>会员</span></a>
-      <a class="nav-item" href="/recharge.html"><svg aria-hidden="true"><use href="/icons.svg#i-wallet"/></svg><span>充值</span></a>
-      <a class="nav-item" href="/catalog.html"><svg aria-hidden="true"><use href="/icons.svg#i-box"/></svg><span>项目</span></a>
-      <a class="nav-item" href="/inventory.html"><svg aria-hidden="true"><use href="/icons.svg#i-box"/></svg><span>库存</span></a>
-      <p class="nav-group">经营</p>
-      <a class="nav-item" href="/report.html"><svg aria-hidden="true"><use href="/icons.svg#i-chart"/></svg><span>报表</span></a>
-      <a class="nav-item" href="/commission.html"><svg aria-hidden="true"><use href="/icons.svg#i-chart"/></svg><span>提成</span></a>
-      <p class="nav-group">系统</p>
-      <a class="nav-item" href="/recharge-rules.html"><svg aria-hidden="true"><use href="/icons.svg#i-wallet"/></svg><span>充值规则</span></a>
-      <a class="nav-item" href="/member-levels.html"><svg aria-hidden="true"><use href="/icons.svg#i-users"/></svg><span>会员等级</span></a>
-      <a class="nav-item" href="/staff.html" aria-current="page"><svg aria-hidden="true"><use href="/icons.svg#i-users"/></svg><span>员工账号</span></a>
-      <a class="nav-item" href="/store.html"><svg aria-hidden="true"><use href="/icons.svg#i-book"/></svg><span>门店资料</span></a>
-      <a class="nav-item" href="/permissions.html"><svg aria-hidden="true"><use href="/icons.svg#i-switch"/></svg><span>权限维护</span></a>
-    </nav>
+  <aside id="sidebar" aria-label="门店管理导航">
+    <div class="brand"><img src="/assets/mark.svg" alt="" width="44" height="44"><div>艾灸养生<small>MOXA WELLNESS</small></div></div>
+    <nav id="navigation" aria-label="主导航"></nav>
   </aside>
-  <div class="sidebar-mask" id="sidebarMask"></div>
-  <div class="main">
-    <header class="pagebar">
-      <button class="mobile-menu-btn" id="menuBtn" aria-label="打开导航" aria-expanded="false"><svg aria-hidden="true"><use href="/icons.svg#i-menu"/></svg></button>
-      <h1>员工账号</h1>
-      <span class="sep" aria-hidden="true"></span>
-      <span class="sub">艾灸养生店</span>
-      <div class="right" id="pagebarRight"></div>
+  <button class="veil" data-action="menu" aria-label="收起导航"></button>
+  <div class="workspace">
+    <header class="bar">
+      <button class="icon-button" id="menu" data-action="menu" aria-label="切换导航" aria-controls="sidebar" aria-expanded="true" data-icon="menu"></button>
+      <div class="store"><span data-icon="store"></span>艾灸养生店</div>
+      <div class="demo"><i></i>实时数据</div>
+      <button class="bell icon-button" data-action="notifications" aria-label="待办提醒" data-icon="bell"></button>
+      <button class="user" data-action="account" aria-label="账号菜单" aria-haspopup="true" aria-expanded="false"><span class="userpic" data-icon="user"></span><b id="userName">店长</b><span data-icon="down"></span></button>
+      <div class="popover" id="popover" hidden></div>
     </header>
-
-  <div class="toolbar">
-    <div class="seg" id="statusSeg" role="group" aria-label="账号状态">
-      <button type="button" data-status="" aria-pressed="true">全部</button>
-      <button type="button" data-status="1" aria-pressed="false">在岗</button>
-      <button type="button" data-status="0" aria-pressed="false">已停用</button>
-    </div>
-    <div class="search">
-      <span class="ico" aria-hidden="true">·</span>
-      <input id="kw" type="search" placeholder="搜账号或姓名" aria-label="搜索员工">
-    </div>
-    <span class="range-label" id="countLabel">—</span>
-    <div class="spacer"></div>
-    <button class="btn quiet" id="reloadBtn">刷新</button>
-    <button class="btn" id="addBtn">新增员工</button>
+    <main id="view"></main>
+    <div class="mobile-tabs"><a href="/index.html" data-icon="dashboard">今日概览</a><a href="/members.html" data-icon="users">会员管理</a></div>
   </div>
-
-  <div class="board">
-    <div class="wrap">
-      <section class="kpis" id="kpis" aria-label="员工概览"></section>
-
-      <div class="notice">
-        <span class="mark" aria-hidden="true">·</span>
-        <span>技师账号会出现在排班的技师下拉里，停用后不再出现；员工登录用的就是这里的账号与密码。店长账号 admin 不能停用也不能删除。</span>
-        <button class="link-btn" id="gotoSchedule">去排班</button>
-      </div>
-
-      <section class="panel">
-        <div class="panel-head">
-          <h2>账号列表</h2>
-          <span class="note" id="listNote"></span>
-        </div>
-        <div class="panel-body">
-          <div class="cards" id="staffList">
-            <div class="skeleton">正在读取…</div>
-          </div>
-        </div>
-      </section>
-    </div>
-  </div>
-  </div>
-</div>
-
-<div class="drawer-mask" id="drawerMask"></div>
-<aside class="drawer" id="drawer" aria-label="员工编辑">
-  <div class="drawer-head">
-    <h3 id="drawerTitle">新增员工</h3>
-    <button class="close" id="drawerClose" aria-label="关闭">×</button>
-  </div>
-  <div class="drawer-body" id="drawerBody"></div>
-</aside>
-
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
-
-<script src="/app.js"></script>
-<script>
-'use strict';
-
-const state = {
-  staff: [],
-  roles: [],
-  status: '',
-  keyword: '',
-  loading: false
-};
-
-/* 姓名首字做头像，姓名为空退回账号首字 */
-function initial(s) {
-  const t = String(s || '').trim();
-  return t ? t.slice(0, 1) : '·';
-}
-
-function roleName(code) {
-  const r = state.roles.find(x => x.roleCode === code);
-  return r ? (r.roleName || r.roleCode) : (code || '—');
-}
-
-/* ===================== 取数 ===================== */
-async function loadRoles() {
-  try {
-    state.roles = await api('/admin/staff/roles') || [];
-  } catch (e) {
-    state.roles = [];
-  }
-}
-
-async function loadStats() {
-  try {
-    const s = await api('/admin/staff/stats');
-    const cards = [
-      { lbl: '员工总数', val: String(num(s.total)), sub: '含停用' },
-      { lbl: '在岗', val: String(num(s.active)), sub: '可登录', lead: true },
-      { lbl: '技师', val: String(num(s.therapists)), sub: '可排班接单' },
-      { lbl: '已停用', val: String(num(s.disabled)), sub: '不能登录' }
+  <dialog id="modal" aria-labelledby="modalTitle"></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="/moxa-icons.js"></script>
+  <script src="/moxa.js"></script>
+  <script>
+  'use strict';
+  (() => {
+    const { $, $$, api, esc, num, debounce, toast, showModal, closeModal,
+      pageHeader, actionBtn, iconBtn, summary } = MOXA;
+    const view = $('#view');
+    const state = { staff: [], roles: [], stats: null, status: '', keyword: '', loading: false };
+    const canEdit = () => !window.MOXI_ROLE || MOXI_ROLE.can('staff.manage');
+    const ROLE_FALLBACK = [
+      { roleCode: 'STORE_MANAGER', roleName: '店长' },
+      { roleCode: 'CASHIER', roleName: '收银员' },
+      { roleCode: 'THERAPIST', roleName: '技师' },
+      { roleCode: 'ADMIN', roleName: '管理员' }
     ];
-    $('kpis').innerHTML = cards.map(c => `
-      <div class="kpi${c.lead ? ' lead' : ''}">
-        <div class="lbl">${esc(c.lbl)}</div>
-        <div class="val">${esc(c.val)}</div>
-        <div class="sub">${esc(c.sub)}</div>
-      </div>`).join('');
-  } catch (e) {
-    toast(e.message, true);
-  }
-}
 
-async function loadStaff() {
-  if (state.loading) return;
-  state.loading = true;
-  $('reloadBtn').disabled = true;
-  try {
-    const qs = [];
-    if (state.status !== '') qs.push('status=' + state.status);
-    if (state.keyword) qs.push('keyword=' + encodeURIComponent(state.keyword));
-    const rows = await api('/admin/staff' + (qs.length ? '?' + qs.join('&') : '')) || [];
-    state.staff = rows;
-    renderList();
-    $('countLabel').innerHTML = '共 <b>' + rows.length + '</b> 人';
-    $('listNote').textContent = rows.length ? '账号即登录名，改动即时生效' : '';
-  } catch (e) {
-    toast(e.message, true);
-    $('staffList').innerHTML = '<div class="empty"><span class="mark">·</span>' + esc(e.message) + '</div>';
-  } finally {
-    state.loading = false;
-    $('reloadBtn').disabled = false;
-  }
-}
+    function renderShell() {
+      const tools = iconBtn('refresh', 'refresh', '刷新员工账号')
+        + (canEdit() ? actionBtn('add', '新增员工', 'plus', 'btn primary') : '');
+      view.innerHTML = pageHeader('员工账号', tools)
+        + '<div id="staffSummary"></div>'
+        + (canEdit() ? '' : '<div class="notice-box">' + icon('clock') + '<span>当前账号只能查看员工账号，新增或修改需要店长操作。</span></div>')
+        + '<div class="notice-box">' + icon('calendar')
+        + '<span>技师账号会出现在排班的技师下拉里，停用后不再出现；员工登录用的就是这里的账号与密码。店长账号 admin 不能停用也不能删除。'
+        + '<a class="detail-link" href="/schedule.html">去排班' + icon('right') + '</a></span></div>'
+        + '<section class="panel flush">'
+        + '<div class="panel-head"><h2>账号列表</h2>'
+        + '<div class="segments" id="statusSeg" role="group" aria-label="账号状态">'
+        + [['', '全部'], ['1', '在岗'], ['0', '已停用']].map(([v, t]) =>
+          '<button data-action="status" data-status="' + v + '" aria-pressed="' + (state.status === v) + '">' + t + '</button>').join('')
+        + '</div></div>'
+        + '<div class="filter-bar">'
+        + '<label class="search-box">' + icon('search')
+        + '<input type="search" id="kw" aria-label="搜索员工" placeholder="搜账号或姓名" autocomplete="off" value="' + esc(state.keyword) + '"></label>'
+        + '<span class="range-label" id="countLabel">—</span>'
+        + '<span class="spacer"></span><span class="range-label" id="listNote"></span>'
+        + '</div>'
+        + '<div id="staffList" class="item-list"><div class="record"><span><b>正在读取…</b><small>员工账号列表</small></span></div></div>'
+        + '</section>';
 
-function refresh() {
-  loadStats();
-  loadStaff();
-}
-
-/* ===================== 渲染 ===================== */
-function renderList() {
-  const rows = state.staff;
-  if (!rows.length) {
-    const filtered = state.status !== '' || state.keyword;
-    $('staffList').innerHTML = filtered
-      ? '<div class="empty"><span class="mark">·</span>没有符合条件的员工<br>换个关键词或切到「全部」看看</div>'
-      : '<div class="empty"><span class="mark">·</span>还没有员工账号<br>点右上角「新增员工」建第一个，例如技师 李技师</div>';
-    return;
-  }
-
-  $('staffList').innerHTML = rows.map(u => {
-    const on = num(u.status) === 1;
-    const isTherapist = u.roleCode === 'THERAPIST';
-    return `
-      <article class="card rule-card${on ? '' : ' off'}">
-        <div class="card-head" style="border-bottom:0;padding-bottom:0">
-          <span class="avatar" aria-hidden="true">${esc(initial(u.realName || u.username))}</span>
-          <div class="who-line">
-            <b>${esc(u.realName)}
-              <span class="tag ${isTherapist ? 'gold' : 'info'}">${esc(roleName(u.roleCode))}</span>
-              ${u.builtin ? '<span class="tag warn">店长账号</span>' : ''}
-            </b>
-            <span>账号 ${esc(u.username)}</span>
-          </div>
-          <button class="switch" role="switch" aria-checked="${on}"
-                  aria-label="启用或停用这个账号" data-toggle="${esc(u.id)}"
-                  ${u.builtin ? 'disabled title="店长账号不能停用"' : ''}>
-            <span class="knob"></span>
-          </button>
-        </div>
-
-        <div class="rule-amounts">
-          <div class="amount">
-            <small>登录状态</small>
-            <strong>${esc(on ? '在岗' : '已停用')}</strong>
-          </div>
-          <span class="rule-arrow" aria-hidden="true">→</span>
-          <div class="amount gift">
-            <small>排班资格</small>
-            <strong>${esc(!isTherapist ? '—' : (on ? '可排班' : '已停用'))}</strong>
-          </div>
-        </div>
-
-        <div class="card-foot">
-          <div class="rule-note">
-            <span>${esc(u.builtin ? '内置账号，不能停用或删除'
-                    : (isTherapist ? '离职时停用即可' : '不参与排班'))}</span>
-          </div>
-          <span class="acts">
-            <button class="link-btn" data-pass="${esc(u.id)}">重置密码</button>
-            <button class="link-btn" data-edit="${esc(u.id)}">编辑</button>
-            <button class="link-btn bad" data-del="${esc(u.id)}"
-                    ${u.builtin ? 'disabled title="店长账号不能删除"' : ''}>删除</button>
-          </span>
-        </div>
-      </article>`;
-  }).join('');
-
-  $('staffList').querySelectorAll('[data-toggle]').forEach(btn => {
-    btn.addEventListener('click', () => toggle(btn.dataset.toggle, btn.getAttribute('aria-checked') === 'true'));
-  });
-  $('staffList').querySelectorAll('[data-edit]').forEach(btn => {
-    btn.addEventListener('click', () => openEditor(btn.dataset.edit));
-  });
-  $('staffList').querySelectorAll('[data-pass]').forEach(btn => {
-    btn.addEventListener('click', () => openPassword(btn.dataset.pass));
-  });
-  $('staffList').querySelectorAll('[data-del]').forEach(btn => {
-    btn.addEventListener('click', () => remove(btn.dataset.del));
-  });
-}
-
-/* ===================== 操作 ===================== */
-async function toggle(id, currentlyOn) {
-  try {
-    await api('/admin/staff/' + id + '/status?status=' + (currentlyOn ? 0 : 1), { method: 'PUT' });
-    toast(currentlyOn ? '已停用，该账号不能再登录' : '已启用');
-    refresh();
-  } catch (e) {
-    toast(e.message, true);
-  }
-}
-
-async function remove(id) {
-  const u = state.staff.find(x => String(x.id) === String(id));
-  const label = u ? (u.realName || u.username) : '这个员工';
-  if (!window.confirm('删除「' + label + '」的账号？删除后该账号不能再登录，已有的排班与提成记录仍然保留。')) return;
-  try {
-    await api('/admin/staff/' + id, { method: 'DELETE' });
-    toast('已删除');
-    refresh();
-  } catch (e) {
-    toast(e.message, true);
-  }
-}
-
-function roleOptions(selected) {
-  return state.roles.map(r => {
-    const name = r.roleName || r.roleCode;
-    return `<option value="${esc(r.roleCode)}"${r.roleCode === selected ? ' selected' : ''}>${esc(name)}</option>`;
-  }).join('');
-}
-
-function openEditor(id) {
-  const u = id ? state.staff.find(x => String(x.id) === String(id)) : null;
-  const isEdit = !!u;
-
-  openDrawer(isEdit ? '编辑员工账号' : '新增员工账号', `
-    <div class="field">
-      <label for="sName">员工姓名</label>
-      <input id="sName" type="text" maxlength="16"
-             value="${isEdit ? esc(u.realName) : ''}" placeholder="例如 李技师">
-    </div>
-    <div class="field">
-      <label for="sUser">登录账号</label>
-      <input id="sUser" type="text" maxlength="32" autocomplete="off"
-             value="${isEdit ? esc(u.username) : ''}" placeholder="字母或数字，例如 liji01">
-    </div>
-    <div class="field">
-      <label for="sRole">角色</label>
-      <select id="sRole">${roleOptions(isEdit ? u.roleCode : 'THERAPIST')}</select>
-    </div>
-    <div class="field">
-      <label for="sPass">${isEdit ? '密码（留空表示不改）' : '初始密码（6 到 32 位）'}</label>
-      <input id="sPass" type="password" autocomplete="new-password"
-             placeholder="${isEdit ? '不改就留空' : '至少 6 位'}">
-    </div>
-    <div class="field">
-      <label for="sStatus">状态</label>
-      <select id="sStatus"${isEdit && u.builtin ? ' disabled' : ''}>
-        <option value="1"${!isEdit || num(u.status) === 1 ? ' selected' : ''}>在岗（可登录）</option>
-        <option value="0"${isEdit && num(u.status) === 0 ? ' selected' : ''}>停用（不能登录）</option>
-      </select>
-    </div>
-    <div class="form-row">
-      <button class="btn" id="staffOk">${isEdit ? '保存修改' : '创建账号'}</button>
-      <button class="btn quiet" id="staffCancel">取消</button>
-    </div>`);
-
-  $('staffCancel').addEventListener('click', closeDrawer);
-  $('staffOk').addEventListener('click', async () => {
-    const realName = $('sName').value.trim();
-    const username = $('sUser').value.trim();
-    const roleCode = $('sRole').value;
-    const password = $('sPass').value;
-    const status = Number($('sStatus').value);
-
-    if (!realName) {
-      toast('请填写员工姓名', true);
-      return;
-    }
-    if (!username) {
-      toast('请填写登录账号', true);
-      return;
-    }
-    if (!/^[A-Za-z0-9_]{3,32}$/.test(username)) {
-      toast('账号用 3 到 32 位字母、数字或下划线', true);
-      return;
-    }
-    if (!isEdit && (!password || password.length < 6)) {
-      toast('初始密码至少 6 位', true);
-      return;
-    }
-    if (password && (password.length < 6 || password.length > 32)) {
-      toast('密码长度需在 6 到 32 位之间', true);
-      return;
+      const kw = $('#kw');
+      if (kw) kw.addEventListener('input', debounce(() => {
+        state.keyword = kw.value.trim();
+        loadStaff();
+      }, 300));
     }
 
-    const body = { realName: realName, username: username, roleCode: roleCode, status: status };
-    if (password) body.password = password;
+    function initial(s) {
+      const t = String(s || '').trim();
+      return t ? t.slice(0, 1) : '·';
+    }
 
-    const ok = $('staffOk');
-    ok.disabled = true;
-    ok.textContent = '保存中…';
-    try {
-      if (isEdit) {
-        await api('/admin/staff/' + u.id, { method: 'PUT', body: JSON.stringify(body) });
-      } else {
-        await api('/admin/staff', { method: 'POST', body: JSON.stringify(body) });
+    function roleName(code) {
+      const r = state.roles.find(x => x.roleCode === code);
+      return r ? (r.roleName || r.roleCode) : (code || '—');
+    }
+
+    function renderSummary() {
+      const el = $('#staffSummary'); if (!el) return;
+      const s = state.stats || {};
+      el.innerHTML = summary([
+        ['员工总数', num(s.total) + '<small>人</small>', '含停用', 'users'],
+        ['在岗', num(s.active) + '<small>人</small>', '可登录', 'user'],
+        ['技师', num(s.therapists) + '<small>人</small>', '可排班接单', 'calendar'],
+        ['已停用', num(s.disabled) + '<small>人</small>', '不能登录', 'clock'],
+      ]);
+    }
+
+    async function loadRoles() {
+      try { state.roles = await api('/admin/staff/roles') || []; }
+      catch (e) { state.roles = []; }
+    }
+
+    async function loadStats() {
+      try {
+        state.stats = await api('/admin/staff/stats') || {};
+        renderSummary();
+      } catch (e) { toast(e.message); }
+    }
+
+    async function loadStaff() {
+      if (state.loading) return;
+      state.loading = true;
+      try {
+        const qs = [];
+        if (state.status !== '') qs.push('status=' + state.status);
+        if (state.keyword) qs.push('keyword=' + encodeURIComponent(state.keyword));
+        const rows = await api('/admin/staff' + (qs.length ? '?' + qs.join('&') : '')) || [];
+        state.staff = rows;
+        renderList();
+        const count = $('#countLabel');
+        if (count) count.innerHTML = '共 <b>' + rows.length + '</b> 人';
+        const note = $('#listNote');
+        if (note) note.textContent = rows.length ? '账号即登录名，改动即时生效' : '';
+      } catch (e) {
+        toast(e.message);
+        const box = $('#staffList');
+        if (box) box.innerHTML = '<div class="empty">' + icon('empty') + '<b>加载失败</b><p>' + esc(e.message) + '</p>'
+          + '<button class="btn" data-action="refresh">' + icon('refresh') + '重试</button></div>';
+      } finally {
+        state.loading = false;
       }
-      closeDrawer();
-      toast(isEdit ? '已保存' : '已创建，请把账号密码交给员工');
-      refresh();
-    } catch (e) {
-      toast(e.message, true);
-      ok.disabled = false;
-      ok.textContent = isEdit ? '保存修改' : '创建账号';
     }
-  });
-}
 
-function openPassword(id) {
-  const u = state.staff.find(x => String(x.id) === String(id));
-  const label = u ? (u.realName || u.username) : '该员工';
+    function refresh() { return Promise.all([loadStats(), loadStaff()]); }
 
-  openDrawer('重置密码', `
-    <p class="muted-text" style="font-size:var(--fs-body);line-height:1.7;margin:0">
-      为「${esc(label)}」设置新密码。设好后请当面告知，页面不会再次显示这个密码。
-    </p>
-    <div class="field">
-      <label for="pNew">新密码（6 到 32 位）</label>
-      <input id="pNew" type="password" autocomplete="new-password" placeholder="至少 6 位">
-    </div>
-    <div class="field">
-      <label for="pAgain">再输一次</label>
-      <input id="pAgain" type="password" autocomplete="new-password" placeholder="重复新密码">
-    </div>
-    <div class="form-row">
-      <button class="btn" id="passOk">确认重置</button>
-      <button class="btn quiet" id="passCancel">取消</button>
-    </div>`);
-
-  $('passCancel').addEventListener('click', closeDrawer);
-  $('passOk').addEventListener('click', async () => {
-    const p1 = $('pNew').value;
-    const p2 = $('pAgain').value;
-    if (!p1 || p1.length < 6 || p1.length > 32) {
-      toast('密码长度需在 6 到 32 位之间', true);
-      return;
+    function renderList() {
+      const box = $('#staffList'); if (!box) return;
+      const rows = state.staff;
+      if (!rows.length) {
+        const filtered = state.status !== '' || state.keyword;
+        box.innerHTML = filtered
+          ? '<div class="empty">' + icon('search') + '<b>没有符合条件的员工</b><p>换个关键词或切到「全部」看看</p></div>'
+          : '<div class="empty">' + icon('empty') + '<b>还没有员工账号</b><p>点右上角「新增员工」建第一个，例如技师 李技师</p></div>';
+        return;
+      }
+      const editable = canEdit();
+      box.innerHTML = rows.map((u, i) => {
+        const on = num(u.status) === 1;
+        const isTherapist = u.roleCode === 'THERAPIST';
+        const color = i % 6;
+        return '<div class="item-card">'
+          + '<div class="item-head">'
+          + '<span class="avatar color-' + color + '" aria-hidden="true">' + esc(initial(u.realName || u.username)) + '</span>'
+          + '<div><div class="item-title">' + esc(u.realName)
+          + ' <span class="tag ' + (isTherapist ? 'warn' : 'info') + '">' + esc(roleName(u.roleCode)) + '</span>'
+          + (u.builtin ? ' <span class="tag warn">店长账号</span>' : '')
+          + '</div><div class="item-meta">账号 ' + esc(u.username) + '</div></div>'
+          + '<span class="spacer"></span>'
+          + '<span class="tag ' + (on ? 'ok' : 'muted') + '">' + (on ? '在岗' : '已停用') + '</span>'
+          + '<button class="switch" role="switch" aria-checked="' + on + '" aria-label="启用或停用这个账号" data-action="toggle" data-id="' + esc(u.id) + '"'
+          + (u.builtin ? ' disabled title="店长账号不能停用"' : (!editable ? ' disabled title="当前账号只能查看"' : ''))
+          + '></button>'
+          + '</div>'
+          + '<div class="item-grid">'
+          + '<div class="cell"><small>登录状态</small><b>' + (on ? '在岗' : '已停用') + '</b></div>'
+          + '<div class="cell"><small>排班资格</small><b>' + (!isTherapist ? '—' : (on ? '可排班' : '已停用')) + '</b></div>'
+          + '</div>'
+          + '<div class="item-foot">'
+          + '<span class="item-meta">' + esc(u.builtin ? '内置账号，不能停用或删除'
+            : (isTherapist ? '离职时停用即可' : '不参与排班')) + '</span>'
+          + '<span class="spacer"></span>'
+          + (editable
+            ? '<button class="btn sm" data-action="password" data-id="' + esc(u.id) + '">重置密码</button>'
+              + '<button class="btn sm" data-action="edit" data-id="' + esc(u.id) + '">' + icon('edit') + '编辑</button>'
+              + '<button class="btn sm danger" data-action="delete" data-id="' + esc(u.id) + '"'
+              + (u.builtin ? ' disabled title="店长账号不能删除"' : '') + '>' + icon('close') + '删除</button>'
+            : '')
+          + '</div></div>';
+      }).join('');
     }
-    if (p1 !== p2) {
-      toast('两次输入的密码不一致', true);
-      return;
+
+    async function toggle(id, currentlyOn, builtin) {
+      if (builtin || !canEdit()) return;
+      try {
+        await api('/admin/staff/' + encodeURIComponent(id) + '/status?status=' + (currentlyOn ? 0 : 1), { method: 'PUT' });
+        toast(currentlyOn ? '已停用，该账号不能再登录' : '已启用');
+        refresh();
+      } catch (e) { toast(e.message); }
     }
-    const ok = $('passOk');
-    ok.disabled = true;
-    ok.textContent = '提交中…';
-    try {
-      await api('/admin/staff/' + id + '/password', {
-        method: 'PUT',
-        body: JSON.stringify({ password: p1 })
-      });
-      closeDrawer();
-      toast('密码已重置');
-    } catch (e) {
-      toast(e.message, true);
-      ok.disabled = false;
-      ok.textContent = '确认重置';
+
+    async function remove(id) {
+      if (!canEdit()) return;
+      const u = state.staff.find(x => String(x.id) === String(id));
+      if (u && u.builtin) return;
+      const label = u ? (u.realName || u.username) : '这个员工';
+      if (!confirm('删除「' + label + '」的账号？删除后该账号不能再登录，已有的排班与提成记录仍然保留。')) return;
+      try {
+        await api('/admin/staff/' + encodeURIComponent(id), { method: 'DELETE' });
+        toast('已删除');
+        refresh();
+      } catch (e) { toast(e.message); }
     }
-  });
-}
 
-/* ===================== 事件 ===================== */
-$('statusSeg').querySelectorAll('button').forEach(btn => {
-  btn.addEventListener('click', () => {
-    $('statusSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', 'false'));
-    btn.setAttribute('aria-pressed', 'true');
-    state.status = btn.dataset.status;
-    loadStaff();
-  });
-});
+    function roleOptions(selected) {
+      const roles = state.roles.length ? state.roles : ROLE_FALLBACK;
+      return roles.map(r => {
+        const name = r.roleName || r.roleCode;
+        return '<option value="' + esc(r.roleCode) + '"' + (r.roleCode === selected ? ' selected' : '') + '>' + esc(name) + '</option>';
+      }).join('');
+    }
 
-$('kw').addEventListener('input', debounce(() => {
-  state.keyword = $('kw').value.trim();
-  loadStaff();
-}, 300));
+    function openEditor(id) {
+      if (!canEdit()) return;
+      const u = id ? state.staff.find(x => String(x.id) === String(id)) : null;
+      const isEdit = !!u;
+      const html = '<form id="staff-form" autocomplete="off">'
+        + '<label class="field"><span>员工姓名</span><input name="realName" type="text" maxlength="16" value="'
+        + (isEdit ? esc(u.realName) : '') + '" placeholder="例如 李技师"></label>'
+        + '<label class="field"><span>登录账号</span><input name="username" type="text" maxlength="32" autocomplete="off" value="'
+        + (isEdit ? esc(u.username) : '') + '" placeholder="字母或数字，例如 liji01"></label>'
+        + '<label class="field"><span>角色</span><select name="roleCode">' + roleOptions(isEdit ? u.roleCode : 'THERAPIST') + '</select></label>'
+        + '<label class="field"><span>' + (isEdit ? '密码（留空表示不改）' : '初始密码（6 到 32 位）') + '</span>'
+        + '<input name="password" type="password" autocomplete="new-password" placeholder="' + (isEdit ? '不改就留空' : '至少 6 位') + '"></label>'
+        + '<label class="field"><span>状态</span><select name="status"' + (isEdit && u.builtin ? ' disabled' : '') + '>'
+        + '<option value="1"' + (!isEdit || num(u.status) === 1 ? ' selected' : '') + '>在岗（可登录）</option>'
+        + '<option value="0"' + (isEdit && num(u.status) === 0 ? ' selected' : '') + '>停用（不能登录）</option>'
+        + '</select></label>'
+        + '<p class="form-error" role="alert"></p>'
+        + '<div class="drawer-ops"><button type="button" class="btn" data-action="close">取消</button>'
+        + '<button class="btn primary" type="submit">' + (isEdit ? '保存修改' : '创建账号') + '</button></div>'
+        + '</form>';
+      showModal(isEdit ? '编辑员工账号' : '新增员工账号', html, true);
+      const form = $('#staff-form'); if (!form) return;
+      form.onsubmit = async (e) => {
+        e.preventDefault();
+        const realName = form.elements.realName.value.trim();
+        const username = form.elements.username.value.trim();
+        const roleCode = form.elements.roleCode.value;
+        const password = form.elements.password.value;
+        const status = Number(form.elements.status.value);
+        const err = form.querySelector('.form-error');
+        err.textContent = '';
+        if (!realName) { err.textContent = '请填写员工姓名'; form.elements.realName.focus(); return; }
+        if (!username) { err.textContent = '请填写登录账号'; form.elements.username.focus(); return; }
+        if (!/^[A-Za-z0-9_]{3,32}$/.test(username)) {
+          err.textContent = '账号用 3 到 32 位字母、数字或下划线'; form.elements.username.focus(); return;
+        }
+        if (!isEdit && (!password || password.length < 6)) {
+          err.textContent = '初始密码至少 6 位'; form.elements.password.focus(); return;
+        }
+        if (password && (password.length < 6 || password.length > 32)) {
+          err.textContent = '密码长度需在 6 到 32 位之间'; form.elements.password.focus(); return;
+        }
+        const body = { realName: realName, username: username, roleCode: roleCode, status: status };
+        if (password) body.password = password;
+        const btn = form.querySelector('button.btn.primary');
+        if (btn) { btn.disabled = true; btn.textContent = '保存中…'; }
+        try {
+          if (isEdit) {
+            await api('/admin/staff/' + encodeURIComponent(u.id), { method: 'PUT', body: JSON.stringify(body) });
+          } else {
+            await api('/admin/staff', { method: 'POST', body: JSON.stringify(body) });
+          }
+          closeModal();
+          toast(isEdit ? '已保存' : '已创建，请把账号密码交给员工');
+          refresh();
+        } catch (ex) {
+          err.textContent = ex.message;
+          if (btn) { btn.disabled = false; btn.textContent = isEdit ? '保存修改' : '创建账号'; }
+        }
+      };
+    }
 
-$('reloadBtn').addEventListener('click', refresh);
-$('addBtn').addEventListener('click', () => openEditor(null));
-$('gotoSchedule').addEventListener('click', () => { MOXI_NAV.go('/schedule.html'); });
+    function openPassword(id) {
+      if (!canEdit()) return;
+      const u = state.staff.find(x => String(x.id) === String(id));
+      const label = u ? (u.realName || u.username) : '该员工';
+      const html = '<form id="password-form" autocomplete="off">'
+        + '<p class="form-hint">为「' + esc(label) + '」设置新密码。设好后请当面告知，页面不会再次显示这个密码。</p>'
+        + '<label class="field"><span>新密码（6 到 32 位）</span>'
+        + '<input name="pNew" type="password" autocomplete="new-password" placeholder="至少 6 位"></label>'
+        + '<label class="field"><span>再输一次</span>'
+        + '<input name="pAgain" type="password" autocomplete="new-password" placeholder="重复新密码"></label>'
+        + '<p class="form-error" role="alert"></p>'
+        + '<div class="drawer-ops"><button type="button" class="btn" data-action="close">取消</button>'
+        + '<button class="btn primary" type="submit">确认重置</button></div>'
+        + '</form>';
+      showModal('重置密码', html, true);
+      const form = $('#password-form'); if (!form) return;
+      form.onsubmit = async (e) => {
+        e.preventDefault();
+        const p1 = form.elements.pNew.value;
+        const p2 = form.elements.pAgain.value;
+        const err = form.querySelector('.form-error');
+        err.textContent = '';
+        if (!p1 || p1.length < 6 || p1.length > 32) {
+          err.textContent = '密码长度需在 6 到 32 位之间'; form.elements.pNew.focus(); return;
+        }
+        if (p1 !== p2) { err.textContent = '两次输入的密码不一致'; form.elements.pAgain.focus(); return; }
+        const btn = form.querySelector('button.btn.primary');
+        if (btn) { btn.disabled = true; btn.textContent = '提交中…'; }
+        try {
+          await api('/admin/staff/' + encodeURIComponent(id) + '/password', {
+            method: 'PUT',
+            body: JSON.stringify({ password: p1 })
+          });
+          closeModal();
+          toast('密码已重置');
+        } catch (ex) {
+          err.textContent = ex.message;
+          if (btn) { btn.disabled = false; btn.textContent = '确认重置'; }
+        }
+      };
+    }
 
-bootPage(async () => {
-  await loadRoles();
-  refresh();
-});
-</script>
-<script src="/select.js"></script>
-<script src="/shell.js"></script>
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-action]'); if (!btn) return;
+      const action = btn.dataset.action;
+      if (action === 'add') openEditor(null);
+      else if (action === 'refresh') { refresh().then(() => toast('已刷新')); }
+      else if (action === 'status') {
+        state.status = btn.dataset.status;
+        $$('#statusSeg button').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+        loadStaff();
+      }
+      else if (action === 'edit') openEditor(btn.dataset.id);
+      else if (action === 'password') openPassword(btn.dataset.id);
+      else if (action === 'delete') remove(btn.dataset.id);
+      else if (action === 'toggle') {
+        const u = state.staff.find(x => String(x.id) === String(btn.dataset.id));
+        if (u) toggle(btn.dataset.id, num(u.status) === 1, u.builtin);
+      }
+    });
+
+    MOXA.initShell({ active: '/staff.html' }).then(() => {
+      renderShell();
+      load();
+    });
+
+    async function load() {
+      await loadRoles();
+      await Promise.all([loadStats(), loadStaff()]);
+    }
+  })();
+  </script>
 </body>
 </html>

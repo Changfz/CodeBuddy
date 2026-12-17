@@ -1,432 +1,335 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>消息中心 · 艾灸养生</title>
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/app.css">
-<script src="/role-guard.js"></script>
-<link rel="stylesheet" href="/shell.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#103e35">
+  <title>消息中心 · 艾灸养生店</title>
+  <link rel="icon" href="/assets/mark.svg">
+  <link rel="stylesheet" href="/moxa.css">
+  <script src="/role-guard.js"></script>
+  <style>
+    [hidden] { display: none !important; }
+    .msg-title { margin: 14px 0 8px; font-weight: 600; color: var(--ink); }
+    .msg-body { margin: 0; white-space: pre-wrap; line-height: 1.75; color: #3f5549; }
+    .bad-text { color: #a03a2b; }
+    .notice-avatar { width: 32px; height: 32px; font-size: 13px; background: #e5f1e9; color: #176550; }
+  </style>
 </head>
 <body>
-
-<div class="gate" id="gate">
-  <form class="gate-card" id="loginForm">
-    <div class="gate-brand">
-      <span class="seal" aria-hidden="true">艾</span>
-      <div><b>艾灸养生</b><span class="sub">消息中心</span></div>
-    </div>
-    <div class="gate-field">
-      <label for="username">账号</label>
-      <input id="username" name="username" type="text" autocomplete="username" required>
-    </div>
-    <div class="gate-field">
-      <label for="password">密码</label>
-      <input id="password" type="password" autocomplete="current-password" required>
-    </div>
-    <p class="gate-err" id="loginErr" role="alert"></p>
-    <button class="btn" type="submit" id="loginBtn" style="width:100%;height:46px">登录</button>
-  </form>
-</div>
-
-<div class="app" id="app" hidden>
-  <aside class="sidebar" id="sidebar">
-    <div class="brand">
-      <span class="seal" aria-hidden="true">艾</span>
-      <div><b>艾灸养生店</b><span class="sub">门店管理</span></div>
-    </div>
-    <nav class="sidenav" aria-label="主导航">
-      <p class="nav-group">门店</p>
-      <a class="nav-item" href="/index.html"><svg aria-hidden="true"><use href="/icons.svg#i-grid"/></svg><span>概览</span></a>
-      <a class="nav-item" href="/cashier.html"><svg aria-hidden="true"><use href="/icons.svg#i-cash"/></svg><span>收银台</span></a>
-      <a class="nav-item" href="/orders.html"><svg aria-hidden="true"><use href="/icons.svg#i-list"/></svg><span>订单</span></a>
-      <a class="nav-item" href="/appointments.html"><svg aria-hidden="true"><use href="/icons.svg#i-calendar"/></svg><span>预约</span></a>
-      <a class="nav-item" href="/schedule.html"><svg aria-hidden="true"><use href="/icons.svg#i-book"/></svg><span>排班</span></a>
-      <a class="nav-item" href="/notices.html" aria-current="page"><svg aria-hidden="true"><use href="/icons.svg#i-bell"/></svg><span>消息</span></a>
-      <p class="nav-group">客户</p>
-      <a class="nav-item" href="/members.html"><svg aria-hidden="true"><use href="/icons.svg#i-users"/></svg><span>会员</span></a>
-      <a class="nav-item" href="/recharge.html"><svg aria-hidden="true"><use href="/icons.svg#i-wallet"/></svg><span>充值</span></a>
-      <a class="nav-item" href="/catalog.html"><svg aria-hidden="true"><use href="/icons.svg#i-box"/></svg><span>项目</span></a>
-      <a class="nav-item" href="/inventory.html"><svg aria-hidden="true"><use href="/icons.svg#i-box"/></svg><span>库存</span></a>
-      <p class="nav-group">经营</p>
-      <a class="nav-item" href="/report.html"><svg aria-hidden="true"><use href="/icons.svg#i-chart"/></svg><span>报表</span></a>
-      <a class="nav-item" href="/commission.html"><svg aria-hidden="true"><use href="/icons.svg#i-chart"/></svg><span>提成</span></a>
-      <p class="nav-group">系统</p>
-      <a class="nav-item" href="/recharge-rules.html"><svg aria-hidden="true"><use href="/icons.svg#i-wallet"/></svg><span>充值规则</span></a>
-      <a class="nav-item" href="/member-levels.html"><svg aria-hidden="true"><use href="/icons.svg#i-users"/></svg><span>会员等级</span></a>
-      <a class="nav-item" href="/staff.html"><svg aria-hidden="true"><use href="/icons.svg#i-users"/></svg><span>员工账号</span></a>
-      <a class="nav-item" href="/store.html"><svg aria-hidden="true"><use href="/icons.svg#i-book"/></svg><span>门店资料</span></a>
-      <a class="nav-item" href="/permissions.html"><svg aria-hidden="true"><use href="/icons.svg#i-switch"/></svg><span>权限维护</span></a>
-    </nav>
+  <aside id="sidebar" aria-label="门店管理导航">
+    <div class="brand"><img src="/assets/mark.svg" alt="" width="44" height="44"><div>艾灸养生<small>MOXA WELLNESS</small></div></div>
+    <nav id="navigation" aria-label="主导航"></nav>
   </aside>
-  <div class="sidebar-mask" id="sidebarMask"></div>
-  <div class="main">
-    <header class="pagebar">
-      <button class="mobile-menu-btn" id="menuBtn" aria-label="打开导航" aria-expanded="false"><svg aria-hidden="true"><use href="/icons.svg#i-menu"/></svg></button>
-      <h1>消息中心</h1>
-      <span class="sep" aria-hidden="true"></span>
-      <span class="sub">艾灸养生店</span>
-      <div class="right" id="pagebarRight"></div>
+  <button class="veil" data-action="menu" aria-label="收起导航"></button>
+  <div class="workspace">
+    <header class="bar">
+      <button class="icon-button" id="menu" data-action="menu" aria-label="切换导航" aria-controls="sidebar" aria-expanded="true" data-icon="menu"></button>
+      <div class="store"><span data-icon="store"></span>艾灸养生店</div>
+      <div class="demo"><i></i>实时数据</div>
+      <button class="bell icon-button" data-action="notifications" aria-label="待办提醒" data-icon="bell"></button>
+      <button class="user" data-action="account" aria-label="账号菜单" aria-haspopup="true" aria-expanded="false"><span class="userpic" data-icon="user"></span><b id="userName">店长</b><span data-icon="down"></span></button>
+      <div class="popover" id="popover" hidden></div>
     </header>
-
-  <div class="toolbar">
-    <span class="range-label" id="countLabel">—</span>
-    <div class="spacer"></div>
-    <button class="btn quiet" id="reloadBtn">刷新</button>
-    <button class="btn quiet" id="generateBtn">生成提醒</button>
-    <button class="btn" id="dispatchBtn">立即推送</button>
+    <main id="view"></main>
+    <div class="mobile-tabs"><a href="/index.html" data-icon="dashboard">今日概览</a><a href="/members.html" data-icon="users">会员管理</a></div>
   </div>
+  <dialog id="modal" aria-labelledby="modalTitle"></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="/moxa-icons.js"></script>
+  <script src="/moxa.js"></script>
+  <script>
+  'use strict';
+  (() => {
+    const { $, $$, api, esc, num, fmt, money, dateTimeStr, maskPhone, toast, showModal, closeModal, pageHeader, actionBtn, iconBtn, summary } = MOXA;
+    const view = $('#view');
+    const ACTIVE = '/notices.html';
 
-  <div class="board">
-    <div class="wrap">
-      <section class="kpis" id="kpis" aria-label="消息概览"></section>
+    /* 状态码 → 文案与颜色，与库里 send_status 注释一一对应 */
+    const STATUS = {
+      0: ['待发送', 'warn'],
+      1: ['已发送', 'ok'],
+      2: ['发送失败', 'bad'],
+      3: ['已读', '']
+    };
+    const TYPE_LABEL = {
+      APPOINT_REMIND: '预约提醒',
+      CARD_EXPIRE: '次卡到期',
+      CARD_EXHAUST: '次数用尽'
+    };
+    const CHANNEL_LABEL = { INAPP: '站内', WECHAT: '微信', SMS: '短信' };
+    const DEFAULT_FILTERS = () => ({ phone: '', noticeType: '', sendStatus: '', channel: '' });
+    const state = {
+      notices: [],
+      filters: DEFAULT_FILTERS(),
+      hasMore: false,
+      loading: false
+    };
+    /* 一次 50 条。以前没有翻页，第 51 条之后永远看不到，
+       页面上却写「共 50 条」——看着像队列里只有 50 条。 */
+    const PAGE_SIZE = 50;
 
-      <div class="notice">
-        <span class="mark" aria-hidden="true">·</span>
-        <span>「生成提醒」扫描明天的预约、七天内到期的次卡，以及次数/余额已用完的卡并写入待发队列；「立即推送」把到点的消息发出去，平时由定时任务自动跑。</span>
-      </div>
+    const canEdit = () => !window.MOXI_ROLE || MOXI_ROLE.canEdit();
 
-      <section class="panel">
-        <div class="panel-head">
-          <h2>消息队列</h2>
-          <span class="note" id="listNote"></span>
-        </div>
+    function statusTag(s) {
+      const [label, cls] = STATUS[num(s)] || ['未知', ''];
+      return '<span class="tag ' + cls + '">' + esc(label) + '</span>';
+    }
+    function typeLabel(t) { return TYPE_LABEL[t] || t || '—'; }
+    function channelLabel(c) { return CHANNEL_LABEL[c] || c || '站内'; }
+    function loadingHtml(text) {
+      return '<div class="record"><span><b>' + esc(text || '正在读取…') + '</b><small>读取消息队列</small></span></div>';
+    }
 
-        <form class="filters cols-5" id="filters" novalidate>
-          <label class="field" for="filterPhone">
-            <span>会员手机号</span>
-            <input type="tel" id="filterPhone" placeholder="输入完整手机号" autocomplete="off">
-          </label>
-          <label class="field" for="filterType">
-            <span>消息类型</span>
-            <select id="filterType">
-              <option value="">全部</option>
-              <option value="APPOINT_REMIND">预约提醒</option>
-              <option value="CARD_EXPIRE">次卡到期</option>
-              <option value="CARD_EXHAUST">次数用尽</option>
-            </select>
-          </label>
-          <label class="field" for="filterStatus">
-            <span>状态</span>
-            <select id="filterStatus">
-              <option value="">全部</option>
-              <option value="-1">未发出</option>
-              <option value="0">待发送</option>
-              <option value="1">已发送</option>
-              <option value="2">发送失败</option>
-              <option value="3">已读</option>
-            </select>
-          </label>
-          <label class="field" for="filterChannel">
-            <span>发送通道</span>
-            <select id="filterChannel">
-              <option value="">全部</option>
-              <option value="INAPP">站内信</option>
-              <option value="WECHAT">微信订阅</option>
-              <option value="SMS">短信</option>
-            </select>
-          </label>
-          <div class="filter-actions">
-            <button class="btn" type="submit">查询</button>
-            <button class="btn quiet" type="button" id="resetBtn">重置</button>
-          </div>
-        </form>
+    /* ===================== 外壳渲染 ===================== */
+    function renderShell() {
+      const edit = canEdit();
+      const tools = iconBtn('refresh', 'refresh', '刷新消息队列')
+        + (edit
+          ? actionBtn('generate', '生成提醒', 'plus', 'btn quiet') + actionBtn('dispatch', '立即推送', 'arrow', 'btn primary')
+          : '');
+      view.innerHTML = pageHeader('消息中心', tools)
+        + '<div id="noticeSummary"></div>'
+        + '<div class="notice-box">' + icon('message') + '<span>「生成提醒」扫描明天的预约、七天内到期的次卡，以及次数/余额已用完的卡并写入待发队列；「立即推送」把到点的消息发出去，平时由定时任务自动跑。</span></div>'
+        + '<section class="panel flush">'
+        + '<div class="panel-head"><h2>消息队列</h2><div class="range-label"><span id="countLabel">—</span> <span id="listNote"></span></div></div>'
+        + '<form class="filter-bar" id="filters" novalidate>'
+        + '<label class="search-box">' + icon('search')
+        + '<input type="tel" id="filterPhone" aria-label="会员手机号" placeholder="输入完整手机号" autocomplete="off"></label>'
+        + '<label class="select"><select id="filterType" aria-label="消息类型">'
+        + '<option value="">全部类型</option><option value="APPOINT_REMIND">预约提醒</option><option value="CARD_EXPIRE">次卡到期</option><option value="CARD_EXHAUST">次数用尽</option>'
+        + '</select>' + icon('down') + '</label>'
+        + '<label class="select"><select id="filterStatus" aria-label="发送状态">'
+        + '<option value="">全部状态</option><option value="-1">未发出</option><option value="0">待发送</option><option value="1">已发送</option><option value="2">发送失败</option><option value="3">已读</option>'
+        + '</select>' + icon('down') + '</label>'
+        + '<label class="select"><select id="filterChannel" aria-label="发送通道">'
+        + '<option value="">全部通道</option><option value="INAPP">站内信</option><option value="WECHAT">微信订阅</option><option value="SMS">短信</option>'
+        + '</select>' + icon('down') + '</label>'
+        + '<button class="btn" type="submit">查询</button>'
+        + '<button class="btn quiet" type="button" id="resetBtn">重置</button>'
+        + '</form>'
+        + '<div class="item-list" id="noticeList">' + loadingHtml() + '</div>'
+        + '<div class="toolbar-line" id="moreRow" hidden style="justify-content:center;margin-bottom:12px"><button class="btn quiet" data-action="more">再看 50 条</button></div>'
+        + '</section>';
 
-        <div class="panel-body">
-          <div class="cards" id="noticeList">
-            <div class="skeleton">正在读取…</div>
-          </div>
-          <div class="list-more" id="moreRow" hidden>
-            <button class="btn quiet" id="moreBtn">再看 50 条</button>
-          </div>
-        </div>
-      </section>
-    </div>
-  </div>
-  </div>
-</div>
+      $('#filters').addEventListener('submit', (e) => {
+        e.preventDefault();
+        state.filters = {
+          phone: $('#filterPhone').value.trim(),
+          noticeType: $('#filterType').value,
+          sendStatus: $('#filterStatus').value,
+          channel: $('#filterChannel').value
+        };
+        loadNotices();
+      });
+      $('#resetBtn').addEventListener('click', () => {
+        $('#filterPhone').value = '';
+        $('#filterType').value = '';
+        $('#filterStatus').value = '';
+        $('#filterChannel').value = '';
+        state.filters = DEFAULT_FILTERS();
+        loadNotices();
+      });
+    }
 
-<div class="drawer-mask" id="drawerMask"></div>
-<aside class="drawer" id="drawer" aria-label="消息详情">
-  <div class="drawer-head">
-    <h3 id="drawerTitle">消息详情</h3>
-    <button class="close" id="drawerClose" aria-label="关闭">×</button>
-  </div>
-  <div class="drawer-body" id="drawerBody"></div>
-</aside>
+    /* ===================== 取数 ===================== */
+    async function loadStats() {
+      try {
+        const s = await api('/admin/notices/stats') || {};
+        const types = (s.byType || []).map(t => typeLabel(t.noticeType) + ' ' + num(t.count)).join(' · ');
+        const el = $('#noticeSummary');
+        if (!el) return;
+        el.innerHTML = summary([
+          ['待发送', num(s.pending) + '<small>条</small>', types || '队列里没有积压', 'message'],
+          ['已发送', num(s.sent) + '<small>条</small>', '含会员已读的', 'check'],
+          ['发送失败', num(s.failed) + '<small>条</small>',
+            num(s.failed) > 0 ? (canEdit() ? '可点「重新排队」再试' : '等待前台处理') : '没有失败的消息', 'bell'],
+          ['今日新增', num(s.todayCreated) + '<small>条</small>', '今天入队的提醒', 'clock']
+        ]);
+      } catch (e) {
+        toast(e.message);
+      }
+    }
 
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
+    async function loadNotices(append) {
+      if (state.loading) return;
+      state.loading = true;
+      const reload = $('[data-action="refresh"]');
+      if (reload) reload.disabled = true;
 
-<script src="/app.js"></script>
-<script>
-'use strict';
+      const f = state.filters;
+      const qs = [];
+      if (f.phone) qs.push('phone=' + encodeURIComponent(f.phone));
+      if (f.noticeType) qs.push('noticeType=' + encodeURIComponent(f.noticeType));
+      if (f.sendStatus) qs.push('sendStatus=' + encodeURIComponent(f.sendStatus));
+      if (f.channel) qs.push('channel=' + encodeURIComponent(f.channel));
 
-const state = {
-  notices: [],
-  filters: { phone: '', noticeType: '', sendStatus: '', channel: '' },
-  hasMore: false,
-  loading: false
-};
+      const offset = append ? state.notices.length : 0;
+      qs.push('limit=' + PAGE_SIZE, 'offset=' + offset);
 
-/* 状态码 → 文案与颜色，与库里 send_status 注释一一对应 */
-const STATUS = {
-  0: ['待发送', 'warn'],
-  1: ['已发送', 'ok'],
-  2: ['发送失败', 'bad'],
-  3: ['已读', '']
-};
-const TYPE_LABEL = {
-  APPOINT_REMIND: '预约提醒',
-  CARD_EXPIRE: '次卡到期',
-  CARD_EXHAUST: '次数用尽'
-};
-const CHANNEL_LABEL = { INAPP: '站内', WECHAT: '微信', SMS: '短信' };
+      try {
+        const rows = await api('/admin/notices' + (qs.length ? '?' + qs.join('&') : '')) || [];
+        state.notices = append ? state.notices.concat(rows) : rows;
+        state.hasMore = rows.length >= PAGE_SIZE;
+        renderList();
+        const shown = state.notices.length;
+        const filtered = f.phone || f.noticeType || f.sendStatus || f.channel;
+        const countEl = $('#countLabel');
+        if (countEl) countEl.innerHTML = filtered
+          ? '筛出 <b>' + shown + '</b> 条'
+          : '已列出 <b>' + shown + '</b> 条';
+        const noteEl = $('#listNote');
+        if (noteEl) noteEl.textContent = shown ? '点「详情」看全文' : '';
+        const moreEl = $('#moreRow');
+        if (moreEl) moreEl.hidden = !state.hasMore;
+      } catch (e) {
+        toast(e.message);
+        const box = $('#noticeList');
+        if (box) box.innerHTML = '<div class="empty">' + icon('empty') + '<b>加载失败</b><p>' + esc(e.message) + '</p>'
+          + '<button class="btn" data-action="refresh">' + icon('refresh') + '重试</button></div>';
+      } finally {
+        state.loading = false;
+        if (reload) reload.disabled = false;
+      }
+    }
 
-function statusTag(s) {
-  const [label, cls] = STATUS[num(s)] || ['未知', ''];
-  return '<span class="tag ' + cls + '">' + esc(label) + '</span>';
-}
+    function refresh() {
+      loadStats();
+      loadNotices();
+    }
 
-function typeLabel(t) { return TYPE_LABEL[t] || t || '—'; }
-function channelLabel(c) { return CHANNEL_LABEL[c] || c || '站内'; }
+    /* ===================== 渲染 ===================== */
+    function renderList() {
+      const rows = state.notices;
+      const box = $('#noticeList');
+      if (!box) return;
+      if (!rows.length) {
+        const f = state.filters;
+        const filtered = f.phone || f.noticeType || f.sendStatus || f.channel;
+        box.innerHTML = filtered
+          ? '<div class="empty">' + icon('empty') + '<b>没有匹配的消息</b><p>换个状态或清空筛选再试</p></div>'
+          : '<div class="empty">' + icon('empty') + '<b>队列是空的</b><p>点右上角「生成提醒」扫描明天的预约与快到期的次卡</p></div>';
+        return;
+      }
 
-/* 手机号只留首尾，卡片上不铺满一整串数字 */
-function maskPhone(p) {
-  const s = String(p || '');
-  return s.length >= 7 ? s.slice(0, 3) + '****' + s.slice(-4) : s;
-}
+      box.innerHTML = rows.map(n => {
+        const status = num(n.sendStatus);
+        const plan = n.planTime ? dateTimeStr(n.planTime) : '不定时';
+        return '<article class="item-card">'
+          + '<div class="item-head">'
+          + '<span class="avatar notice-avatar" aria-hidden="true">信</span>'
+          + '<span class="item-title">' + esc(n.memberPhone ? maskPhone(n.memberPhone) : '会员已删除') + '</span>'
+          + '<span class="item-meta">' + esc(n.title || '') + '</span>'
+          + '<span class="spacer"></span>'
+          + '<span class="item-meta">' + esc(plan) + '</span>'
+          + '</div>'
+          + '<div class="item-grid">'
+          + '<div class="cell"><small>类型</small><b>' + esc(typeLabel(n.noticeType)) + '</b></div>'
+          + '<div class="cell"><small>通道</small><b>' + esc(channelLabel(n.channel)) + '</b></div>'
+          + '<div class="cell"><small>关联单号</small><b>' + esc(n.bizNo || '—') + '</b></div>'
+          + '</div>'
+          + '<div class="item-foot">'
+          + statusTag(status)
+          + '<span class="spacer"></span>'
+          + (status === 2 && canEdit()
+            ? '<button class="btn sm quiet" data-action="requeue" data-id="' + esc(n.id) + '">重新排队</button>'
+            : '')
+          + '<button class="btn sm quiet" data-action="detail" data-id="' + esc(n.id) + '">详情</button>'
+          + '</div>'
+          + '</article>';
+      }).join('');
+    }
 
-/* ===================== 取数 ===================== */
-async function loadStats() {
-  try {
-    const s = await api('/admin/notices/stats');
-    const types = (s.byType || []).map(t => typeLabel(t.noticeType) + ' ' + num(t.count)).join(' · ');
-    const cards = [
-      { lbl: '待发送', val: String(num(s.pending)), sub: types || '队列里没有积压', lead: true },
-      { lbl: '已发送', val: String(num(s.sent)), sub: '含会员已读的' },
-      { lbl: '发送失败', val: String(num(s.failed)),
-        sub: num(s.failed) > 0 ? (MOXI_ROLE.canEdit() ? '可点「重新排队」再试' : '等待前台处理') : '没有失败的消息' },
-      { lbl: '今日新增', val: String(num(s.todayCreated)), sub: '今天入队的提醒' }
-    ];
-    $('kpis').innerHTML = cards.map(c => `
-      <div class="kpi${c.lead ? ' lead' : ''}">
-        <div class="lbl">${esc(c.lbl)}</div>
-        <div class="val">${esc(c.val)}</div>
-        <div class="sub">${esc(c.sub)}</div>
-      </div>`).join('');
-  } catch (e) {
-    toast(e.message, true);
-  }
-}
+    /* ===================== 详情 ===================== */
+    function openDetail(id) {
+      const n = state.notices.find(x => String(x.id) === String(id));
+      if (!n) return;
+      const html = '<dl class="kv">'
+        + '<dt>接收会员</dt><dd>' + esc(n.memberPhone || '会员已删除') + '</dd>'
+        + '<dt>类型</dt><dd>' + esc(typeLabel(n.noticeType)) + '</dd>'
+        + '<dt>状态</dt><dd>' + statusTag(n.sendStatus) + '</dd>'
+        + '<dt>通道</dt><dd>' + esc(channelLabel(n.channel)) + '</dd>'
+        + '<dt>关联单号</dt><dd>' + esc(n.bizNo || '—') + '</dd>'
+        + '<dt>计划发送</dt><dd>' + esc(n.planTime ? dateTimeStr(n.planTime) : '不定时') + '</dd>'
+        + '<dt>实际发送</dt><dd>' + esc(n.sendTime ? dateTimeStr(n.sendTime) : '未发送') + '</dd>'
+        + '<dt>入队时间</dt><dd>' + esc(dateTimeStr(n.createTime)) + '</dd>'
+        + (n.failReason ? '<dt>失败原因</dt><dd class="bad-text">' + esc(n.failReason) + '</dd>' : '')
+        + '</dl>'
+        + '<div class="detail-head" style="display:flex;align-items:center;justify-content:space-between;padding:8px 0">'
+        + '<h3>消息内容</h3></div>'
+        + '<p class="msg-title">' + esc(n.title || '') + '</p>'
+        + '<p class="msg-body">' + esc(n.content || '') + '</p>';
+      showModal('消息详情', html, true);
+    }
 
-/* 一次 50 条。以前没有翻页，第 51 条之后永远看不到，
-   页面上却写「共 50 条」——看着像队列里只有 50 条。 */
-const PAGE_SIZE = 50;
+    /* ===================== 操作 ===================== */
+    async function requeue(id, btn) {
+      btn.disabled = true;
+      btn.textContent = '处理中…';
+      try {
+        await api('/admin/notices/' + encodeURIComponent(id) + '/requeue', { method: 'POST' });
+        toast('已重新排队，下次推送会再试');
+        refresh();
+      } catch (e) {
+        toast(e.message);
+        if (btn.isConnected) {
+          btn.disabled = false;
+          btn.textContent = '重新排队';
+        }
+      }
+    }
 
-async function loadNotices(append) {
-  if (state.loading) return;
-  state.loading = true;
-  $('reloadBtn').disabled = true;
+    async function generate() {
+      const btn = $('[data-action="generate"]');
+      if (btn) { btn.disabled = true; btn.textContent = '生成中…'; }
+      try {
+        const r = await api('/admin/notices/generate', { method: 'POST' });
+        const a = num(r && r.appointmentRemind);
+        const c = num(r && r.cardExpire);
+        const e = num(r && r.cardExhaust);
+        toast(a + c + e === 0
+          ? '没有需要提醒的预约或次卡'
+          : '新增 ' + a + ' 条预约提醒、' + c + ' 条到期提醒、' + e + ' 条次数用尽提醒');
+        refresh();
+      } catch (e) {
+        toast(e.message);
+      } finally {
+        if (btn) { btn.disabled = false; btn.innerHTML = icon('plus') + '生成提醒'; }
+      }
+    }
 
-  const f = state.filters;
-  const qs = [];
-  if (f.phone) qs.push('phone=' + encodeURIComponent(f.phone));
-  if (f.noticeType) qs.push('noticeType=' + encodeURIComponent(f.noticeType));
-  if (f.sendStatus) qs.push('sendStatus=' + encodeURIComponent(f.sendStatus));
-  if (f.channel) qs.push('channel=' + encodeURIComponent(f.channel));
+    async function dispatch() {
+      const btn = $('[data-action="dispatch"]');
+      if (btn) { btn.disabled = true; btn.textContent = '推送中…'; }
+      try {
+        const r = await api('/admin/notices/dispatch', { method: 'POST' });
+        toast('已推送 ' + num(r && r.sent) + ' 条');
+        refresh();
+      } catch (e) {
+        toast(e.message);
+      } finally {
+        if (btn) { btn.disabled = false; btn.innerHTML = icon('arrow') + '立即推送'; }
+      }
+    }
 
-  const offset = append ? state.notices.length : 0;
-  qs.push('limit=' + PAGE_SIZE, 'offset=' + offset);
+    /* ===================== 事件 ===================== */
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-action]'); if (!btn) return;
+      const action = btn.dataset.action;
+      if (action === 'refresh') { refresh(); }
+      else if (action === 'more') { loadNotices(true); }
+      else if (action === 'detail') { openDetail(btn.dataset.id); }
+      else if (action === 'requeue') { requeue(btn.dataset.id, btn); }
+      else if (action === 'generate') { generate(); }
+      else if (action === 'dispatch') { dispatch(); }
+    });
 
-  try {
-    const rows = await api('/admin/notices' + (qs.length ? '?' + qs.join('&') : '')) || [];
-    state.notices = append ? state.notices.concat(rows) : rows;
-    state.hasMore = rows.length >= PAGE_SIZE;
-    renderList();
-    const shown = state.notices.length;
-    const filtered = f.phone || f.noticeType || f.sendStatus || f.channel;
-    $('countLabel').innerHTML = filtered
-      ? '筛出 <b>' + shown + '</b> 条'
-      : '已列出 <b>' + shown + '</b> 条';
-    $('listNote').textContent = shown ? '点「详情」看全文' : '';
-    $('moreRow').hidden = !state.hasMore;
-  } catch (e) {
-    toast(e.message, true);
-    $('noticeList').innerHTML = '<div class="empty"><span class="mark">·</span>' + esc(e.message) + '</div>';
-  } finally {
-    state.loading = false;
-    $('reloadBtn').disabled = false;
-  }
-}
-
-function refresh() {
-  loadStats();
-  loadNotices();
-}
-
-/* ===================== 渲染 ===================== */
-function renderList() {
-  const rows = state.notices;
-  if (!rows.length) {
-    const f = state.filters;
-    const filtered = f.phone || f.noticeType || f.sendStatus || f.channel;
-    $('noticeList').innerHTML = filtered
-      ? '<div class="empty"><span class="mark">·</span>没有匹配的消息<br>换个状态或清空筛选再试</div>'
-      : '<div class="empty"><span class="mark">·</span>队列是空的<br>点右上角「生成提醒」扫描明天的预约与快到期的次卡</div>';
-    return;
-  }
-
-  $('noticeList').innerHTML = rows.map(n => {
-    const status = num(n.sendStatus);
-    const plan = n.planTime ? dateTime(n.planTime) : '不定时';
-    return `
-      <article class="card">
-        <div class="card-head">
-          <span class="avatar" aria-hidden="true">信</span>
-          <div class="who-line">
-            <b>${esc(n.memberPhone ? maskPhone(n.memberPhone) : '会员已删除')}</b>
-            <span>${esc(n.title || '')}</span>
-          </div>
-          <span class="time">${esc(plan)}</span>
-        </div>
-        <div class="card-body">
-          <div class="metric"><small>类型</small><strong style="font-size:var(--fs-body)">${esc(typeLabel(n.noticeType))}</strong></div>
-          <div class="metric"><small>通道</small><strong style="font-size:var(--fs-body)">${esc(channelLabel(n.channel))}</strong></div>
-          <div class="metric"><small>关联单号</small><strong style="font-size:var(--fs-body)">${esc(n.bizNo || '—')}</strong></div>
-        </div>
-        <div class="card-foot">
-          ${statusTag(status)}
-          <span class="acts">
-            ${status === 2 && MOXI_ROLE.canEdit() ? '<button class="link-btn" data-requeue="' + esc(n.id) + '">重新排队</button>' : ''}
-            <button class="link-btn" data-detail="${esc(n.id)}">详情</button>
-          </span>
-        </div>
-      </article>`;
-  }).join('');
-
-  $('noticeList').querySelectorAll('[data-detail]').forEach(btn => {
-    btn.addEventListener('click', () => openDetail(btn.dataset.detail));
-  });
-  $('noticeList').querySelectorAll('[data-requeue]').forEach(btn => {
-    btn.addEventListener('click', () => requeue(btn.dataset.requeue, btn));
-  });
-}
-
-/* ===================== 详情 ===================== */
-function openDetail(id) {
-  const n = state.notices.find(x => String(x.id) === String(id));
-  if (!n) return;
-  openDrawer('消息详情', `
-    <dl class="kv">
-      <dt>接收会员</dt><dd>${esc(n.memberPhone || '会员已删除')}</dd>
-      <dt>类型</dt><dd>${esc(typeLabel(n.noticeType))}</dd>
-      <dt>状态</dt><dd>${statusTag(n.sendStatus)}</dd>
-      <dt>通道</dt><dd>${esc(channelLabel(n.channel))}</dd>
-      <dt>关联单号</dt><dd>${esc(n.bizNo || '—')}</dd>
-      <dt>计划发送</dt><dd>${esc(n.planTime ? dateTime(n.planTime) : '不定时')}</dd>
-      <dt>实际发送</dt><dd>${esc(n.sendTime ? dateTime(n.sendTime) : '未发送')}</dd>
-      <dt>入队时间</dt><dd>${esc(dateTime(n.createTime))}</dd>
-      ${n.failReason ? '<dt>失败原因</dt><dd class="bad-text">' + esc(n.failReason) + '</dd>' : ''}
-    </dl>
-    <div>
-      <div class="panel-head" style="padding:0 0 8px">
-        <h2>消息内容</h2>
-      </div>
-      <p class="msg-title">${esc(n.title || '')}</p>
-      <p class="msg-body">${esc(n.content || '')}</p>
-    </div>
-  `);
-}
-
-/* ===================== 操作 ===================== */
-async function requeue(id, btn) {
-  btn.disabled = true;
-  btn.textContent = '处理中…';
-  try {
-    await api('/admin/notices/' + id + '/requeue', { method: 'POST' });
-    toast('已重新排队，下次推送会再试');
-    refresh();
-  } catch (e) {
-    toast(e.message, true);
-    btn.disabled = false;
-    btn.textContent = '重新排队';
-  }
-}
-
-async function generate() {
-  const btn = $('generateBtn');
-  btn.disabled = true;
-  btn.textContent = '生成中…';
-  try {
-    const r = await api('/admin/notices/generate', { method: 'POST' });
-    const a = num(r.appointmentRemind);
-    const c = num(r.cardExpire);
-    const e = num(r.cardExhaust);
-    toast(a + c + e === 0
-      ? '没有需要提醒的预约或次卡'
-      : '新增 ' + a + ' 条预约提醒、' + c + ' 条到期提醒、' + e + ' 条次数用尽提醒');
-    refresh();
-  } catch (e) {
-    toast(e.message, true);
-  } finally {
-    btn.disabled = false;
-    btn.textContent = '生成提醒';
-  }
-}
-
-async function dispatch() {
-  const btn = $('dispatchBtn');
-  btn.disabled = true;
-  btn.textContent = '推送中…';
-  try {
-    const r = await api('/admin/notices/dispatch', { method: 'POST' });
-    toast('已推送 ' + num(r.sent) + ' 条');
-    refresh();
-  } catch (e) {
-    toast(e.message, true);
-  } finally {
-    btn.disabled = false;
-    btn.textContent = '立即推送';
-  }
-}
-
-/* ===================== 事件 ===================== */
-$('filters').addEventListener('submit', (e) => {
-  e.preventDefault();
-  state.filters = {
-    phone: $('filterPhone').value.trim(),
-    noticeType: $('filterType').value,
-    sendStatus: $('filterStatus').value,
-    channel: $('filterChannel').value
-  };
-  loadNotices();
-});
-
-$('resetBtn').addEventListener('click', () => {
-  $('filterPhone').value = '';
-  $('filterType').value = '';
-  $('filterStatus').value = '';
-  $('filterChannel').value = '';
-  state.filters = { phone: '', noticeType: '', sendStatus: '', channel: '' };
-  loadNotices();
-});
-
-$('reloadBtn').addEventListener('click', refresh);
-$('moreBtn').addEventListener('click', () => loadNotices(true));
-$('generateBtn').addEventListener('click', generate);
-$('dispatchBtn').addEventListener('click', dispatch);
-
-// 发消息就是代店里对顾客说话，技师只能看
-bootPage(() => {
-  if (!MOXI_ROLE.canEdit()) {
-    $('generateBtn').hidden = true;
-    $('dispatchBtn').hidden = true;
-  }
-  refresh();
-});
-</script>
-<script src="/select.js"></script>
-<script src="/shell.js"></script>
+    MOXA.initShell({ active: ACTIVE }).then(() => {
+      if (window.MOXI_ROLE && !MOXI_ROLE.pageAllowed(ACTIVE)) return;
+      renderShell();
+      refresh();
+    });
+  })();
+  </script>
 </body>
 </html>
