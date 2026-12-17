@@ -70,8 +70,24 @@ public class DashboardController {
     @GetMapping
     public Result<DashboardView> overview(@RequestParam(defaultValue = "1") Long storeId,
                                           @RequestParam(required = false)
-                                          @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+                                          @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+                                          @RequestParam(defaultValue = "7") Integer days) {
+        return buildOverview(storeId, date, days);
+    }
+
+    /** 兼容旧调用：不带 days 时按 7 天。 */
+    public Result<DashboardView> overview(Long storeId, LocalDate date) {
+        return buildOverview(storeId, date, 7);
+    }
+
+    /** 带天数区间的入口（7 或 30 天），测试与内部复用。 */
+    public Result<DashboardView> overviewForDays(Long storeId, LocalDate date, Integer days) {
+        return buildOverview(storeId, date, days);
+    }
+
+    private Result<DashboardView> buildOverview(Long storeId, LocalDate date, Integer days) {
         LocalDate day = date == null ? LocalDate.now() : date;
+        int span = days != null && days >= 30 ? 30 : 7;
 
         DailySettlement settlement = reportService.dailySettlement(day, storeId);
         List<Appointment> appointments = appointmentService.listByDate(storeId, day);
@@ -89,10 +105,23 @@ public class DashboardController {
                 pendingNotice,
                 stocks.size());
 
+        // 昨日同口径，供页面算「较昨日」；查询多一次但只在打开概览时发生
+        LocalDate prevDay = day.minusDays(1);
+        DailySettlement prevSettlement = reportService.dailySettlement(prevDay, storeId);
+        List<Appointment> prevAppointments = appointmentService.listByDate(storeId, prevDay);
+        DashboardView.Today yesterday = DashboardView.Today.of(
+                prevSettlement,
+                prevAppointments.size(),
+                arrivedCount(prevAppointments),
+                memberCount,
+                pendingNotice,
+                stocks.size());
+
         return Result.ok(new DashboardView(
                 day,
                 today,
-                trend(storeId, day),
+                yesterday,
+                trend(storeId, day, span),
                 appointmentLines(appointments),
                 stockLines(stocks),
                 noticeLines(pendingNotice)));
@@ -108,26 +137,29 @@ public class DashboardController {
                 .count();
     }
 
-    /** 近七天（含当天）实收，按时间正序，前端从左往右画。 */
-    private DashboardView.Trend trend(Long storeId, LocalDate day) {
-        LocalDate start = day.minusDays(6);
-        List<DailySettlement> rows = reportService.dailySettlementRange(start, day, storeId);
-        Map<LocalDate, BigDecimal> byDate = rows.stream()
-                .collect(Collectors.toMap(DailySettlement::getStatDate,
-                        s -> s.getNetAmount() == null ? BigDecimal.ZERO : s.getNetAmount(),
-                        (a, b) -> a));
+    /** 近 N 天（含当天）净收入，按时间正序，前端从左往右画；上一周期同日放 previous。 */
+    private DashboardView.Trend trend(Long storeId, LocalDate day, int span) {
+        LocalDate start = day.minusDays(span - 1L);
+        LocalDate prevStart = start.minusDays(span);
+        Map<LocalDate, BigDecimal> byDate = reportService.dailyNetAmounts(prevStart, day, storeId);
+        if (byDate == null) {
+            byDate = Map.of();
+        }
 
-        List<String> dates = new ArrayList<>(7);
-        List<BigDecimal> amounts = new ArrayList<>(7);
+        List<String> dates = new ArrayList<>(span);
+        List<BigDecimal> amounts = new ArrayList<>(span);
+        List<BigDecimal> previous = new ArrayList<>(span);
         BigDecimal total = BigDecimal.ZERO;
-        for (int i = 0; i < 7; i++) {
+        for (int i = 0; i < span; i++) {
             LocalDate d = start.plusDays(i);
             BigDecimal amount = byDate.getOrDefault(d, BigDecimal.ZERO);
+            BigDecimal prev = byDate.getOrDefault(d.minusDays(span), BigDecimal.ZERO);
             dates.add(d.format(MONTH_DAY));
             amounts.add(amount);
+            previous.add(prev);
             total = total.add(amount);
         }
-        return new DashboardView.Trend(dates, amounts, total);
+        return new DashboardView.Trend(dates, amounts, previous, total);
     }
 
     /**

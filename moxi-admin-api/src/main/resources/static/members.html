@@ -1,677 +1,518 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>会员 · 艾灸养生</title>
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/app.css">
-<script src="/role-guard.js"></script>
-<link rel="stylesheet" href="/shell.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#103e35">
+  <title>会员管理 · 艾灸养生店</title>
+  <link rel="icon" href="/assets/mark.svg">
+  <link rel="stylesheet" href="/moxa.css">
+  <script src="/role-guard.js"></script>
 </head>
 <body>
-
-<div class="gate" id="gate">
-  <form class="gate-card" id="loginForm">
-    <div class="gate-brand">
-      <span class="seal" aria-hidden="true">艾</span>
-      <div><b>艾灸养生</b><span class="sub">会员档案</span></div>
-    </div>
-    <div class="gate-field">
-      <label for="username">账号</label>
-      <input id="username" name="username" type="text" autocomplete="username" required>
-    </div>
-    <div class="gate-field">
-      <label for="password">密码</label>
-      <input id="password" name="password" type="password" autocomplete="current-password" required>
-    </div>
-    <p class="gate-err" id="loginErr" role="alert"></p>
-    <button class="btn" type="submit" id="loginBtn" style="width:100%;height:46px">登录</button>
-  </form>
-</div>
-
-<div class="app" id="app" hidden>
-  <aside class="sidebar" id="sidebar">
-    <div class="brand">
-      <span class="seal" aria-hidden="true">艾</span>
-      <div><b>艾灸养生店</b><span class="sub">门店管理</span></div>
-    </div>
-    <nav class="sidenav" aria-label="主导航">
-      <p class="nav-group">门店</p>
-      <a class="nav-item" href="/index.html"><svg aria-hidden="true"><use href="/icons.svg#i-grid"/></svg><span>概览</span></a>
-      <a class="nav-item" href="/cashier.html"><svg aria-hidden="true"><use href="/icons.svg#i-cash"/></svg><span>收银台</span></a>
-      <a class="nav-item" href="/orders.html"><svg aria-hidden="true"><use href="/icons.svg#i-list"/></svg><span>订单</span></a>
-      <a class="nav-item" href="/appointments.html"><svg aria-hidden="true"><use href="/icons.svg#i-calendar"/></svg><span>预约</span></a>
-      <a class="nav-item" href="/schedule.html"><svg aria-hidden="true"><use href="/icons.svg#i-book"/></svg><span>排班</span></a>
-      <a class="nav-item" href="/notices.html"><svg aria-hidden="true"><use href="/icons.svg#i-bell"/></svg><span>消息</span></a>
-      <p class="nav-group">客户</p>
-      <a class="nav-item" href="/members.html" aria-current="page"><svg aria-hidden="true"><use href="/icons.svg#i-users"/></svg><span>会员</span></a>
-      <a class="nav-item" href="/recharge.html"><svg aria-hidden="true"><use href="/icons.svg#i-wallet"/></svg><span>充值</span></a>
-      <a class="nav-item" href="/catalog.html"><svg aria-hidden="true"><use href="/icons.svg#i-box"/></svg><span>项目</span></a>
-      <a class="nav-item" href="/inventory.html"><svg aria-hidden="true"><use href="/icons.svg#i-box"/></svg><span>库存</span></a>
-      <p class="nav-group">经营</p>
-      <a class="nav-item" href="/report.html"><svg aria-hidden="true"><use href="/icons.svg#i-chart"/></svg><span>报表</span></a>
-      <a class="nav-item" href="/commission.html"><svg aria-hidden="true"><use href="/icons.svg#i-chart"/></svg><span>提成</span></a>
-      <p class="nav-group">系统</p>
-      <a class="nav-item" href="/recharge-rules.html"><svg aria-hidden="true"><use href="/icons.svg#i-wallet"/></svg><span>充值规则</span></a>
-      <a class="nav-item" href="/member-levels.html"><svg aria-hidden="true"><use href="/icons.svg#i-users"/></svg><span>会员等级</span></a>
-      <a class="nav-item" href="/staff.html"><svg aria-hidden="true"><use href="/icons.svg#i-users"/></svg><span>员工账号</span></a>
-      <a class="nav-item" href="/store.html"><svg aria-hidden="true"><use href="/icons.svg#i-book"/></svg><span>门店资料</span></a>
-      <a class="nav-item" href="/permissions.html"><svg aria-hidden="true"><use href="/icons.svg#i-switch"/></svg><span>权限维护</span></a>
-    </nav>
+  <aside id="sidebar" aria-label="门店管理导航">
+    <div class="brand"><img src="/assets/mark.svg" alt="" width="44" height="44"><div>艾灸养生<small>MOXA WELLNESS</small></div></div>
+    <nav id="navigation" aria-label="主导航"></nav>
   </aside>
-  <div class="sidebar-mask" id="sidebarMask"></div>
-  <div class="main">
-    <header class="pagebar">
-      <button class="mobile-menu-btn" id="menuBtn" aria-label="打开导航" aria-expanded="false"><svg aria-hidden="true"><use href="/icons.svg#i-menu"/></svg></button>
-      <h1>会员</h1>
-      <span class="sep" aria-hidden="true"></span>
-      <span class="sub">艾灸养生店</span>
-      <div class="right" id="pagebarRight"></div>
+  <button class="veil" data-action="menu" aria-label="收起导航"></button>
+  <div class="workspace">
+    <header class="bar">
+      <button class="icon-button" id="menu" data-action="menu" aria-label="切换导航" aria-controls="sidebar" aria-expanded="true" data-icon="menu"></button>
+      <div class="store"><span data-icon="store"></span>艾灸养生店</div>
+      <div class="demo"><i></i>实时数据</div>
+      <button class="bell icon-button" data-action="notifications" aria-label="待办提醒" data-icon="bell"></button>
+      <button class="user" data-action="account" aria-label="账号菜单" aria-haspopup="true" aria-expanded="false"><span class="userpic" data-icon="user"></span><b id="userName">店长</b><span data-icon="down"></span></button>
+      <div class="popover" id="popover" hidden></div>
     </header>
-
-  <div class="toolbar">
-    <div class="search">
-      <span class="ico" aria-hidden="true">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-          <circle cx="11" cy="11" r="7"></circle><path d="m20 20-4.2-4.2"></path>
-        </svg>
-      </span>
-      <input id="kw" type="search" placeholder="手机号后几位或会员 ID" autocomplete="off">
-    </div>
-    <span class="range-label" id="countLabel">—</span>
-    <div class="spacer"></div>
-    <button class="btn" id="createBtn">新增会员</button>
-    <button class="btn quiet" id="reloadBtn">刷新</button>
+    <main id="view"></main>
+    <div class="mobile-tabs"><a href="/index.html" data-icon="dashboard">今日概览</a><a href="/members.html" data-icon="users">会员管理</a></div>
   </div>
+  <dialog id="modal" aria-labelledby="modalTitle"></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="/moxa-icons.js"></script>
+  <script src="/moxa.js"></script>
+  <script>
+  'use strict';
+  (() => {
+    const { $, $$, api, esc, num, fmt, plainMoney, money, currency, dateOnly, dateTimeStr,
+      maskPhone, shortId, discountText, debounce, toast, showModal, closeModal,
+      pageHeader, actionBtn, iconBtn, summary } = MOXA;
+    const view = $('#view');
+    const narrow = () => window.matchMedia('(max-width: 980px)').matches;
 
-  <div class="board">
-    <div class="wrap">
-      <section class="kpis" id="kpis" aria-label="会员概览"></section>
+    const CARD_STATUS = { 1: ['生效', 'arrived'], 2: ['已用完', 'done'], 3: ['已过期', 'pending'], 4: ['已退款', 'done'] };
+    const CARD_TYPE = { STORED: '储值卡', TIMES: '次卡', PACKAGE: '套餐' };
+    const POINTS_TYPE = {
+      CONSUME_GAIN: '消费送分', CONSUME_GAIN_REVOKE: '退款收回', ADJUST: '人工调整',
+      EXCHANGE: '积分兑换', EXPIRE: '过期清零'
+    };
+    const BIZ_TYPE = {
+      CARD_CONSUME: '扣次', DEPOSIT: '充值', CONSUME_BALANCE: '余额消费', REFUND: '退款', ADJUST: '人工调整'
+    };
 
-      <section class="panel">
-        <div class="panel-head">
-          <h2>会员名单</h2>
-          <span class="note" id="listNote"></span>
-        </div>
-        <div class="panel-body">
-          <div class="tbl-wrap" id="memberList">
-            <div class="skeleton">正在读取…</div>
-          </div>
-          <div class="list-more" id="moreRow" hidden>
-            <button class="btn quiet" id="moreBtn">再看 20 位</button>
-          </div>
-        </div>
-      </section>
-    </div>
-  </div>
-  </div>
-</div>
+    const state = {
+      query: '', level: -1, order: 'new', page: 1, limit: 7,
+      levels: [], stats: null, rows: [], total: 0, loading: false,
+      detail: null
+    };
 
-<div class="drawer-mask" id="drawerMask"></div>
-<aside class="drawer" id="drawer" aria-label="会员详情">
-  <div class="drawer-head">
-    <h3 id="drawerTitle">会员详情</h3>
-    <button class="close" id="drawerClose" aria-label="关闭">×</button>
-  </div>
-  <div class="drawer-body" id="drawerBody"></div>
-</aside>
+    const canManage = () => !window.MOXI_ROLE || MOXI_ROLE.can('member.manage');
+    const canAdjust = () => !window.MOXI_ROLE || MOXI_ROLE.can('points.adjust');
 
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
+    const levelOf = (levelId) => state.levels.find(l => String(l.id) === String(levelId));
+    const levelIndex = (levelId) => {
+      const l = levelOf(levelId);
+      return l ? state.levels.indexOf(l) : 0;
+    };
+    const levelName = (levelId, fallback) => {
+      const l = levelOf(levelId);
+      return (l && l.name) || fallback || '普通会员';
+    };
 
-<script src="/app.js"></script>
-<script>
-'use strict';
-
-/* ===================== 状态 ===================== */
-const state = {
-  members: [],
-  levels: [],
-  keyword: '',
-  selectedId: null,
-  loading: false,
-  stats: null,
-  hasMore: false
-};
-
-function levelTag(levelId) {
-  const l = state.levels.find(x => String(x.id) === String(levelId));
-  if (!l) return '<span class="tag">普通会员</span>';
-  return '<span class="tag gold">' + esc(l.name) + '</span>';
-}
-
-/* 卡片脚上放折扣，比再写一遍等级名有用 */
-function levelHint(levelId) {
-  const l = state.levels.find(x => String(x.id) === String(levelId));
-  if (!l) return '整单不打折';
-  const r = num(l.discountRate);
-  if (r <= 0 || r >= 1) return '整单不打折';
-  return '整单 ' + (Math.round(r * 100) / 10) + ' 折';
-}
-
-/* 会员号后 6 位就够认人；本身不足 6 位的不加省略号，否则会显示成 #…1 */
-function shortId(id) {
-  const s = String(id == null ? '' : id);
-  return s.length > 6 ? '…' + s.slice(-6) : s;
-}
-
-const CARD_STATUS = { 1: ['生效', 'ok'], 2: ['已用完', ''], 3: ['已过期', 'warn'], 4: ['已退款', 'bad'] };
-const POINTS_TYPE = {
-  CONSUME_GAIN: '消费送分',
-  CONSUME_GAIN_REVOKE: '退款收回',
-  ADJUST: '人工调整',
-  EXCHANGE: '积分兑换',
-  EXPIRE: '过期清零'
-};
-const BIZ_TYPE = {
-  CARD_CONSUME: '扣次',
-  DEPOSIT: '充值',
-  CONSUME_BALANCE: '余额消费',
-  REFUND: '退款',
-  ADJUST: '人工调整'
-};
-
-/* ===================== 取数 ===================== */
-const PAGE_SIZE = 20;
-
-async function loadMembers(append) {
-  if (state.loading) return;
-  state.loading = true;
-  $('reloadBtn').disabled = true;
-
-  const offset = append ? state.members.length : 0;
-  const qs = [];
-  if (state.keyword) qs.push('keyword=' + encodeURIComponent(state.keyword));
-  qs.push('limit=' + PAGE_SIZE, 'offset=' + offset);
-
-  try {
-    const [rows, levels, stats] = await Promise.all([
-      api('/admin/members?' + qs.join('&')),
-      state.levels.length ? Promise.resolve(state.levels) : api('/admin/member-levels'),
-      api('/admin/members/stats')
-    ]);
-    state.levels = levels || [];
-    state.members = append ? state.members.concat(rows || []) : (rows || []);
-    state.stats = stats || null;
-    state.hasMore = (rows || []).length >= PAGE_SIZE;
-    renderKpis();
-    renderList();
-    /* 列表最多 20 条，写「共 20 位」会让人以为全店就 20 个会员。
-       有筛选时说「筛出几位」，没筛选时直接说「最近建档」。 */
-    const shown = state.members.length;
-    $('countLabel').innerHTML = state.keyword
-      ? '筛出 <b>' + shown + '</b> 位'
-      : '已列出 <b>' + shown + '</b> 位';
-    $('listNote').textContent = shown ? '点任一张卡查看持卡与流水' : '';
-    $('moreRow').hidden = !state.hasMore;
-  } catch (e) {
-    toast(e.message, true);
-    $('memberList').innerHTML = '<div class="empty"><span class="mark">·</span>' + esc(e.message) + '</div>';
-  } finally {
-    state.loading = false;
-    $('reloadBtn').disabled = false;
-  }
-}
-
-/* 详情：档案 + 持卡 + 流水三路并行，少一次往返就少一次等待 */
-async function loadDetail(memberId) {
-  state.selectedId = memberId;
-  openDrawer('会员详情', '<div class="skeleton">正在读取…</div>');
-  try {
-    const [archive, cards, txs, pts] = await Promise.all([
-      api('/admin/member-archive/' + memberId),
-      api('/admin/member-archive/' + memberId + '/cards'),
-      api('/admin/member-archive/' + memberId + '/transactions?limit=50'),
-      api('/admin/points/' + memberId + '/logs?limit=30')
-    ]);
-    renderDetail(archive, cards || [], txs || [], pts || []);
-  } catch (e) {
-    $('drawerBody').innerHTML = '<div class="empty"><span class="mark">·</span>' + esc(e.message) + '</div>';
-  }
-}
-
-/* ===================== 渲染 ===================== */
-/* 顶部三个数取服务端汇总，不拿当前这页的 20 条去加。
-   列表最多返回 20 条，会员超过 20 个时按行累加出来的「总数」「积分」「余额」
-   会少算，而且看着和真数一样，没人会发现。 */
-function renderKpis() {
-  const s = state.stats || {};
-  const total = num(s.memberCount);
-  const cards = [
-    { lbl: '会员总数', val: String(total),
-      sub: state.keyword ? '当前筛出 ' + state.members.length + ' 位' : '全店建档会员', lead: true },
-    { lbl: '卡内余额合计', val: '¥' + plainMoney(num(s.totalBalance)), sub: '储值卡可用余额' },
-    { lbl: '积分合计', val: String(num(s.totalPoints)), sub: '可用于兑换' }
-  ];
-  $('kpis').innerHTML = cards.map(c => `
-    <div class="kpi${c.lead ? ' lead' : ''}">
-      <div class="lbl">${esc(c.lbl)}</div>
-      <div class="val">${esc(c.val)}</div>
-      <div class="sub">${esc(c.sub)}</div>
-    </div>`).join('');
-}
-
-function renderList() {
-  const rows = state.members;
-  if (!rows.length) {
-    $('memberList').innerHTML = state.keyword
-      ? '<div class="empty"><span class="mark">·</span>没有匹配「' + esc(state.keyword) + '」的会员<br>试试手机号后四位</div>'
-      : '<div class="empty"><span class="mark">·</span>还没有会员建档<br>点右上角「新增会员」用手机号先建一份，顾客扫码后会自动认回</div>';
-    return;
-  }
-
-  $('memberList').innerHTML = `
-    <div class="cards">
-      ${rows.map(m => `
-        <article class="card member-card" data-id="${esc(m.id)}">
-          <div class="card-head">
-            <span class="avatar" aria-hidden="true">${esc((m.phone || '').slice(-2) || '会')}</span>
-            <div class="who-line">
-              <b>${m.phone ? esc(m.phone) : '未绑手机'}</b>
-              <span>会员号 #${esc(shortId(m.id))}</span>
-            </div>
-            ${levelTag(m.levelId)}
-          </div>
-          <div class="card-body">
-            <div class="metric">
-              <small>积分</small>
-              <strong>${esc(num(m.points))}</strong>
-            </div>
-            <div class="metric">
-              <small>卡内余额</small>
-              <strong>${esc(money(m.cardBalance))}</strong>
-            </div>
-            <div class="metric">
-              <small>建档</small>
-              <strong>${m.createTime ? esc(dateOnly(m.createTime)) : '—'}</strong>
-            </div>
-          </div>
-          <div class="card-foot">
-            <span class="note" style="font-size:var(--fs-meta);color:var(--muted)">${esc(levelHint(m.levelId))}</span>
-            <span class="acts">
-              <button class="link-btn" data-open="${esc(m.id)}">详情</button>
-            </span>
-          </div>
-        </article>`).join('')}
-    </div>`;
-
-  $('memberList').querySelectorAll('[data-id]').forEach(el => {
-    el.addEventListener('click', () => loadDetail(el.dataset.id));
-  });
-}
-
-function renderDetail(a, cards, txs, pts) {
-  $('drawerTitle').textContent = a.phone ? '会员 ' + a.phone : '会员 #' + a.id;
-
-  const cardRows = cards.length ? cards.map(c => {
-    const [label, cls] = CARD_STATUS[c.status] || ['未知', ''];
-    const isTimes = c.cardType === 'TIMES' || c.cardType === 'PACKAGE';
-    return `
-      <tr>
-        <td class="nm">${esc(c.cardName)}
-          <span class="dim">${esc(c.cardType === 'STORED' ? '储值卡' : c.cardType === 'PACKAGE' ? '套餐' : '次卡')}</span></td>
-        <td class="r">${isTimes
-          ? esc(num(c.remainingTimes) + ' / ' + num(c.totalTimes)) + ' 次'
-          : esc(money(c.balance))}</td>
-        <td class="r"><span class="tag ${cls}">${esc(label)}</span></td>
-        <td class="r muted-text">${c.expireTime ? esc(dateOnly(c.expireTime)) : '永久'}</td>
-      </tr>`;
-  }).join('') : '<tr><td colspan="4" class="muted-text">暂无持卡</td></tr>';
-
-  const txRows = txs.length ? txs.map(t => {
-    const times = num(t.changeTimes);
-    const amount = num(t.changeAmount);
-    let delta = '—';
-    if (times !== 0) delta = (times > 0 ? '+' : '') + times + ' 次';
-    else if (amount !== 0) delta = (amount > 0 ? '+' : '') + plainMoney(amount);
-    const cls = (times > 0 || amount > 0) ? 'ok-text' : (times < 0 || amount < 0) ? 'bad-text' : 'muted-text';
-    return `
-      <tr>
-        <td><span class="tag">${esc(BIZ_TYPE[t.bizType] || t.bizType)}</span>
-          ${t.cardName ? '<span class="dim">' + esc(t.cardName) + '</span>' : ''}</td>
-        <td class="r ${cls}">${esc(delta)}</td>
-        <td class="r muted-text">${esc(t.operator || '—')}</td>
-      </tr>`;
-  }).join('') : '<tr><td colspan="3" class="muted-text">暂无流水</td></tr>';
-
-  $('drawerBody').innerHTML = `
-    <dl class="kv">
-      <dt>会员 ID</dt><dd>${esc(a.id)}</dd>
-      <dt>手机号</dt><dd>${a.phone ? esc(a.phone) : '—'}</dd>
-      <dt>等级</dt><dd>${esc(a.levelName)}</dd>
-      <dt>积分</dt><dd>${esc(num(a.points))}</dd>
-      <dt>持卡</dt><dd>${esc(num(a.activeCards) + ' 张生效 / 共 ' + num(a.cardCount) + ' 张')}</dd>
-      <dt>剩余次数</dt><dd>${esc(num(a.remainTimes))} 次</dd>
-      <dt>卡内余额</dt><dd>${esc(money(a.cardBalance))}</dd>
-    </dl>
-    ${canManageMember() ? '<div class="form-row" style="margin-top:-4px">'
-      + '<button class="btn quiet sm" id="editMemberBtn" data-id="' + esc(a.id) + '">改档案</button>'
-      + '</div>' : ''}
-
-    <div>
-      <div class="panel-head" style="padding:0 0 8px;align-items:center">
-        <h2>持卡</h2>
-        <span class="note">${cards.length} 张</span>
-        ${canManageMember() ? '<button class="btn quiet sm" id="openCardBtn" data-id="' + esc(a.id) + '">开卡</button>' : ''}
-      </div>
-      <div class="tbl-wrap">
-        <table class="tbl">
-          <thead><tr><th>卡项</th><th class="r">余额 / 次数</th><th class="r">状态</th><th class="r">到期</th></tr></thead>
-          <tbody>${cardRows}</tbody>
-        </table>
-      </div>
-    </div>
-
-    <div>
-      <div class="panel-head" style="padding:0 0 8px">
-        <h2>最近流水</h2><span class="note">${txs.length} 条</span>
-      </div>
-      <div class="tbl-wrap">
-        <table class="tbl">
-          <thead><tr><th>类型</th><th class="r">变动</th><th class="r">操作人</th></tr></thead>
-          <tbody>${txRows}</tbody>
-        </table>
-      </div>
-    </div>
-
-    <div>
-      <div class="panel-head" style="padding:0 0 8px;align-items:center">
-        <h2>积分记录</h2>
-        <span class="note">${pts.length} 条</span>
-        ${canAdjustPoints() ? '<button class="btn quiet sm" id="adjustPointsBtn" data-id="' + esc(a.id) + '">人工调整</button>' : ''}
-      </div>
-      <div class="tbl-wrap">
-        <table class="tbl">
-          <thead><tr><th>类型</th><th class="r">变动</th><th class="r">结余</th></tr></thead>
-          <tbody>${pts.length ? pts.map(p => {
-            const d = num(p.changePoints);
-            return `
-              <tr>
-                <td><span class="tag">${esc(POINTS_TYPE[p.bizType] || p.bizType)}</span>
-                  ${p.bizNo ? '<span class="dim">' + esc(p.bizNo) + '</span>' : ''}</td>
-                <td class="r ${d > 0 ? 'ok-text' : d < 0 ? 'bad-text' : 'muted-text'}">${esc((d > 0 ? '+' : '') + d)}</td>
-                <td class="r muted-text">${esc(num(p.afterPoints))}</td>
-              </tr>`;
-          }).join('') : '<tr><td colspan="3" class="muted-text">暂无积分记录</td></tr>'}</tbody>
-        </table>
-      </div>
-    </div>`;
-
-  const adj = $('adjustPointsBtn');
-  if (adj) {
-    adj.addEventListener('click', () => openPointsAdjust(adj.dataset.id, a.points));
-  }
-
-  const edit = $('editMemberBtn');
-  if (edit) {
-    edit.addEventListener('click', () => openMemberEdit(a));
-  }
-
-  const openBtn = $('openCardBtn');
-  if (openBtn) {
-    openBtn.addEventListener('click', () => openCard(openBtn.dataset.id));
-  }
-}
-
-/* 积分能不能人工调，看后端给的权限码；拿不到时按角色兜底（技师不给） */
-function canAdjustPoints() {
-  if (window.MOXI_ROLE && MOXI_ROLE.can) return MOXI_ROLE.can('points.adjust');
-  return true;
-}
-
-/* 建档和开卡都归「会员管理」这一个权限码 */
-function canManageMember() {
-  if (window.MOXI_ROLE && MOXI_ROLE.can) return MOXI_ROLE.can('member.manage');
-  return true;
-}
-
-/* 店员替顾客建档：只要手机号，等级不选就先按普通会员建 */
-function openCreateMember() {
-  openDrawer('新增会员', `
-    <div class="field">
-      <label for="mPhone">手机号</label>
-      <input id="mPhone" type="tel" inputmode="numeric" maxlength="11" placeholder="11 位手机号">
-      <small class="hint">必填：会员靠手机号认人，同一手机号只能建一份档案</small>
-    </div>
-    <div class="field">
-      <label for="mLevel">初始等级</label>
-      <select id="mLevel">
-        ${state.levels.map(l =>
-          '<option value="' + esc(l.id) + '"' + (num(l.levelNo) === 1 ? ' selected' : '') + '>' + esc(l.name) + '</option>'
-        ).join('') || '<option value="0">普通会员</option>'}
-      </select>
-      <small class="hint">不选就按最低档建，之后按累计消费自动升</small>
-    </div>
-    <div class="form-row">
-      <button class="btn" id="mOk">建档</button>
-      <button class="btn quiet" id="mCancel">取消</button>
-    </div>`);
-
-  $('mCancel').addEventListener('click', closeDrawer);
-  $('mOk').addEventListener('click', async () => {
-    const phone = $('mPhone').value.trim();
-    if (!/^1[3-9]\d{9}$/.test(phone)) {
-      toast('请填写 11 位手机号', true);
-      return;
+    function badge(idx, name) {
+      return '<span class="badge level-' + (idx % 4) + '">' + (idx > 0 ? icon('crown') : '') + esc(name) + '</span>';
     }
-    const levelId = Number($('mLevel').value) || 0;
-    $('mOk').disabled = true;
-    $('mOk').textContent = '建档中…';
-    try {
-      const created = await api('/admin/members', {
-        method: 'POST',
-        body: JSON.stringify({ phone, levelId })
+
+    function pageNumbers(cur, total) {
+      if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+      const out = [1];
+      const start = Math.max(2, cur - 1), end = Math.min(total - 1, cur + 1);
+      if (start > 2) out.push('…');
+      for (let p = start; p <= end; p++) out.push(p);
+      if (end < total - 1) out.push('…');
+      out.push(total);
+      return out;
+    }
+
+    function renderShell() {
+      const addBtn = canManage() ? actionBtn('add', '新增会员', 'plus', 'btn primary') : '';
+      view.innerHTML = pageHeader('会员管理', iconBtn('refresh', 'refresh', '刷新会员名单') + addBtn)
+        + '<div id="memberSummary"></div>'
+        + '<section class="panel directory"><div class="panel-head"><h2>会员名单</h2><div class="filters">'
+        + '<label class="search-box">' + icon('search')
+        + '<input type="search" id="searchInput" aria-label="搜索会员" placeholder="搜索手机号或会员号" autocomplete="off" value="' + esc(state.query) + '"></label>'
+        + '<label class="select"><select aria-label="会员等级" id="levelFilter"></select>' + icon('down') + '</label>'
+        + '<label class="select sort-control">' + icon('sort')
+        + '<select aria-label="排序方式" id="orderFilter">'
+        + '<option value="new">最新建档</option><option value="balance">余额从高到低</option><option value="points">积分从高到低</option>'
+        + '</select>' + icon('down') + '</label>'
+        + '</div></div><div id="roster"></div></section>';
+
+      $('#searchInput').addEventListener('input', debounce((e) => {
+        state.query = e.target.value.trim(); state.page = 1; loadPage();
+      }, 300));
+      $('#levelFilter').addEventListener('change', (e) => {
+        state.level = Number(e.target.value); state.page = 1; loadPage();
       });
-      closeDrawer();
-      toast('已建档，会员号 #' + created.id);
-      // 建完直接开这张卡，省得店员再去列表里翻一遍
-      loadMembers().then(() => loadDetail(created.id));
-    } catch (e) {
-      $('mOk').disabled = false;
-      $('mOk').textContent = '建档';
-      toast(e.message, true);
-    }
-  });
-}
-
-/* 开卡：只列在售卡项；储值卡填实收，次卡按卡项配置的次数开 */
-async function openCard(memberId) {
-  let cards;
-  try {
-    cards = await api('/admin/member-archive/openable-cards');
-  } catch (e) {
-    toast(e.message, true);
-    return;
-  }
-  if (!cards || !cards.length) {
-    toast('还没有在售卡项，先去项目页建一张', true);
-    return;
-  }
-
-  const isTimes = (c) => c.cardType === 'TIMES' || c.cardType === 'PACKAGE';
-  const priceOf = (c) => isTimes(c) ? num(c.price) : num(c.faceValue);
-
-  openDrawer('开卡', `
-    <div class="field">
-      <label for="cCard">卡项</label>
-      <select id="cCard">
-        ${cards.map(c => '<option value="' + esc(c.id) + '">' + esc(c.name) + ' · '
-          + (c.cardType === 'STORED' ? '储值 ¥' + plainMoney(c.faceValue) : '次卡 ' + num(c.times) + ' 次')
-          + ' · 售价 ¥' + plainMoney(c.price) + '</option>').join('')}
-      </select>
-      <small class="hint">只列在售卡项；下架的卡开不出来</small>
-    </div>
-    <div class="field">
-      <label for="cPaid">实收金额</label>
-      <input id="cPaid" type="number" min="0" step="0.01" placeholder="按实际收款填">
-      <small class="hint" id="cPaidHint"></small>
-    </div>
-    <div class="form-row">
-      <button class="btn" id="cOk">确认开卡</button>
-      <button class="btn quiet" id="cCancel">取消</button>
-    </div>`);
-
-  const syncPaid = () => {
-    const c = cards.find(x => String(x.id) === String($('cCard').value));
-    if (!c) return;
-    $('cPaid').value = isTimes(c) ? num(c.price) : num(c.faceValue);
-    $('cPaidHint').textContent = isTimes(c)
-      ? '次卡：按 ' + num(c.times) + ' 次开，售价 ¥' + plainMoney(c.price)
-      : '储值卡：充进卡里的到账金额是 ¥' + plainMoney(c.faceValue) + '，售价 ¥' + plainMoney(c.price);
-  };
-  $('cCard').addEventListener('change', syncPaid);
-  syncPaid();
-
-  $('cCancel').addEventListener('click', closeDrawer);
-  $('cOk').addEventListener('click', async () => {
-    const cardId = $('cCard').value;
-    const paid = Number($('cPaid').value);
-    if (!(paid >= 0)) {
-      toast('请填写实收金额', true);
-      return;
-    }
-    $('cOk').disabled = true;
-    $('cOk').textContent = '开卡中…';
-    try {
-      await api('/admin/member-cards/members/' + memberId + '/open'
-        + '?cardId=' + encodeURIComponent(cardId)
-        + '&paidAmount=' + encodeURIComponent(paid), { method: 'POST' });
-      closeDrawer();
-      toast('已开卡');
-      loadMembers().then(() => loadDetail(memberId));
-    } catch (e) {
-      $('cOk').disabled = false;
-      $('cOk').textContent = '确认开卡';
-      toast(e.message, true);
-    }
-  });
-}
-
-/* 人工调整积分。加减都走同一个入口，正负由输入框的符号决定。 */
-/* 改档案：手机号和等级都能动。手机号改错一次顾客就失联，所以原值先填进去，
-   提交前再校验一遍格式，不靠后端兜。 */
-function openMemberEdit(a) {
-  const options = state.levels.map(l =>
-    '<option value="' + esc(l.id) + '"' + (String(l.id) === String(a.levelId) ? ' selected' : '') + '>'
-    + esc(l.name) + '</option>').join('');
-  openDrawer('改档案', `
-    <div class="field">
-      <label for="ePhone">手机号</label>
-      <input id="ePhone" type="tel" inputmode="numeric" maxlength="11"
-             value="${esc(a.phone || '')}" placeholder="11 位手机号">
-      <small class="hint">顾客换号、或当初录错一位，都在这里改；改成别人在用的号会被拒绝</small>
-    </div>
-    <div class="field">
-      <label for="eLevel">等级</label>
-      <select id="eLevel">
-        <option value="0"${!a.levelId || String(a.levelId) === '0' ? ' selected' : ''}>普通会员</option>
-        ${options}
-      </select>
-      <small class="hint">自动升级只看累计消费；这里是人工改档，改完立刻按新折扣结算</small>
-    </div>
-    <div class="form-row">
-      <button class="btn" id="eOk">保存</button>
-      <button class="btn quiet" id="eCancel">取消</button>
-    </div>`);
-
-  $('eCancel').addEventListener('click', closeDrawer);
-  $('eOk').addEventListener('click', async () => {
-    const phone = $('ePhone').value.trim();
-    const levelId = Number($('eLevel').value) || 0;
-    if (phone && !/^1[3-9]\d{9}$/.test(phone)) {
-      toast('手机号格式不正确', true);
-      return;
-    }
-    if (!phone && !a.phone) {
-      toast('手机号不能为空', true);
-      return;
-    }
-    const body = { levelId };
-    // 只传真正改了的字段：手机号没变就不传，省得后端白查一次重号
-    if (phone && phone !== a.phone) body.phone = phone;
-
-    $('eOk').disabled = true;
-    try {
-      await api('/admin/members/' + a.id, {
-        method: 'PUT',
-        body: JSON.stringify(body)
+      const orderSel = $('#orderFilter');
+      orderSel.value = state.order;
+      orderSel.addEventListener('change', (e) => {
+        state.order = e.target.value; state.page = 1; loadPage();
       });
-      closeDrawer();
-      toast('档案已更新');
-      loadMembers();
-      loadDetail(a.id);
-    } catch (e) {
-      $('eOk').disabled = false;
-      toast(e.message, true);
     }
-  });
-}
 
-function openPointsAdjust(memberId, currentPoints) {
-  openDrawer('调整积分', `
-    <div class="field">
-      <label for="pDelta">调整分数</label>
-      <input id="pDelta" type="number" step="1" placeholder="加 100 填 100，扣 50 填 -50">
-      <small class="hint">当前 ${esc(num(currentPoints))} 分；扣成负数会被拒绝</small>
-    </div>
-    <div class="field">
-      <label for="pRemark">原因</label>
-      <input id="pRemark" type="text" maxlength="60" placeholder="例如 活动补发 / 前台登记错误修正">
-      <small class="hint">必填：这条记录会出现在会员的积分流水里，对账时靠它说明白</small>
-    </div>
-    <div class="form-row">
-      <button class="btn" id="pOk">确认调整</button>
-      <button class="btn quiet" id="pCancel">取消</button>
-    </div>`);
+    function renderSummary() {
+      const el = $('#memberSummary'); if (!el) return;
+      const s = state.stats || {};
+      el.innerHTML = summary([
+        ['会员总数', num(s.memberCount) + '<small>人</small>', '今日新增 ' + num(s.todayNew) + ' 人', 'users'],
+        ['卡内余额合计', currency(s.totalBalance), '持有余额 ' + num(s.balanceHolders) + ' 人', 'wallet'],
+        ['积分合计', fmt(s.totalPoints) + '<small>分</small>', '可用于兑换', 'star'],
+      ], 'member-summary');
+    }
 
-  $('pCancel').addEventListener('click', closeDrawer);
-  $('pOk').addEventListener('click', async () => {
-    const delta = Number($('pDelta').value);
-    const remark = $('pRemark').value.trim();
-    if (!Number.isInteger(delta) || delta === 0) {
-      toast('请填写非 0 的整数分数', true);
-      return;
+    function renderFilters() {
+      const sel = $('#levelFilter'); if (!sel) return;
+      sel.innerHTML = '<option value="-1">全部等级</option>' + state.levels.map((l, i) =>
+        '<option value="' + i + '">' + esc(l.name) + '</option>').join('');
+      sel.value = String(state.level);
     }
-    if (!remark) {
-      toast('请填写调整原因', true);
-      return;
+
+    function renderList() {
+      const roster = $('#roster'); if (!roster) return;
+      const filtered = state.query || state.level >= 0;
+      if (!state.rows.length) {
+        roster.innerHTML = '<div class="empty">' + icon('search') + '<b>'
+          + (filtered ? '未找到匹配的会员' : '还没有会员建档') + '</b><p>'
+          + (filtered ? '试试手机号后四位，或切换会员等级。' : '点右上角「新增会员」用手机号先建一份。') + '</p>'
+          + (filtered ? '<button class="btn" data-action="clear">清空筛选</button>' : '') + '</div>';
+        return;
+      }
+      const body = state.rows.map(m => {
+        const lv = levelOf(m.levelId);
+        const lvIdx = lv ? state.levels.indexOf(lv) : 0;
+        const lvName = levelName(m.levelId);
+        const rate = lv ? num(lv.discountRate) : 1;
+        const phone = m.phone || '';
+        const initial = phone ? phone.slice(-1) : '会';
+        const color = Number(String(m.id).slice(-1)) % 6;
+        return '<tr>'
+          + '<td><button class="identity" data-action="detail" data-id="' + esc(m.id) + '">'
+          + '<span class="avatar color-' + color + '">' + esc(initial) + '</span>'
+          + '<span class="member-name"><b>' + (phone ? esc(phone) : '未绑手机') + '</b><small>#' + esc(shortId(m.id)) + '</small></span></button></td>'
+          + '<td class="phone ' + (phone ? '' : 'muted') + '">' + (phone ? esc(maskPhone(phone)) : '未绑手机') + '</td>'
+          + '<td>' + badge(lvIdx, lvName) + '</td>'
+          + '<td class="numeric balance">' + money(m.cardBalance) + '</td>'
+          + '<td class="numeric points">' + fmt(m.points) + '</td>'
+          + '<td class="discount">' + esc(discountText(rate)) + '</td>'
+          + '<td class="filed">' + (m.createTime ? esc(dateOnly(m.createTime)) : '—') + '</td>'
+          + '<td><button class="detail-link" data-action="detail" data-id="' + esc(m.id) + '">详情' + icon('right') + '</button></td>'
+          + '</tr>';
+      }).join('');
+      const pages = Math.max(1, Math.ceil(state.total / state.limit));
+      const nums = pageNumbers(state.page, pages);
+      const pageHtml = nums.map(p => p === '…'
+        ? '<span class="ellipsis">…</span>'
+        : '<button data-action="page" data-index="' + p + '"' + (state.page === p ? ' aria-current="page"' : '') + '>' + p + '</button>').join('');
+      roster.innerHTML = '<table><thead><tr><th>会员信息</th><th>手机号</th><th>会员等级</th>'
+        + '<th class="numeric">卡内余额</th><th class="numeric">积分</th><th class="discount">整单折扣</th>'
+        + '<th class="filed">建档日期</th><th>操作</th></tr></thead><tbody>' + body + '</tbody></table>'
+        + '<div class="pagination"><span>' + (filtered ? '筛出' : '共') + ' ' + state.total + ' 位会员</span><div>'
+        + '<button aria-label="上一页" data-action="page" data-index="' + (state.page - 1) + '"' + (state.page <= 1 ? ' disabled' : '') + '>' + icon('left') + '</button>'
+        + pageHtml
+        + '<button aria-label="下一页" data-action="page" data-index="' + (state.page + 1) + '"' + (state.page >= pages ? ' disabled' : '') + '>' + icon('right') + '</button>'
+        + '</div></div>';
     }
-    $('pOk').disabled = true;
-    try {
-      await api('/admin/points/' + memberId + '/adjust', {
-        method: 'POST',
-        body: JSON.stringify({ delta, remark })
+
+    async function loadPage() {
+      if (state.loading) return;
+      state.loading = true;
+      const qs = new URLSearchParams();
+      if (state.query) qs.set('keyword', state.query);
+      if (state.level >= 0 && state.levels[state.level]) qs.set('levelId', state.levels[state.level].id);
+      qs.set('order', state.order);
+      qs.set('page', String(state.page));
+      qs.set('pageSize', String(state.limit));
+      try {
+        const [stats, page, levels] = await Promise.all([
+          api('/admin/members/stats'),
+          api('/admin/members/page?' + qs.toString()),
+          state.levels.length ? Promise.resolve(state.levels) : api('/admin/member-levels')
+        ]);
+        state.stats = stats || {};
+        state.rows = (page && page.rows) || [];
+        state.total = num(page && page.total);
+        if (levels) state.levels = levels;
+        if (state.level >= state.levels.length) {
+          state.level = -1; state.loading = false; return loadPage();
+        }
+        renderSummary();
+        renderFilters();
+        renderList();
+      } catch (e) {
+        const roster = $('#roster');
+        if (roster) roster.innerHTML = '<div class="empty">' + icon('empty') + '<b>加载失败</b><p>' + esc(e.message) + '</p>'
+          + '<button class="btn" data-action="refresh">' + icon('refresh') + '重试</button></div>';
+      } finally {
+        state.loading = false;
+      }
+    }
+
+    /* ===================== 会员详情 ===================== */
+    function recordsHtml(d) {
+      if (d.tab === 0) {
+        if (!d.cards.length) return '<div class="record"><span><b>暂无持卡</b><small>可点击下方「开卡」为会员开一张卡</small></span></div>';
+        return d.cards.map(c => {
+          const st = CARD_STATUS[c.status] || ['未知', 'done'];
+          const isTimes = c.cardType === 'TIMES' || c.cardType === 'PACKAGE';
+          const value = isTimes ? (num(c.remainingTimes) + ' / ' + num(c.totalTimes) + ' 次') : money(c.balance);
+          const caption = (CARD_TYPE[c.cardType] || c.cardType || '卡项') + ' · ' + st[0]
+            + (c.expireTime ? ' · 到期 ' + dateOnly(c.expireTime) : ' · 永久有效');
+          return '<div class="record"><span><b>' + esc(c.cardName) + '</b><small>' + esc(caption)
+            + '</small></span><b>' + esc(value) + '</b></div>';
+        }).join('');
+      }
+      if (d.tab === 1) {
+        if (!d.txs.length) return '<div class="record"><span><b>暂无流水</b></span></div>';
+        return d.txs.map(t => {
+          const times = num(t.changeTimes), amount = num(t.changeAmount);
+          let delta = '—', neg = false;
+          if (times !== 0) { delta = (times > 0 ? '+' : '') + times + ' 次'; neg = times < 0; }
+          else if (amount !== 0) { delta = (amount > 0 ? '+' : '') + plainMoney(amount); neg = amount < 0; }
+          const parts = [];
+          if (t.createTime) parts.push(dateTimeStr(t.createTime));
+          if (t.operator) parts.push(t.operator);
+          if (t.remark) parts.push(t.remark);
+          const caption = (t.cardName ? t.cardName + ' · ' : '') + parts.join(' · ');
+          return '<div class="record"><span><b>' + esc(BIZ_TYPE[t.bizType] || t.bizType || '流水')
+            + '</b><small>' + esc(caption || '—') + '</small></span><b class="' + (neg ? 'neg' : '') + '">'
+            + esc(delta) + '</b></div>';
+        }).join('');
+      }
+      if (!d.pts.length) return '<div class="record"><span><b>暂无积分记录</b></span></div>';
+      return d.pts.map(p => {
+        const delta = num(p.changePoints);
+        const caption = [p.createTime ? dateTimeStr(p.createTime) : '', p.remark || '', '结余 ' + num(p.afterPoints)]
+          .filter(Boolean).join(' · ');
+        return '<div class="record"><span><b>' + esc(POINTS_TYPE[p.bizType] || p.bizType || '积分')
+          + '</b><small>' + esc(caption) + '</small></span><b class="' + (delta < 0 ? 'neg' : '') + '">'
+          + esc((delta > 0 ? '+' : '') + delta) + '</b></div>';
+      }).join('');
+    }
+
+    function renderRecords() {
+      const d = state.detail; if (!d) return;
+      $$('[data-action="tab"]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.tab) === d.tab)));
+      const box = $('#records'); if (box) box.innerHTML = recordsHtml(d);
+    }
+
+    function renderDetail() {
+      const d = state.detail; if (!d) return;
+      const a = d.archive;
+      const lv = levelOf(a.levelId);
+      const lvIdx = lv ? state.levels.indexOf(lv) : 0;
+      const lvName = levelName(a.levelId, a.levelName);
+      const phone = a.phone || '';
+      const initial = phone ? phone.slice(-1) : '会';
+      const color = Number(String(a.id).slice(-1)) % 6;
+      const html = '<div class="member-title">'
+        + '<span class="avatar color-' + color + '">' + esc(initial) + '</span>'
+        + '<span class="member-name"><b>' + (phone ? esc(phone) : '未绑手机') + '</b><small>#' + esc(shortId(a.id)) + '</small></span>'
+        + badge(lvIdx, lvName) + '</div>'
+        + '<div class="member-facts"><div>卡内余额<b>' + money(a.cardBalance) + '</b></div>'
+        + '<div>可用积分<b>' + fmt(a.points) + '</b></div></div>'
+        + '<dl><dt>手机号</dt><dd>' + (phone ? esc(phone) : '未绑手机') + '</dd>'
+        + '<dt>会员等级</dt><dd>' + esc(lvName) + '</dd>'
+        + '<dt>整单折扣</dt><dd>' + esc(discountText(a.discountRate)) + '</dd>'
+        + '<dt>建档日期</dt><dd>' + esc(a.createTime ? dateOnly(a.createTime) : '—') + '</dd>'
+        + '<dt>持卡</dt><dd>' + num(a.activeCards) + ' 张生效 / 共 ' + num(a.cardCount) + ' 张</dd>'
+        + '<dt>剩余次数</dt><dd>' + num(a.remainTimes) + ' 次</dd></dl>'
+        + '<div class="drawer-tabs">' + ['持卡', '最近流水', '积分记录'].map((t, i) =>
+          '<button data-action="tab" data-tab="' + i + '" aria-pressed="' + (d.tab === i) + '">' + t + '</button>').join('') + '</div>'
+        + '<div id="records">' + recordsHtml(d) + '</div>'
+        + '<div class="drawer-ops">'
+        + (canManage() ? '<button class="btn" data-action="edit">' + icon('edit') + '改档案</button>'
+          + '<button class="btn" data-action="open-card">' + icon('card') + '开卡</button>' : '')
+        + (canAdjust() ? '<button class="btn" data-action="adjust">' + icon('edit') + '调积分</button>' : '')
+        + '<button class="btn primary" data-action="close">完成</button></div>';
+      showModal('会员详情', html, true);
+    }
+
+    async function openDetail(id) {
+      showModal('会员详情', '<div class="record"><span><b>正在读取…</b><small>档案、持卡与流水</small></span></div>', true);
+      try {
+        const [archive, cards, txs, pts] = await Promise.all([
+          api('/admin/member-archive/' + encodeURIComponent(id)),
+          api('/admin/member-archive/' + encodeURIComponent(id) + '/cards'),
+          api('/admin/member-archive/' + encodeURIComponent(id) + '/transactions?limit=50'),
+          api('/admin/points/' + encodeURIComponent(id) + '/logs?limit=30')
+        ]);
+        state.detail = { archive: archive, cards: cards || [], txs: txs || [], pts: pts || [], tab: 0 };
+        renderDetail();
+      } catch (e) {
+        showModal('会员详情', '<div class="empty">' + icon('empty') + '<b>读取失败</b><p>' + esc(e.message) + '</p></div>', true);
+      }
+    }
+
+    /* ===================== 建档 / 改档 / 开卡 / 调积分 ===================== */
+    function levelOptions(selectedId) {
+      const opts = [];
+      if (!state.levels.some(l => num(l.levelNo) === 1)) {
+        opts.push('<option value="0"' + (!selectedId ? ' selected' : '') + '>普通会员</option>');
+      }
+      state.levels.forEach(l => {
+        opts.push('<option value="' + esc(l.id) + '"' + (String(l.id) === String(selectedId) ? ' selected' : '') + '>'
+          + esc(l.name) + '</option>');
       });
-      closeDrawer();
-      toast('已' + (delta > 0 ? '加' : '扣') + Math.abs(delta) + ' 分');
-      loadMembers();
-    } catch (e) {
-      $('pOk').disabled = false;
-      toast(e.message, true);
+      return opts.join('');
     }
-  });
-}
 
-/* ===================== 事件 ===================== */
-$('kw').addEventListener('input', debounce((e) => {
-  state.keyword = e.target.value.trim();
-  loadMembers();
-}, 260));
+    function defaultLevelId() {
+      const l = state.levels.find(x => num(x.levelNo) === 1);
+      return l ? l.id : 0;
+    }
 
-/* 传包装函数而不是 loadMembers 本身：直接挂上去的话浏览器会把 click 事件
-   当第一个参数（append）传进去，每次刷新都变成「追加一页」 */
-$('reloadBtn').addEventListener('click', () => loadMembers());
-$('moreBtn').addEventListener('click', () => loadMembers(true));
+    function openCreateMember() {
+      const html = '<form id="member-form" autocomplete="off">'
+        + '<p class="form-hint">会员靠手机号认人，同一手机号只能建档一次。</p>'
+        + '<label>手机号 <span class="required">*</span><input name="phone" type="tel" inputmode="numeric" required placeholder="请输入 11 位手机号" maxlength="11"></label>'
+        + '<label>初始等级<select name="levelId">' + levelOptions(defaultLevelId()) + '</select></label>'
+        + '<p class="form-error" role="alert"></p>'
+        + '<div class="drawer-ops"><button type="button" class="btn" data-action="close">取消</button>'
+        + '<button class="btn primary">建档</button></div></form>';
+      showModal('新增会员', html, true);
+      const form = $('#member-form');
+      const phoneInput = form.elements.phone;
+      phoneInput.focus();
+      form.onsubmit = async (e) => {
+        e.preventDefault();
+        const phone = form.elements.phone.value.trim();
+        const levelId = Number(form.elements.levelId.value) || 0;
+        const err = form.querySelector('.form-error');
+        err.textContent = '';
+        if (!/^1[3-9]\d{9}$/.test(phone)) { err.textContent = '请填写 11 位手机号'; phoneInput.focus(); return; }
+        const btn = form.querySelector('button.btn.primary');
+        if (btn) { btn.disabled = true; btn.textContent = '建档中…'; }
+        try {
+          const created = await api('/admin/members', { method: 'POST', body: JSON.stringify({ phone, levelId }) });
+          closeModal();
+          toast('已建档' + (created && created.id ? '，会员号 #' + shortId(created.id) : ''));
+          await loadPage();
+          if (created && created.id) openDetail(created.id);
+        } catch (ex) {
+          err.textContent = ex.message;
+          if (btn) { btn.disabled = false; btn.textContent = '建档'; }
+        }
+      };
+    }
 
-$('createBtn').addEventListener('click', openCreateMember);
+    function openEditMember(a) {
+      const html = '<form id="member-form" autocomplete="off">'
+        + '<p class="form-hint">手机号改错一次顾客就失联，改前请核对。</p>'
+        + '<label>手机号 <span class="required">*</span><input name="phone" type="tel" inputmode="numeric" maxlength="11" value="'
+        + esc(a.phone || '') + '" placeholder="11 位手机号"></label>'
+        + '<label>等级<select name="levelId">' + levelOptions(a.levelId) + '</select></label>'
+        + '<p class="form-error" role="alert"></p>'
+        + '<div class="drawer-ops"><button type="button" class="btn" data-action="close">取消</button>'
+        + '<button class="btn primary">保存</button></div></form>';
+      showModal('改档案', html, true);
+      const form = $('#member-form');
+      form.onsubmit = async (e) => {
+        e.preventDefault();
+        const phone = form.elements.phone.value.trim();
+        const levelId = Number(form.elements.levelId.value) || 0;
+        const err = form.querySelector('.form-error');
+        err.textContent = '';
+        if (phone && !/^1[3-9]\d{9}$/.test(phone)) { err.textContent = '手机号格式不正确'; return; }
+        if (!phone && !a.phone) { err.textContent = '手机号不能为空'; return; }
+        const body = { levelId: levelId };
+        if (phone && phone !== a.phone) body.phone = phone;
+        const btn = form.querySelector('button.btn.primary');
+        if (btn) { btn.disabled = true; btn.textContent = '保存中…'; }
+        try {
+          await api('/admin/members/' + encodeURIComponent(a.id), { method: 'PUT', body: JSON.stringify(body) });
+          closeModal();
+          toast('档案已更新');
+          await loadPage();
+          openDetail(a.id);
+        } catch (ex) {
+          err.textContent = ex.message;
+          if (btn) { btn.disabled = false; btn.textContent = '保存'; }
+        }
+      };
+    }
 
-bootPage(() => {
-  // 建档要落一份永久档案，只读岗不给入口；后端同样按 member.manage 挡
-  if (!canManageMember()) $('createBtn').hidden = true;
-  loadMembers();
-});
-</script>
-<script src="/select.js"></script>
-<script src="/shell.js"></script>
+    async function openCard(memberId) {
+      let cards;
+      try { cards = await api('/admin/member-archive/openable-cards'); }
+      catch (e) { toast(e.message); return; }
+      if (!cards || !cards.length) { toast('还没有在售卡项，先去项目页建一张'); return; }
+      const isTimes = (c) => c.cardType === 'TIMES' || c.cardType === 'PACKAGE';
+      const priceOf = (c) => (isTimes(c) ? num(c.price) : num(c.faceValue));
+
+      const html = '<form id="member-form" autocomplete="off">'
+        + '<p class="form-hint">只列在售卡项；下架的卡开不出来。</p>'
+        + '<label>卡项<select name="cardId">' + cards.map(c => '<option value="' + esc(c.id) + '">'
+          + esc(c.name) + ' · ' + (c.cardType === 'STORED' ? '储值 ¥' + plainMoney(c.faceValue) : '次卡 ' + num(c.times) + ' 次')
+          + ' · 售价 ¥' + plainMoney(c.price) + '</option>').join('') + '</select></label>'
+        + '<label>实收金额<input name="paidAmount" type="number" min="0" step="0.01" placeholder="按实际收款填"></label>'
+        + '<p class="form-hint" id="paidHint"></p>'
+        + '<p class="form-error" role="alert"></p>'
+        + '<div class="drawer-ops"><button type="button" class="btn" data-action="close">取消</button>'
+        + '<button class="btn primary">确认开卡</button></div></form>';
+      showModal('开卡', html, true);
+      const form = $('#member-form');
+      const syncPaid = () => {
+        const c = cards.find(x => String(x.id) === String(form.elements.cardId.value));
+        if (!c) return;
+        form.elements.paidAmount.value = priceOf(c);
+        $('#paidHint').textContent = isTimes(c)
+          ? '次卡：按 ' + num(c.times) + ' 次开，售价 ¥' + plainMoney(c.price)
+          : '储值卡：充进卡里的到账金额是 ¥' + plainMoney(c.faceValue) + '，售价 ¥' + plainMoney(c.price);
+      };
+      form.elements.cardId.addEventListener('change', syncPaid);
+      syncPaid();
+      form.onsubmit = async (e) => {
+        e.preventDefault();
+        const cardId = form.elements.cardId.value;
+        const raw = form.elements.paidAmount.value.trim();
+        const paid = Number(raw);
+        const err = form.querySelector('.form-error');
+        err.textContent = '';
+        if (raw === '' || !(paid >= 0)) { err.textContent = '请填写实收金额'; return; }
+        const btn = form.querySelector('button.btn.primary');
+        if (btn) { btn.disabled = true; btn.textContent = '开卡中…'; }
+        try {
+          await api('/admin/member-cards/members/' + encodeURIComponent(memberId) + '/open?cardId='
+            + encodeURIComponent(cardId) + '&paidAmount=' + encodeURIComponent(paid), { method: 'POST' });
+          closeModal();
+          toast('已开卡');
+          await loadPage();
+          openDetail(memberId);
+        } catch (ex) {
+          err.textContent = ex.message;
+          if (btn) { btn.disabled = false; btn.textContent = '确认开卡'; }
+        }
+      };
+    }
+
+    function openAdjustPoints(memberId, currentPoints) {
+      const html = '<form id="member-form" autocomplete="off">'
+        + '<p class="form-hint">当前 ' + esc(num(currentPoints)) + ' 分；扣成负数会被拒绝。</p>'
+        + '<label>调整分数<input name="delta" type="number" step="1" placeholder="加 100 填 100，扣 50 填 -50"></label>'
+        + '<label>原因<input name="remark" type="text" maxlength="60" placeholder="例如 活动补发 / 前台登记错误修正"></label>'
+        + '<p class="form-error" role="alert"></p>'
+        + '<div class="drawer-ops"><button type="button" class="btn" data-action="close">取消</button>'
+        + '<button class="btn primary">确认调整</button></div></form>';
+      showModal('调整积分', html, true);
+      const form = $('#member-form');
+      form.onsubmit = async (e) => {
+        e.preventDefault();
+        const delta = Number(form.elements.delta.value);
+        const remark = form.elements.remark.value.trim();
+        const err = form.querySelector('.form-error');
+        err.textContent = '';
+        if (!Number.isInteger(delta) || delta === 0) { err.textContent = '请填写非 0 的整数分数'; return; }
+        if (!remark) { err.textContent = '请填写调整原因'; return; }
+        const btn = form.querySelector('button.btn.primary');
+        if (btn) { btn.disabled = true; btn.textContent = '提交中…'; }
+        try {
+          await api('/admin/points/' + encodeURIComponent(memberId) + '/adjust', {
+            method: 'POST', body: JSON.stringify({ delta: delta, remark: remark })
+          });
+          closeModal();
+          toast('已' + (delta > 0 ? '加' : '扣') + Math.abs(delta) + ' 分');
+          await loadPage();
+          openDetail(memberId);
+        } catch (ex) {
+          err.textContent = ex.message;
+          if (btn) { btn.disabled = false; btn.textContent = '确认调整'; }
+        }
+      };
+    }
+
+    /* ===================== 事件 ===================== */
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-action]'); if (!btn) return;
+      const action = btn.dataset.action;
+      if (action === 'add') openCreateMember();
+      else if (action === 'refresh') loadPage().then(() => toast('已刷新'));
+      else if (action === 'detail') openDetail(btn.dataset.id);
+      else if (action === 'page') {
+        const idx = Number(btn.dataset.index);
+        if (idx < 1) return;
+        state.page = idx; loadPage();
+        if (narrow()) { const d = $('.directory'); if (d) d.scrollIntoView({ block: 'start' }); }
+      }
+      else if (action === 'clear') {
+        state.query = ''; state.level = -1; state.page = 1;
+        const s = $('#searchInput'); if (s) s.value = '';
+        const l = $('#levelFilter'); if (l) l.value = '-1';
+        loadPage();
+      }
+      else if (action === 'tab') {
+        if (state.detail) { state.detail.tab = Number(btn.dataset.tab); renderRecords(); }
+      }
+      else if (action === 'edit') { if (state.detail) openEditMember(state.detail.archive); }
+      else if (action === 'open-card') { if (state.detail) openCard(state.detail.archive.id); }
+      else if (action === 'adjust') { if (state.detail) openAdjustPoints(state.detail.archive.id, state.detail.archive.points); }
+    });
+
+    MOXA.initShell({ active: '/members.html' }).then(() => {
+      renderShell();
+      loadPage();
+    });
+  })();
+  </script>
 </body>
 </html>

@@ -49,6 +49,25 @@ public class ReportServiceImpl implements ReportService {
         return result;
     }
 
+    @Override
+    public Map<LocalDate, BigDecimal> dailyNetAmounts(LocalDate start, LocalDate end, Long storeId) {
+        requireRange(start, end);
+        Long sid = storeId == null ? 1L : storeId;
+        Map<LocalDate, BigDecimal> out = new HashMap<>();
+        List<DailySettlement> rows = reportMapper.dailyNetAmounts(sid,
+                start.atStartOfDay(), end.plusDays(1).atStartOfDay());
+        if (rows == null) {
+            return out;
+        }
+        for (DailySettlement row : rows) {
+            if (row.getStatDate() != null) {
+                out.put(row.getStatDate(),
+                        row.getNetAmount() == null ? BigDecimal.ZERO : row.getNetAmount());
+            }
+        }
+        return out;
+    }
+
     private DailySettlement buildDaily(LocalDate date, Long storeId) {
         LocalDateTime from = date.atStartOfDay();
         LocalDateTime to = date.plusDays(1).atStartOfDay();

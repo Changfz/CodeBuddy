@@ -39,6 +39,22 @@ public interface ReportMapper {
                                     @Param("start") LocalDateTime start,
                                     @Param("end") LocalDateTime end);
 
+    /**
+     * 区间每日净收入（实收 - 退款），趋势图专用。
+     *
+     * <p>首页要画 7/30 天折线并对比上一周期，逐日调日结会变成 2N 条 SQL；
+     * 这里一条 GROUP BY 取完，缺的日期由调用方补零。
+     */
+    @Select("SELECT DATE(pay_time) AS statDate, "
+            + "COALESCE(SUM(paid_amount - refund_amount), 0) AS netAmount "
+            + "FROM ord_order "
+            + "WHERE store_id = #{storeId} AND deleted = 0 AND status IN (1, 2, 3) "
+            + "AND pay_time >= #{start} AND pay_time < #{end} "
+            + "GROUP BY DATE(pay_time)")
+    List<DailySettlement> dailyNetAmounts(@Param("storeId") Long storeId,
+                                          @Param("start") LocalDateTime start,
+                                          @Param("end") LocalDateTime end);
+
     /** 当天新开卡数量与金额。 */
     @Select("SELECT COUNT(1) AS cnt, COALESCE(SUM(total_amount), 0) AS amount "
             + "FROM acc_member_card "

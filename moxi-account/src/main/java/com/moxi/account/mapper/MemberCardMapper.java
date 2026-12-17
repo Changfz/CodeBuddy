@@ -55,6 +55,11 @@ public interface MemberCardMapper extends BaseMapper<MemberCard> {
             + "WHERE card_type = 'STORED' AND status = 1")
     BigDecimal sumStoredBalance();
 
+    /** 储值卡里还有钱（>0）的会员人数，会员页「持有余额人数」用。 */
+    @Select("SELECT COUNT(DISTINCT member_id) FROM acc_member_card "
+            + "WHERE card_type = 'STORED' AND status = 1 AND balance > 0")
+    long countStoredHolders();
+
     /**
      * 把已过期但仍标生效的卡置为过期。
      *

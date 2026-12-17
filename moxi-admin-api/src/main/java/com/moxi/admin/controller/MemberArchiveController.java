@@ -58,8 +58,9 @@ public class MemberArchiveController {
             throw new BusinessException(ErrorCode.NOT_FOUND, "会员不存在，id=" + id);
         }
 
-        Map<Long, String> levelNames = levelMapper.selectList(null).stream()
-                .collect(Collectors.toMap(MemberLevel::getId, MemberLevel::getName, (a, b) -> a));
+        Map<Long, MemberLevel> levels = levelMapper.selectList(null).stream()
+                .collect(Collectors.toMap(MemberLevel::getId, l -> l, (a, b) -> a));
+        MemberLevel level = levels.get(m.getLevelId());
 
         List<MemberCard> cards = memberCardService.listByMember(id, null);
         int activeCards = 0;
@@ -83,7 +84,10 @@ public class MemberArchiveController {
         out.put("phone", m.getPhone());
         out.put("openid", m.getOpenid());
         out.put("levelId", m.getLevelId());
-        out.put("levelName", levelNames.getOrDefault(m.getLevelId(), "普通会员"));
+        out.put("levelName", level == null || level.getName() == null ? "普通会员" : level.getName());
+        out.put("discountRate", level == null || level.getDiscountRate() == null
+                ? java.math.BigDecimal.ONE : level.getDiscountRate());
+        out.put("createTime", m.getCreateTime());
         out.put("points", m.getPoints());
         out.put("balance", m.getBalance());
         out.put("inviteBy", m.getInviteBy());
@@ -140,6 +144,7 @@ public class MemberArchiveController {
             m.put("bizNo", t.getBizNo());
             m.put("operator", t.getOperator());
             m.put("remark", t.getRemark());
+            m.put("createTime", t.getCreateTime());
             data.add(m);
         }
         return Result.ok(data);

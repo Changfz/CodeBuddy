@@ -42,7 +42,7 @@ class DashboardControllerTest {
 
     private void stubEmpty() {
         when(reportService.dailySettlement(any(), any())).thenReturn(settlement(LocalDate.now()));
-        when(reportService.dailySettlementRange(any(), any(), any())).thenReturn(List.of());
+        when(reportService.dailyNetAmounts(any(), any(), any())).thenReturn(java.util.Map.of());
         when(appointmentService.listByDate(any(), any())).thenReturn(List.of());
         when(skuMapper.selectList(any())).thenReturn(List.of());
         when(stockMapper.selectList(any())).thenReturn(List.of());
@@ -92,18 +92,20 @@ class DashboardControllerTest {
 
         assertEquals(7, trend.dates().size());
         assertEquals(7, trend.amounts().size());
+        assertEquals(7, trend.previous().size());
         ArgumentCaptor<LocalDate> start = ArgumentCaptor.forClass(LocalDate.class);
         ArgumentCaptor<LocalDate> end = ArgumentCaptor.forClass(LocalDate.class);
-        verify(reportService).dailySettlementRange(start.capture(), end.capture(), eq(1L));
+        verify(reportService).dailyNetAmounts(start.capture(), end.capture(), eq(1L));
         assertEquals(LocalDate.now(), end.getValue());
-        assertEquals(LocalDate.now().minusDays(6), start.getValue());
+        // 区间覆盖当前 7 天 + 上一周期 7 天
+        assertEquals(LocalDate.now().minusDays(13), start.getValue());
     }
 
     @Test
     void trendFillsMissingDaysWithZero() {
         when(reportService.dailySettlement(any(), any())).thenReturn(settlement(LocalDate.now()));
-        when(reportService.dailySettlementRange(any(), any(), any()))
-                .thenReturn(List.of(settlement(LocalDate.now())));
+        when(reportService.dailyNetAmounts(any(), any(), any()))
+                .thenReturn(java.util.Map.of(LocalDate.now(), new BigDecimal("80")));
         when(appointmentService.listByDate(any(), any())).thenReturn(List.of());
         when(skuMapper.selectList(any())).thenReturn(List.of());
         when(stockMapper.selectList(any())).thenReturn(List.of());
@@ -118,6 +120,34 @@ class DashboardControllerTest {
         assertEquals(0, trend.amounts().get(0).compareTo(BigDecimal.ZERO));
         assertEquals(0, trend.amounts().get(6).compareTo(new BigDecimal("80")));
         assertEquals(0, trend.total().compareTo(new BigDecimal("80")));
+    }
+
+    @Test
+    void trendSupportsThirtyDaysWithPreviousPeriod() {
+        stubEmpty();
+        LocalDate today = LocalDate.now();
+        when(reportService.dailyNetAmounts(any(), any(), any()))
+                .thenReturn(java.util.Map.of(
+                        today.minusDays(29), new BigDecimal("100"),
+                        today.minusDays(59), new BigDecimal("55")));
+
+        DashboardView.Trend trend = controller.overviewForDays(1L, null, 30).getData().trend();
+
+        assertEquals(30, trend.dates().size());
+        assertEquals(0, trend.amounts().get(0).compareTo(new BigDecimal("100")));
+        assertEquals(0, trend.previous().get(0).compareTo(new BigDecimal("55")));
+        verify(reportService).dailyNetAmounts(today.minusDays(59), today, 1L);
+    }
+
+    @Test
+    void yesterdayCarriesSameShapeForComparison() {
+        stubEmpty();
+        when(reportService.dailySettlement(any(), any())).thenReturn(settlement(LocalDate.now()));
+
+        DashboardView view = controller.overview(1L, null).getData();
+
+        assertNotNull(view.yesterday());
+        assertEquals(0, view.today().payAmount().compareTo(view.yesterday().payAmount()));
     }
 
     @Test

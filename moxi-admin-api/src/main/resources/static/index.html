@@ -1,335 +1,304 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>今日概览 · 艾灸养生</title>
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/app.css">
-<script src="/role-guard.js"></script>
-<link rel="stylesheet" href="/shell.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#103e35">
+  <title>今日概览 · 艾灸养生店</title>
+  <link rel="icon" href="/assets/mark.svg">
+  <link rel="stylesheet" href="/moxa.css">
+  <script src="/role-guard.js"></script>
 </head>
 <body>
-
-<div class="gate" id="gate">
-  <form class="gate-card" id="loginForm">
-    <div class="gate-brand">
-      <span class="seal" aria-hidden="true">艾</span>
-      <div><b>艾灸养生</b><span class="sub">今日概览</span></div>
-    </div>
-    <div class="gate-field">
-      <label for="username">账号</label>
-      <input id="username" name="username" type="text" autocomplete="username" required>
-    </div>
-    <div class="gate-field">
-      <label for="password">密码</label>
-      <input id="password" type="password" autocomplete="current-password" required>
-    </div>
-    <p class="gate-err" id="loginErr" role="alert"></p>
-    <button class="btn" type="submit" id="loginBtn" style="width:100%;height:46px">登录</button>
-  </form>
-</div>
-
-<div class="app" id="app" hidden>
-  <aside class="sidebar" id="sidebar">
-    <div class="brand">
-      <span class="seal" aria-hidden="true">艾</span>
-      <div><b>艾灸养生店</b><span class="sub">门店管理</span></div>
-    </div>
-    <nav class="sidenav" aria-label="主导航">
-      <p class="nav-group">门店</p>
-      <a class="nav-item" href="/index.html" aria-current="page"><svg aria-hidden="true"><use href="/icons.svg#i-grid"/></svg><span>概览</span></a>
-      <a class="nav-item" href="/cashier.html"><svg aria-hidden="true"><use href="/icons.svg#i-cash"/></svg><span>收银台</span></a>
-      <a class="nav-item" href="/orders.html"><svg aria-hidden="true"><use href="/icons.svg#i-list"/></svg><span>订单</span></a>
-      <a class="nav-item" href="/appointments.html"><svg aria-hidden="true"><use href="/icons.svg#i-calendar"/></svg><span>预约</span></a>
-      <a class="nav-item" href="/schedule.html"><svg aria-hidden="true"><use href="/icons.svg#i-book"/></svg><span>排班</span></a>
-      <a class="nav-item" href="/notices.html"><svg aria-hidden="true"><use href="/icons.svg#i-bell"/></svg><span>消息</span></a>
-      <p class="nav-group">客户</p>
-      <a class="nav-item" href="/members.html"><svg aria-hidden="true"><use href="/icons.svg#i-users"/></svg><span>会员</span></a>
-      <a class="nav-item" href="/recharge.html"><svg aria-hidden="true"><use href="/icons.svg#i-wallet"/></svg><span>充值</span></a>
-      <a class="nav-item" href="/catalog.html"><svg aria-hidden="true"><use href="/icons.svg#i-box"/></svg><span>项目</span></a>
-      <a class="nav-item" href="/inventory.html"><svg aria-hidden="true"><use href="/icons.svg#i-box"/></svg><span>库存</span></a>
-      <p class="nav-group">经营</p>
-      <a class="nav-item" href="/report.html"><svg aria-hidden="true"><use href="/icons.svg#i-chart"/></svg><span>报表</span></a>
-      <a class="nav-item" href="/commission.html"><svg aria-hidden="true"><use href="/icons.svg#i-chart"/></svg><span>提成</span></a>
-      <p class="nav-group">系统</p>
-      <a class="nav-item" href="/recharge-rules.html"><svg aria-hidden="true"><use href="/icons.svg#i-wallet"/></svg><span>充值规则</span></a>
-      <a class="nav-item" href="/member-levels.html"><svg aria-hidden="true"><use href="/icons.svg#i-users"/></svg><span>会员等级</span></a>
-      <a class="nav-item" href="/staff.html"><svg aria-hidden="true"><use href="/icons.svg#i-users"/></svg><span>员工账号</span></a>
-      <a class="nav-item" href="/store.html"><svg aria-hidden="true"><use href="/icons.svg#i-book"/></svg><span>门店资料</span></a>
-      <a class="nav-item" href="/permissions.html"><svg aria-hidden="true"><use href="/icons.svg#i-switch"/></svg><span>权限维护</span></a>
-    </nav>
+  <aside id="sidebar" aria-label="门店管理导航">
+    <div class="brand"><img src="/assets/mark.svg" alt="" width="44" height="44"><div>艾灸养生<small>MOXA WELLNESS</small></div></div>
+    <nav id="navigation" aria-label="主导航"></nav>
   </aside>
-  <div class="sidebar-mask" id="sidebarMask"></div>
-  <div class="main">
-    <header class="pagebar">
-      <button class="mobile-menu-btn" id="menuBtn" aria-label="打开导航" aria-expanded="false"><svg aria-hidden="true"><use href="/icons.svg#i-menu"/></svg></button>
-      <h1>今日概览</h1>
-      <span class="sep" aria-hidden="true"></span>
-      <span class="sub">艾灸养生店</span>
-      <div class="right" id="pagebarRight"></div>
+  <button class="veil" data-action="menu" aria-label="收起导航"></button>
+  <div class="workspace">
+    <header class="bar">
+      <button class="icon-button" id="menu" data-action="menu" aria-label="切换导航" aria-controls="sidebar" aria-expanded="true" data-icon="menu"></button>
+      <div class="store"><span data-icon="store"></span>艾灸养生店</div>
+      <div class="demo"><i></i>实时数据</div>
+      <button class="bell icon-button" data-action="notifications" aria-label="待办提醒" data-icon="bell"></button>
+      <button class="user" data-action="account" aria-label="账号菜单" aria-haspopup="true" aria-expanded="false"><span class="userpic" data-icon="user"></span><b id="userName">店长</b><span data-icon="down"></span></button>
+      <div class="popover" id="popover" hidden></div>
     </header>
-
-  <div class="toolbar">
-    <span class="range-label" id="dateLabel">—</span>
-    <div class="spacer"></div>
-    <button class="btn quiet" id="yesterdayBtn">看昨天</button>
-    <button class="btn quiet" id="reloadBtn">刷新</button>
-    <a class="btn" href="/cashier.html" id="toCashier">去收银</a>
+    <main id="view"></main>
+    <div class="mobile-tabs"><a href="/index.html" data-icon="dashboard">今日概览</a><a href="/members.html" data-icon="users">会员管理</a></div>
   </div>
+  <dialog id="modal" aria-labelledby="modalTitle"></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="/moxa-icons.js"></script>
+  <script src="/moxa.js"></script>
+  <script>
+  'use strict';
+  (() => {
+    const { $, api, esc, num, fmt, money, currency, dateAt, isoAt, maskPhone, toast, showModal, pageHeader, actionBtn, linkMore, summary } = MOXA;
+    const view = $('#view');
+    const state = { day: 0, span: 7, compare: true, data: null };
 
-  <div class="board">
-    <div class="wrap">
-      <section class="kpis" id="kpis" aria-label="今日关键指标"></section>
+    const APPT_STATUS = {
+      0: ['待确认', 'pending'], 1: ['已确认', 'arrived'], 2: ['已到店', 'arrived'],
+      3: ['已完成', 'done'], 4: ['已取消', 'done'], 5: ['爽约', 'done']
+    };
+    const NOTICE_TYPE = {
+      APPOINT_REMIND: ['预约提醒', 'clock'],
+      CARD_EXPIRE: ['次卡到期', 'calendar'],
+      CARD_EXHAUST: ['次数用尽', 'card']
+    };
 
-      <div class="dash-grid">
-        <section class="panel" id="trendPanel">
-          <div class="panel-head">
-            <h2>近七天实收</h2>
-            <span class="note" id="trendNote"></span>
-          </div>
-          <div class="panel-body">
-            <div class="chart">
-              <div class="chart-inner" id="chart"></div>
-              <div class="axis" id="axis"></div>
-            </div>
-          </div>
-        </section>
+    const canMoney = () => !window.MOXI_ROLE || MOXI_ROLE.canSeeMoney();
+    const canCashier = () => !window.MOXI_ROLE || MOXI_ROLE.can('cashier.operate');
 
-        <section class="panel">
-          <div class="panel-head">
-            <h2 id="apptHead">今日预约</h2>
-            <span class="note" id="apptNote"></span>
-          </div>
-          <div class="panel-body">
-            <div class="timeline" id="timeline">
-              <div class="skeleton">正在读取…</div>
-            </div>
-          </div>
-        </section>
+    const clock = (t) => (t ? String(t).slice(0, 5) : '—');
 
-        <section class="panel">
-          <div class="panel-head">
-            <h2>该补货了</h2>
-            <span class="note"><a href="/inventory.html">去库存页</a></span>
-          </div>
-          <div class="panel-body">
-            <div class="mini-list" id="lowStock"></div>
-          </div>
-        </section>
+    function appointmentsList(list) {
+      return list.map(a => {
+        const st = APPT_STATUS[num(a.status)] || ['未知', 'done'];
+        return '<button class="visit" data-action="visit" data-id="' + esc(a.id) + '">'
+          + '<time>' + esc(clock(a.startTime)) + '</time>'
+          + '<div class="visit-info"><b>' + esc(a.projectName || '—') + '</b><span>'
+          + esc(maskPhone(a.memberPhone)) + ' · ' + esc(a.therapistName || '待安排') + '</span></div>'
+          + '<span class="tag ' + st[1] + '">' + esc(st[0]) + '</span></button>';
+      }).join('');
+    }
 
-        <section class="panel">
-          <div class="panel-head">
-            <h2>待发消息</h2>
-            <span class="note"><a href="/notices.html">去消息页</a></span>
-          </div>
-          <div class="panel-body">
-            <div class="mini-list" id="pendingNotices"></div>
-          </div>
-        </section>
-      </div>
-    </div>
-  </div>
-  </div>
-</div>
+    function niceStep(raw) {
+      if (!(raw > 0)) return 1;
+      const exp = Math.floor(Math.log10(raw));
+      const base = Math.pow(10, exp);
+      const f = raw / base;
+      let nice;
+      if (f <= 1) nice = 1; else if (f <= 2) nice = 2; else if (f <= 2.5) nice = 2.5;
+      else if (f <= 5) nice = 5; else nice = 10;
+      return nice * base;
+    }
 
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
+    async function load(showLoading) {
+      if (showLoading) view.innerHTML = '<div class="record"><span><b>正在加载…</b><small>读取经营数据</small></span></div>';
+      const qs = 'days=' + state.span + (state.day ? '&date=' + isoAt(1) : '');
+      try {
+        state.data = await api('/admin/dashboard?' + qs);
+        render();
+      } catch (e) {
+        view.innerHTML = '<div class="empty">' + icon('empty') + '<b>加载失败</b><p>' + esc(e.message) + '</p>'
+          + '<button class="btn" data-action="refresh">' + icon('refresh') + '重试</button></div>';
+      }
+    }
 
-<script src="/app.js"></script>
-<script>
-'use strict';
+    function render() {
+      const d = state.data; if (!d) return;
+      const t = d.today || {}, y = d.yesterday || {};
+      const moneyOk = canMoney(), cashierOk = canCashier();
+      const label = state.day ? '昨日' : '今日';
+      const prevWord = state.day ? '前日' : '昨日';
+      const cur = num(t.payAmount), prev = num(y.payAmount);
+      let delta = '较' + prevWord + ' —';
+      if (prev > 0) {
+        const pct = ((cur - prev) / prev) * 100;
+        delta = '较' + prevWord + ' <strong class="' + (pct < 0 ? 'decline' : '') + '">'
+          + icon('rise') + Math.abs(pct).toFixed(1) + '%</strong>';
+      }
 
-const state = { data: null, showYesterday: false };
+      const stats = summary([
+        [label + '实收', moneyOk ? currency(t.payAmount) : '—', moneyOk ? delta : '当前账号不显示营业额', 'wallet'],
+        ['净收入', moneyOk ? currency(t.netAmount) : '—', '已扣退款 ' + (moneyOk ? money(t.refundAmount) : '—'), 'coin'],
+        [label + '单量', num(t.orderCount) + '<small>单</small>',
+          '客单价 ' + (moneyOk && num(t.orderCount) ? money(cur / num(t.orderCount)) : '—'), 'orders'],
+        [label + '预约', num(t.appointmentCount) + '<small>人</small>', '已到店 ' + num(t.arrivalCount) + ' 人', 'calendar'],
+      ]);
 
-const APPT_STATUS = {
-  0: ['待确认', 'warn'],
-  1: ['已确认', 'info'],
-  2: ['已到店', 'ok'],
-  3: ['已完成', ''],
-  4: ['已取消', ''],
-  5: ['爽约', 'bad']
-};
+      const tools = actionBtn('yesterday', state.day ? '回到今天' : '看昨天', state.day ? 'date' : 'left')
+        + (cashierOk ? '<a class="btn primary" href="/cashier.html">' + icon('cashier') + '去收银</a>' : '');
+      const title = pageHeader(label + '概览', tools,
+        '<div class="today">' + icon('date') + dateAt(state.day) + '</div>');
 
-const NOTICE_TYPE = {
-  APPOINT_REMIND: '预约提醒',
-  CARD_EXPIRE: '次卡到期',
-  CARD_EXHAUST: '次数用尽'
-};
+      const list = d.appointments || [];
+      const visits = list.length
+        ? appointmentsList(list.slice(0, 5))
+        : '<div class="record"><span><b>' + label + '没有预约</b><small>可到预约管理安排</small></span>'
+          + '<a class="detail-link" href="/appointments.html">去排一个' + icon('right') + '</a></div>';
 
-function maskPhone(p) {
-  const s = String(p || '');
-  if (!s) return '散客';
-  return s.length >= 7 ? s.slice(0, 3) + '****' + s.slice(-4) : s;
-}
+      const low = d.lowStock || [];
+      const stockRows = low.length
+        ? low.map(s => '<div class="stock-row"><b>' + esc(s.skuName) + '</b><span class="warn">' + esc(MOXA.qty(s.quantity))
+            + '</span><span>' + esc(MOXA.qty(s.warnStock)) + '</span></div>').join('')
+        : '<div class="record"><span><b>库存正常</b><small>都在预警线以上</small></span></div>';
 
-function clock(t) {
-  return t ? String(t).slice(0, 5) : '—';
-}
+      const notices = d.pendingNotices || [];
+      const noticeRows = notices.length
+        ? notices.slice(0, 5).map((n, i) => {
+            const nt = NOTICE_TYPE[n.noticeType] || [n.noticeType || '消息', 'message'];
+            return '<button class="message-row" data-action="messages">'
+              + '<span class="mini-icon color-' + (i % 3) + '">' + icon(nt[1]) + '</span>'
+              + esc(n.title || nt[0]) + '<span>' + esc(nt[0]) + ' · ' + esc(maskPhone(n.memberPhone)) + '</span>'
+              + icon('right') + '</button>';
+          }).join('')
+        : '<div class="record"><span><b>没有待发消息</b><small>队列是空的</small></span></div>';
 
-function apptTag(status) {
-  const [label, cls] = APPT_STATUS[num(status)] || ['未知', ''];
-  return '<span class="tag ' + cls + '">' + esc(label) + '</span>';
-}
+      const trends = moneyOk
+        ? '<section class="panel trends"><div class="panel-head"><h2>实收趋势</h2><div class="segments">'
+          + [7, 30].map(n => '<button data-action="range" data-range="' + n + '" aria-pressed="' + (state.span === n) + '">近 ' + n + ' 天</button>').join('')
+          + '</div></div><div class="legend"><span>实收金额（元）</span>'
+          + '<button data-action="compare" aria-pressed="' + state.compare + '">上一周期</button></div><div id="chart"></div></section>'
+        : '';
 
-/* ===================== 取数 ===================== */
-async function load() {
-  const btn = $('reloadBtn');
-  btn.disabled = true;
-  try {
-    const qs = state.showYesterday ? '?date=' + yesterday() : '';
-    const d = await api('/admin/dashboard' + qs);
-    state.data = d;
-    render();
-  } catch (e) {
-    toast(e.message, true);
-  } finally {
-    btn.disabled = false;
-  }
-}
+      view.innerHTML = title + stats + '<div class="board-grid">'
+        + trends
+        + '<section class="panel agenda"><div class="panel-head"><h2>' + label + '预约<em>' + num(t.appointmentCount) + '</em></h2>'
+        + linkMore('visits') + '</div><div class="visits">' + visits + '</div></section>'
+        + '<section class="panel supply"><div class="panel-head"><h2>补货提醒<em class="amber">' + low.length + '</em></h2>'
+        + linkMore('stock', '库存明细') + '</div>'
+        + '<div class="stock-row stock-head"><span>物品名称</span><span>当前库存</span><span>预警库存</span></div>'
+        + stockRows + '</section>'
+        + '<section class="panel messages' + (moneyOk ? '' : ' wide') + '"><div class="panel-head"><h2>待发消息<em>'
+        + num(t.pendingNoticeCount) + '</em></h2>' + linkMore('messages') + '</div>' + noticeRows + '</section>'
+        + '</div>'
+        + '<div class="overview-foot"><a href="/members.html">' + icon('users') + '会员总数 <b>' + num(t.memberCount) + ' 人</b>'
+        + icon('right') + '</a><button data-action="refresh">' + icon('refresh') + '刷新概览</button></div>';
 
-function yesterday() {
-  const d = new Date();
-  d.setDate(d.getDate() - 1);
-  const p = (n) => String(n).padStart(2, '0');
-  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
-}
+      if (moneyOk) drawChart();
+    }
 
-/* ===================== 渲染 ===================== */
-function render() {
-  const d = state.data;
-  if (!d) return;
-  const t = d.today || {};
+    function drawChart() {
+      const chart = $('#chart');
+      if (!chart || !state.data || !state.data.trend) return;
+      const trend = state.data.trend;
+      const dates = trend.dates || [];
+      const amounts = (trend.amounts || []).map(num);
+      const previous = (trend.previous || []).map(num);
+      const n = dates.length;
+      if (!n) { chart.innerHTML = '<div class="record"><span><b>暂无趋势数据</b></span></div>'; return; }
+      const w = chart.clientWidth, h = chart.clientHeight;
+      if (!w || !h) return;
 
-  $('dateLabel').innerHTML = state.showYesterday
-    ? '昨天 <b>' + esc(d.date || '') + '</b>'
-    : '今天 <b>' + esc(d.date || '') + '</b>';
+      const maxVal = Math.max.apply(null, amounts.concat(previous).concat([1]));
+      const step = niceStep(maxVal / 4);
+      const top = step * 4;
+      const x = (i) => (n === 1 ? 47 + (w - 68) / 2 : 47 + (w - 68) * i / (n - 1));
+      const y = (v) => h - 32 - (h - 46) * num(v) / top;
+      const rows = dates.map((date, i) => ({ date: date, value: amounts[i] || 0, prev: previous[i] || 0 }));
 
-  const dayWord = state.showYesterday ? '昨日' : '今日';
-  $('apptHead').textContent = dayWord + '预约';
+      const line = (key) => rows.map((r, i) => {
+        if (i === 0) return 'M' + x(i) + ' ' + y(r[key]);
+        const px = x(i - 1), py = y(rows[i - 1][key]), t = (x(i) - px) * 0.37;
+        return ' C' + (px + t) + ' ' + py + ' ' + (x(i) - t) + ' ' + y(r[key]) + ' ' + x(i) + ' ' + y(r[key]);
+      }).join('');
 
-  // 技师不看营业额：卡片只留跟自己当天活儿相关的。
-  // 后端也会拦报表接口，这里是不让页面摆一堆看不懂又点不动的数字。
-  const money = canSeeMoney();
-  if (!money) {
-    const btn = $('toCashier');
-    if (btn) btn.hidden = true;
-    // 整块藏掉而不是留个空框：两列网格里少一栏，右边那张预约卡会自动补位
-    const panel = $('trendPanel');
-    if (panel) panel.hidden = true;
-  }
+      const ticks = [];
+      for (let k = 0; k <= 4; k++) ticks.push(step * k);
+      const current = line('value');
 
-  const cards = money ? [
-    { lbl: '实收', val: '¥' + plainMoney(t.payAmount), sub: '今日收款合计', lead: true },
-    { lbl: '净收入', val: '¥' + plainMoney(t.netAmount),
-      sub: '已扣退款 ¥' + plainMoney(t.refundAmount) },
-    { lbl: dayWord + '单量', val: String(num(t.orderCount)), sub: '含散客单' },
-    { lbl: dayWord + '预约', val: String(num(t.appointmentCount)),
-      sub: '已到店 ' + num(t.arrivalCount) + ' 位' },
-    { lbl: '会员总数', val: String(num(t.memberCount)), sub: '建档会员' },
-    { lbl: '待办提醒', val: String(num(t.pendingNoticeCount) + num(t.lowStockCount)),
-      sub: '消息 ' + num(t.pendingNoticeCount) + ' · 缺货 ' + num(t.lowStockCount) }
-  ] : [
-    { lbl: dayWord + '预约', val: String(num(t.appointmentCount)),
-      sub: '已到店 ' + num(t.arrivalCount) + ' 位', lead: true },
-    { lbl: '会员总数', val: String(num(t.memberCount)), sub: '建档会员' },
-    { lbl: '待办提醒', val: String(num(t.pendingNoticeCount) + num(t.lowStockCount)),
-      sub: '消息 ' + num(t.pendingNoticeCount) + ' · 缺货 ' + num(t.lowStockCount) }
-  ];
-  $('kpis').innerHTML = cards.map(c => `
-    <div class="kpi${c.lead ? ' lead' : ''}">
-      <div class="lbl">${esc(c.lbl)}</div>
-      <div class="val">${esc(c.val)}</div>
-      <div class="sub">${esc(c.sub)}</div>
-    </div>`).join('');
+      chart.innerHTML = '<svg class="plot" viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="近' + n + '天实收趋势，单位元">'
+        + '<defs><linearGradient id="area" x1="0" x2="0" y1="0" y2="1">'
+        + '<stop stop-color="#3aab84" stop-opacity=".23"/><stop offset="1" stop-color="#64bf99" stop-opacity=".025"/></linearGradient></defs>'
+        + ticks.map(v => '<text x="38" y="' + (y(v) + 4) + '" text-anchor="end">' + fmt(v, step < 1 ? 1 : 0) + '</text>'
+          + '<path d="M47 ' + y(v) + 'H' + (w - 15) + '" stroke="#e3e9e5"' + (v ? ' stroke-dasharray="4 4"' : '') + '/>').join('')
+        + '<path d="' + current + 'L' + x(n - 1) + ' ' + y(0) + 'H47Z" fill="url(#area)"/>'
+        + (state.compare ? '<path stroke="#c79956" stroke-width="1.85" stroke-linecap="round" stroke-dasharray="5 5" fill="none" d="' + line('prev') + '"/>' : '')
+        + '<path d="' + current + '" stroke="#168060" stroke-width="2.7" fill="none"/>'
+        + rows.map((row, i) => '<g>'
+          + ((n === 7 || i === n - 1) ? '<circle cx="' + x(i) + '" cy="' + y(row.value) + '" r="' + (i === n - 1 ? 4.6 : 3.6) + '" fill="#fff" stroke="#168060" stroke-width="2.2"/>' : '')
+          + (((n === 7 && (w > 350 || i % 2 === 0)) || (n > 7 && (((i % ((w < 400) ? 10 : 5)) === 0 && i < n - 3) || i === n - 1)))
+            ? '<text x="' + x(i) + '" text-anchor="middle" y="' + (h - 6) + '">' + esc(row.date) + '</text>' : '')
+          + '</g>').join('')
+        + '</svg><div class="chart-track" hidden></div><div class="chart-tip" hidden></div><div class="targets">'
+        + rows.map((r, i) => '<button aria-label="' + esc(r.date) + ' 实收 ' + money(r.value) + '" data-index="' + i
+          + '" style="left:' + x(i) + 'px;width:' + (n === 1 ? (w - 68) : (w - 68) / (n - 1)) + 'px"></button>').join('')
+        + '</div>';
 
-  // 近七天实收也是营业额，技师那版整块不画
-  if (money) renderChart(d.trend);
-  renderAppointments(d.appointments || []);
-  renderLowStock(d.lowStock || []);
-  renderNotices(d.pendingNotices || []);
-}
+      const highlight = (e) => {
+        const i = Number(e.target.dataset.index), r = rows[i]; if (!r) return;
+        const tip = $('.chart-tip'), track = $('.chart-track');
+        tip.hidden = track.hidden = false;
+        tip.innerHTML = '<b>' + esc(r.date) + '</b><span>实收 ' + money(r.value) + '</span>'
+          + (state.compare ? '<span>上期 ' + money(r.prev) + '</span>' : '');
+        tip.style.left = Math.min(w - 154, Math.max(0, x(i) - 68)) + 'px';
+        tip.style.top = Math.max(0, y(r.value) - 108) + 'px';
+        track.style.left = x(i) + 'px';
+      };
+      const hide = () => {
+        const tip = $('.chart-tip'), track = $('.chart-track');
+        if (tip) tip.hidden = true;
+        if (track) track.hidden = true;
+      };
+      const targets = $('.targets');
+      if (targets) {
+        targets.onpointerover = highlight; targets.onfocusin = highlight;
+        targets.onpointerleave = hide; targets.onfocusout = hide;
+      }
+    }
 
-function renderChart(trend) {
-  if (!trend || !trend.dates || !trend.dates.length) {
-    $('chart').innerHTML = '';
-    $('axis').innerHTML = '';
-    $('trendNote').textContent = '';
-    return;
-  }
-  const amounts = trend.amounts || [];
-  const max = Math.max.apply(null, amounts.map(num).concat([1]));
-  $('chart').innerHTML = amounts.map((v, i) => {
-    const n = num(v);
-    const pct = max > 0 ? Math.max(2, Math.round((n / max) * 100)) : 2;
-    const tip = trend.dates[i] + '　¥' + plainMoney(n);
-    return '<div class="bar' + (n <= 0 ? ' zero' : '') + '">'
-      + '<span class="tip">' + esc(tip) + '</span>'
-      + '<div class="fill" style="height:' + pct + '%"></div>'
-      + '</div>';
-  }).join('');
-  $('axis').innerHTML = trend.dates.map(x => '<span>' + esc(x) + '</span>').join('');
-  $('trendNote').textContent = '七天合计 ¥' + plainMoney(trend.total);
-}
+    function showVisits() {
+      const list = (state.data && state.data.appointments) || [];
+      const label = state.day ? '昨日' : '今日';
+      showModal(label + '预约', list.length
+        ? '<div class="full-visits">' + appointmentsList(list) + '</div>'
+        : '<div class="record"><span><b>' + label + '没有预约</b></span></div>', true);
+    }
 
-function renderAppointments(list) {
-  if (!list.length) {
-    $('apptNote').textContent = '';
-    $('timeline').innerHTML = '<div class="empty"><span class="mark">·</span>'
-      + (state.showYesterday ? '昨天' : '今天') + '没有预约<br>'
-      + '<a href="/appointments.html">去排一个</a></div>';
-    return;
-  }
-  $('apptNote').textContent = '共 ' + list.length + ' 位';
-  $('timeline').innerHTML = list.map(a => `
-    <div class="tl-row">
-      <span class="tl-time">${esc(clock(a.startTime))}</span>
-      <span class="tl-dot" aria-hidden="true"></span>
-      <div class="tl-main">
-        <b>${esc(a.projectName || '—')}</b>
-        <span>${esc(maskPhone(a.memberPhone))} · ${esc(a.therapistName || '待安排')}</span>
-      </div>
-      ${apptTag(a.status)}
-    </div>`).join('');
-}
+    function showVisit(id) {
+      const list = (state.data && state.data.appointments) || [];
+      const a = list.find(x => String(x.id) === String(id));
+      if (!a) return;
+      const st = APPT_STATUS[num(a.status)] || ['未知', 'done'];
+      showModal('预约详情', '<h3>' + dateAt(state.day) + '　' + esc(clock(a.startTime)) + '</h3>'
+        + '<dl><dt>会员</dt><dd>' + esc(maskPhone(a.memberPhone)) + '</dd>'
+        + '<dt>服务项目</dt><dd>' + esc(a.projectName || '—') + '</dd>'
+        + '<dt>服务人员</dt><dd>' + esc(a.therapistName || '待安排') + '</dd>'
+        + '<dt>预约状态</dt><dd>' + esc(st[0]) + '</dd></dl>'
+        + '<a class="btn primary" href="/appointments.html">查看当日全部预约</a>');
+    }
 
-function renderLowStock(list) {
-  if (!list.length) {
-    $('lowStock').innerHTML = '<div class="mini-empty">库存都在预警线以上</div>';
-    return;
-  }
-  $('lowStock').innerHTML = list.map(s => `
-    <a class="mini-row" href="/inventory.html">
-      <span class="mini-name">${esc(s.skuName)}</span>
-      <span class="mini-val bad-text">${esc(qty(s.quantity))}</span>
-      <span class="mini-sub">预警 ${esc(qty(s.warnStock))}</span>
-    </a>`).join('');
-}
+    function showStock() {
+      const list = (state.data && state.data.lowStock) || [];
+      showModal('补货提醒', list.length
+        ? list.map(s => '<div class="record"><span><b>' + esc(s.skuName) + '</b><small>预警库存 ' + esc(MOXA.qty(s.warnStock))
+            + '</small></span><b>剩余 ' + esc(MOXA.qty(s.quantity)) + '</b></div>').join('')
+        : '<div class="record"><span><b>库存正常</b></span></div>');
+    }
 
-function renderNotices(list) {
-  if (!list.length) {
-    $('pendingNotices').innerHTML = '<div class="mini-empty">队列里没有待发的消息</div>';
-    return;
-  }
-  $('pendingNotices').innerHTML = list.map(n => `
-    <a class="mini-row" href="/notices.html">
-      <span class="mini-name">${esc(n.title || '')}</span>
-      <span class="mini-sub">${esc(NOTICE_TYPE[n.noticeType] || n.noticeType || '')}
-        · ${esc(maskPhone(n.memberPhone))}</span>
-    </a>`).join('');
-}
+    function showMessages() {
+      const list = (state.data && state.data.pendingNotices) || [];
+      showModal('待发消息', list.length
+        ? list.map(n => {
+            const nt = NOTICE_TYPE[n.noticeType] || [n.noticeType || '消息', 'message'];
+            return '<div class="record"><span><b>' + esc(n.title || nt[0]) + '</b><small>' + esc(nt[0]) + ' · '
+              + esc(maskPhone(n.memberPhone)) + '</small></span><b>待发送</b></div>';
+          }).join('')
+        : '<div class="record"><span><b>没有待发消息</b></span></div>');
+    }
 
-/* ===================== 事件 ===================== */
-$('reloadBtn').addEventListener('click', load);
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-action]'); if (!btn) return;
+      const action = btn.dataset.action;
+      if (action === 'yesterday') { state.day = 1 - state.day; load(); }
+      else if (action === 'range') { state.span = Number(btn.dataset.range); load(); }
+      else if (action === 'compare') {
+        state.compare = !state.compare;
+        btn.setAttribute('aria-pressed', String(state.compare));
+        drawChart();
+      }
+      else if (action === 'refresh') { load(true).then(() => toast('已刷新')); }
+      else if (action === 'visits') showVisits();
+      else if (action === 'visit') showVisit(btn.dataset.id);
+      else if (action === 'stock') showStock();
+      else if (action === 'messages') showMessages();
+    });
 
-$('yesterdayBtn').addEventListener('click', () => {
-  state.showYesterday = !state.showYesterday;
-  $('yesterdayBtn').textContent = state.showYesterday ? '看今天' : '看昨天';
-  load();
-});
+    let chartWidth = 0;
+    if (window.ResizeObserver) {
+      const ro = new ResizeObserver(() => {
+        const c = $('#chart');
+        const w = c ? c.clientWidth : 0;
+        if (w && w !== chartWidth) { chartWidth = w; drawChart(); }
+      });
+      ro.observe(view);
+    }
 
-bootPage(load);
-</script>
-<script src="/select.js"></script>
-<script src="/shell.js"></script>
+    MOXA.initShell({ active: '/index.html' }).then(() => load(true));
+  })();
+  </script>
 </body>
 </html>

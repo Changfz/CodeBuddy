@@ -16,6 +16,7 @@ import java.util.List;
 public record DashboardView(
         LocalDate date,
         Today today,
+        Today yesterday,
         Trend trend,
         List<AppointmentLine> appointments,
         List<StockLine> lowStock,
@@ -49,8 +50,14 @@ public record DashboardView(
         }
     }
 
-    /** 近七天实收，用于画趋势条。 */
-    public record Trend(List<String> dates, List<BigDecimal> amounts, BigDecimal total) {
+    /**
+     * 近 N 天实收趋势（净收入），用于画折线。
+     *
+     * <p>previous 与 amounts 一一对应，是上一周期同位置的金额，
+     * 页面拿它画虚线对比；没有历史数据时补零。
+     */
+    public record Trend(List<String> dates, List<BigDecimal> amounts,
+                        List<BigDecimal> previous, BigDecimal total) {
     }
 
     public record AppointmentLine(

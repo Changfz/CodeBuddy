@@ -8,6 +8,7 @@ import com.moxi.admin.dto.MemberCreateRequest;
 import com.moxi.admin.dto.MemberUpdateRequest;
 import com.moxi.common.Result;
 import com.moxi.member.entity.Member;
+import com.moxi.member.dto.MemberPageRow;
 import com.moxi.member.mapper.MemberMapper;
 import com.moxi.member.service.MemberService;
 import org.springframework.util.StringUtils;
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.PathVariable;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -103,6 +105,43 @@ public class MemberController {
         out.put("memberCount", s.getMemberCount());
         out.put("totalPoints", s.getTotalPoints());
         out.put("totalBalance", balance == null ? BigDecimal.ZERO : balance);
+        Long todayNew = memberMapper.selectCount(new LambdaQueryWrapper<Member>()
+                .ge(Member::getCreateTime, LocalDate.now().atStartOfDay()));
+        out.put("todayNew", todayNew == null ? 0L : todayNew);
+        out.put("balanceHolders", memberCardMapper.countStoredHolders());
+        return Result.ok(out);
+    }
+
+    /**
+     * 会员管理页分页列表：关键字 / 等级筛选，按最新建档、卡余额或积分排序。
+     *
+     * <p>与旧 {@code GET /admin/members} 分开，旧接口给收银台找人用，
+     * 行为（固定 20 条、只回 7 字段的 List）保持不变。
+     */
+    @GetMapping("/page")
+    public Result<Map<String, Object>> page(@RequestParam(required = false) String keyword,
+                                            @RequestParam(required = false) Long levelId,
+                                            @RequestParam(defaultValue = "new") String order,
+                                            @RequestParam(defaultValue = "1") Integer page,
+                                            @RequestParam(defaultValue = "7") Integer pageSize) {
+        int current = page == null || page < 1 ? 1 : page;
+        int size = pageSize == null || pageSize <= 0 ? 7 : Math.min(pageSize, 50);
+        String ord = "balance".equals(order) || "points".equals(order) ? order : "new";
+
+        Long totalRow = memberMapper.selectCount(filter(keyword, levelId));
+        long total = totalRow == null ? 0 : totalRow;
+        Map<String, Object> out = new HashMap<>();
+        out.put("total", total);
+        if (total == 0) {
+            out.put("rows", List.of());
+            return Result.ok(out);
+        }
+
+        String kw = StringUtils.hasText(keyword) ? keyword.trim() : null;
+        Long asId = kw == null ? null : parseId(kw);
+        List<MemberPageRow> rows = memberMapper.selectPageRows(
+                kw, asId, levelId, ord, (current - 1) * size, size);
+        out.put("rows", rows == null ? List.of() : rows);
         return Result.ok(out);
     }
 
@@ -117,17 +156,7 @@ public class MemberController {
         int size = limit == null || limit <= 0 ? 20 : Math.min(limit, 50);
         int skip = offset == null || offset < 0 ? 0 : offset;
 
-        LambdaQueryWrapper<Member> query = new LambdaQueryWrapper<>();
-        if (StringUtils.hasText(keyword)) {
-            String kw = keyword.trim();
-            Long asId = parseId(kw);
-            if (asId != null) {
-                // 纯数字既可能是手机号片段，也可能是会员 ID
-                query.and(w -> w.like(Member::getPhone, kw).or().eq(Member::getId, asId));
-            } else {
-                query.like(Member::getPhone, kw);
-            }
-        }
+        LambdaQueryWrapper<Member> query = filter(keyword, null);
         // 一页 20 条，但会员总数远不止 20：不带 offset 的话第 21 个人永远看不到
         query.orderByDesc(Member::getId).last("limit " + skip + ", " + size);
 
@@ -148,6 +177,25 @@ public class MemberController {
             return row;
         }).toList();
         return Result.ok(data);
+    }
+
+    /** 关键字（手机号片段或会员 ID）+ 等级筛选。 */
+    private LambdaQueryWrapper<Member> filter(String keyword, Long levelId) {
+        LambdaQueryWrapper<Member> query = new LambdaQueryWrapper<>();
+        if (StringUtils.hasText(keyword)) {
+            String kw = keyword.trim();
+            Long asId = parseId(kw);
+            if (asId != null) {
+                // 纯数字既可能是手机号片段，也可能是会员 ID
+                query.and(w -> w.like(Member::getPhone, kw).or().eq(Member::getId, asId));
+            } else {
+                query.like(Member::getPhone, kw);
+            }
+        }
+        if (levelId != null) {
+            query.eq(Member::getLevelId, levelId);
+        }
+        return query;
     }
 
     /**
