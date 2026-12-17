@@ -7,6 +7,19 @@
 (function () {
   'use strict';
 
+  /* 未登录统一去 3D 登录页，不再在每个页面里各画一套登录框 */
+  var path = location.pathname;
+  if (path !== '/login.html') {
+    var hasToken = false;
+    try { hasToken = !!sessionStorage.getItem('moxi.cashier.token'); } catch (e) { /* 忽略 */ }
+    if (!hasToken) {
+      var next = path + location.search;
+      location.replace('/login.html' + (next && next !== '/' && next !== '/index.html'
+        ? '?next=' + encodeURIComponent(next) : ''));
+      return;
+    }
+  }
+
   var ROLE_KEY = 'moxi.cashier.role';
 
   /* 权限码与可见页面缓存。

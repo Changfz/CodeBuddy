@@ -975,7 +975,7 @@
     // 登录框要重新出现：<html> 上的 authed 不摘掉，CSS 会一直把它藏着
     if (window.MOXI_ROLE) MOXI_ROLE.markAuthed();
     $('app').hidden = true;
-    $('gate').hidden = false;
+    location.replace('/login.html');
     if (!silent) toast('已退出');
     $('password').value = '';
   }
@@ -1036,7 +1036,7 @@
   if (token()) {
     enterApp();
   } else {
-    $('gate').hidden = false;
+    location.replace('/login.html');
   }
 </script>
 <script src="/select.js"></script>

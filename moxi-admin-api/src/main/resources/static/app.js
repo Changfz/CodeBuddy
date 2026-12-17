@@ -43,7 +43,7 @@ function logout(silent) {
   if (window.MOXI_ROLE) MOXI_ROLE.markAuthed();
   if (!silent) toast('已退出');
   $('app').hidden = true;
-  $('gate').hidden = false;
+  location.replace('/login.html');
   if (window.MOXI_SHELL) MOXI_SHELL.syncFoot();
   if (window.MOXI_SHELL) MOXI_SHELL.syncAccount();
   const u = $('username');
