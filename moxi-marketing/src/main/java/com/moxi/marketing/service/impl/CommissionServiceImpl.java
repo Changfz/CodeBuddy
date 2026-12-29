@@ -30,6 +30,10 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 
+/**
+ * 提成服务实现：规则匹配、提成计提、作废与结算。
+ * 计提靠 comm_record 唯一索引防重，结算靠状态条件更新防止重复结算。
+ */
 @Service
 public class CommissionServiceImpl extends ServiceImpl<CommissionRecordMapper, CommissionRecord>
         implements CommissionService {
@@ -46,6 +50,7 @@ public class CommissionServiceImpl extends ServiceImpl<CommissionRecordMapper, C
         this.settlementMapper = settlementMapper;
     }
 
+    /** 按命中规则计算并落一条提成记录；无规则、金额为 0 或重复计提时不新增。 */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public CommissionRecord accrue(Long storeId, String bizType, String bizNo, Long bizId,
@@ -100,6 +105,8 @@ public class CommissionServiceImpl extends ServiceImpl<CommissionRecordMapper, C
                     .eq(CommissionRecord::getItemType, itemType)
                     .eq(CommissionRecord::getItemId, itemId));
         }
+        log.info("提成计提成功 bizType={} bizNo={} itemType={} itemId={} staffId={} baseAmount={} commissionAmount={}",
+                bizType, bizNo, itemType, itemId, staffId, base, amount);
         return record;
     }
 
@@ -114,12 +121,20 @@ public class CommissionServiceImpl extends ServiceImpl<CommissionRecordMapper, C
         return fixed.multiply(BigDecimal.valueOf(qty)).setScale(2, RoundingMode.HALF_UP);
     }
 
+    /** 作废某业务单据产生的全部提成。 */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public int voidByBiz(String bizType, String bizNo, String reason) {
-        return getBaseMapper().voidByBiz(bizType, bizNo, "；作废：" + (reason == null ? "" : reason));
+        int affected = getBaseMapper().voidByBiz(bizType, bizNo,
+                "；作废：" + (reason == null ? "" : reason));
+        if (affected > 0) {
+            log.info("提成已作废 bizType={} bizNo={} count={} reason={}",
+                    bizType, bizNo, affected, reason);
+        }
+        return affected;
     }
 
+    /** 汇总区间内员工业绩与提成。 */
     @Override
     public List<StaffPerformance> summarize(LocalDate start, LocalDate end, Long storeId) {
         requireRange(start, end);
@@ -127,6 +142,7 @@ public class CommissionServiceImpl extends ServiceImpl<CommissionRecordMapper, C
                 start.atStartOfDay(), end.plusDays(1).atStartOfDay());
     }
 
+    /** 查询员工提成明细，可按状态与业务日期过滤。 */
     @Override
     public List<CommissionRecord> listRecords(Long staffId, Integer status,
                                               LocalDate start, LocalDate end) {
@@ -146,6 +162,7 @@ public class CommissionServiceImpl extends ServiceImpl<CommissionRecordMapper, C
         return this.list(wrapper.orderByDesc(CommissionRecord::getBizTime));
     }
 
+    /** 结算员工区间内未结算的提成，生成结算单并回写明细。 */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public CommissionSettlement settle(Long staffId, LocalDate start, LocalDate end,
@@ -188,6 +205,8 @@ public class CommissionServiceImpl extends ServiceImpl<CommissionRecordMapper, C
         List<Long> ids = pending.stream().map(CommissionRecord::getId).toList();
         int affected = getBaseMapper().settle(settlement.getId(), staffId, ids, from, to);
         if (affected != pending.size()) {
+            log.warn("提成结算明细数不一致 settleNo={} staffId={} expected={} actual={}",
+                    settlement.getSettleNo(), staffId, pending.size(), affected);
             throw new BusinessException(ErrorCode.INTERNAL,
                     "结算明细数不一致，预期 " + pending.size() + "，实际 " + affected);
         }
@@ -196,6 +215,7 @@ public class CommissionServiceImpl extends ServiceImpl<CommissionRecordMapper, C
         return settlement;
     }
 
+    /** 撤销结算单，相关提成明细回到未结算状态。 */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public CommissionSettlement unsettle(Long settlementId, String operator, String reason) {
@@ -204,6 +224,8 @@ public class CommissionServiceImpl extends ServiceImpl<CommissionRecordMapper, C
             throw new BusinessException(ErrorCode.NOT_FOUND, "结算单不存在");
         }
         if (settlement.getStatus() != null && settlement.getStatus() == 2) {
+            log.warn("结算单已撤销，不能重复撤销 settlementId={} settleNo={}",
+                    settlementId, settlement.getSettleNo());
             throw new BusinessException(ErrorCode.PARAM_ERROR, "结算单已撤销");
         }
         getBaseMapper().unsettle(settlementId);
@@ -212,9 +234,12 @@ public class CommissionServiceImpl extends ServiceImpl<CommissionRecordMapper, C
         settlement.setRemark((settlement.getRemark() == null ? "" : settlement.getRemark() + "；")
                 + "撤销：" + reason);
         settlementMapper.updateById(settlement);
+        log.info("提成结算已撤销 settlementId={} settleNo={} operator={} reason={}",
+                settlementId, settlement.getSettleNo(), operator, reason);
         return settlement;
     }
 
+    /** 查询提成结算单列表。 */
     @Override
     public List<CommissionSettlement> listSettlements(Long staffId, LocalDate start, LocalDate end) {
         LambdaQueryWrapper<CommissionSettlement> wrapper = new LambdaQueryWrapper<>();
@@ -230,6 +255,7 @@ public class CommissionServiceImpl extends ServiceImpl<CommissionRecordMapper, C
         return settlementMapper.selectList(wrapper.orderByDesc(CommissionSettlement::getId));
     }
 
+    /** 查询全部提成规则，按优先级倒序。 */
     @Override
     public List<CommissionRule> listRules() {
         return ruleMapper.selectList(new LambdaQueryWrapper<CommissionRule>()
@@ -237,6 +263,7 @@ public class CommissionServiceImpl extends ServiceImpl<CommissionRecordMapper, C
                 .orderByAsc(CommissionRule::getId));
     }
 
+    /** 新建提成规则。 */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public CommissionRule createRule(CommissionRuleRequest request) {
@@ -244,9 +271,11 @@ public class CommissionServiceImpl extends ServiceImpl<CommissionRecordMapper, C
         CommissionRule rule = new CommissionRule();
         applyRule(rule, request);
         ruleMapper.insert(rule);
+        log.info("提成规则创建成功 ruleId={} ruleName={}", rule.getId(), rule.getRuleName());
         return rule;
     }
 
+    /** 修改提成规则。 */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public CommissionRule updateRule(Long id, CommissionRuleRequest request) {
@@ -257,9 +286,11 @@ public class CommissionServiceImpl extends ServiceImpl<CommissionRecordMapper, C
         validateRule(request);
         applyRule(rule, request);
         ruleMapper.updateById(rule);
+        log.info("提成规则更新成功 ruleId={} ruleName={}", rule.getId(), rule.getRuleName());
         return rule;
     }
 
+    /** 停用提成规则（软删除，保留历史提成关联）。 */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void disableRule(Long id) {
@@ -269,6 +300,7 @@ public class CommissionServiceImpl extends ServiceImpl<CommissionRecordMapper, C
         }
         rule.setStatus(0);
         ruleMapper.updateById(rule);
+        log.info("提成规则已停用 ruleId={} ruleName={}", rule.getId(), rule.getRuleName());
     }
 
     private void validateRule(CommissionRuleRequest request) {

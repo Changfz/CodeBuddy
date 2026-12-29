@@ -21,6 +21,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * 经营报表实现：只读聚合查询及内存派生指标，不写库、不打业务日志。
+ */
 @Service
 public class ReportServiceImpl implements ReportService {
 
@@ -30,6 +33,7 @@ public class ReportServiceImpl implements ReportService {
         this.reportMapper = reportMapper;
     }
 
+    /** 某天日结，并补充当天开卡数量与金额。 */
     @Override
     public DailySettlement dailySettlement(LocalDate date, Long storeId) {
         if (date == null) {
@@ -38,6 +42,7 @@ public class ReportServiceImpl implements ReportService {
         return buildDaily(date, storeId == null ? 1L : storeId);
     }
 
+    /** 区间日结明细，按天逐日构建。 */
     @Override
     public List<DailySettlement> dailySettlementRange(LocalDate start, LocalDate end, Long storeId) {
         requireRange(start, end);
@@ -49,6 +54,7 @@ public class ReportServiceImpl implements ReportService {
         return result;
     }
 
+    /** 区间每日净收入 Map，缺失日期不返回。 */
     @Override
     public Map<LocalDate, BigDecimal> dailyNetAmounts(LocalDate start, LocalDate end, Long storeId) {
         requireRange(start, end);
@@ -85,6 +91,7 @@ public class ReportServiceImpl implements ReportService {
         return stat;
     }
 
+    /** 项目销量排行。 */
     @Override
     public List<ProjectSales> projectSales(LocalDate start, LocalDate end, Long storeId) {
         requireRange(start, end);
@@ -92,6 +99,7 @@ public class ReportServiceImpl implements ReportService {
                 start.atStartOfDay(), end.plusDays(1).atStartOfDay());
     }
 
+    /** 库存周转：按期初期末与区间出入库计算日均出库和周转天数。 */
     @Override
     public List<StockTurnover> stockTurnover(LocalDate start, LocalDate end, Long storeId) {
         requireRange(start, end);

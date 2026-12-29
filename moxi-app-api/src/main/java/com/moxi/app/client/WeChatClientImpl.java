@@ -2,13 +2,20 @@ package com.moxi.app.client;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.util.UriComponentsBuilder;
 
+/**
+ * 微信小程序登录客户端：用 code 换取 openid，配置 wechat.mock-openid 时走本地桩。
+ */
 @Component
 public class WeChatClientImpl implements WeChatClient {
+    private static final Logger log = LoggerFactory.getLogger(WeChatClientImpl.class);
+
     private final String appid;
     private final String secret;
     private final String mockOpenid;
@@ -39,13 +46,18 @@ public class WeChatClientImpl implements WeChatClient {
                 .toUriString();
         String body = restTemplate.getForObject(url, String.class);
         if (body == null) {
+            log.warn("微信 jscode2session 接口返回空响应");
             return null;
         }
         try {
             JsonNode root = objectMapper.readTree(body);
             JsonNode openid = root.get("openid");
+            if (openid == null) {
+                log.warn("微信 jscode2session 响应缺少 openid");
+            }
             return openid == null ? null : openid.asText();
         } catch (Exception e) {
+            log.error("解析微信 jscode2session 响应失败", e);
             return null;
         }
     }

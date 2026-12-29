@@ -16,6 +16,8 @@ import com.moxi.goods.mapper.ProjectMapper;
 import com.moxi.goods.mapper.ProjectMaterialMapper;
 import com.moxi.goods.mapper.SkuMapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
@@ -39,6 +41,8 @@ import java.util.stream.Collectors;
 @RestController
 @RequestMapping("/admin/catalog-admin")
 public class CatalogAdminController {
+
+    private static final Logger log = LoggerFactory.getLogger(CatalogAdminController.class);
 
     private final ProjectMapper projectMapper;
     private final CardMapper cardMapper;
@@ -138,6 +142,7 @@ public class CatalogAdminController {
         p.setRemark(str(body.get("remark")));
         p.setDeleted(0);
         projectMapper.insert(p);
+        log.info("新增项目 id={} name={} price={}", p.getId(), p.getName(), p.getPrice());
         return Result.ok(p);
     }
 
@@ -155,6 +160,7 @@ public class CatalogAdminController {
         update.setId(id);
         update.setStatus(status);
         projectMapper.updateById(update);
+        log.info("项目上下架 id={} status={}", id, status);
         return Result.ok(projectMapper.selectById(id));
     }
 
@@ -180,6 +186,7 @@ public class CatalogAdminController {
         update.setDurationMin(durationMin);
         update.setRemark(remark);
         projectMapper.updateById(update);
+        log.info("修改项目 id={} price={} durationMin={}", id, price, durationMin);
         return Result.ok(projectMapper.selectById(id));
     }
 
@@ -222,6 +229,7 @@ public class CatalogAdminController {
         for (ProjectMaterial pm : rows) {
             materialMapper.insert(pm);
         }
+        log.info("重置项目耗材清单 projectId={} rows={}", id, rows.size());
         return Result.ok(List.of());
     }
 
@@ -293,6 +301,7 @@ public class CatalogAdminController {
         update.setId(id);
         update.setStatus(status);
         cardMapper.updateById(update);
+        log.info("卡项上下架 id={} status={}", id, status);
         return Result.ok(cardMapper.selectById(id));
     }
 
@@ -319,6 +328,7 @@ public class CatalogAdminController {
         c.setDeleted(0);
         cardMapper.insert(c);
         replaceCardScope(c.getId(), body.get("projects"));
+        log.info("新增卡项 id={} name={} cardType={}", c.getId(), c.getName(), c.getCardType());
         return Result.ok(c);
     }
 
@@ -366,6 +376,7 @@ public class CatalogAdminController {
         if (body.containsKey("projects")) {
             replaceCardScope(id, body.get("projects"));
         }
+        log.info("修改卡项 id={} name={}", id, c.getName());
         return Result.ok(c);
     }
 

@@ -5,6 +5,7 @@ import com.moxi.appointment.entity.Checkout;
 
 import java.util.List;
 
+/** 核销服务：到店消费结算与撤销。 */
 public interface CheckoutService {
 
     /**
@@ -13,10 +14,13 @@ public interface CheckoutService {
      */
     Checkout checkout(CheckoutRequest request);
 
+    /** 按 id 查核销单。 */
     Checkout findById(Long id);
 
+    /** 按核销单号查核销单。 */
     Checkout findByNo(String checkoutNo);
 
+    /** 会员的核销记录。 */
     List<Checkout> listByMember(Long memberId);
 
     /** 撤销核销：退回次数与库存，需保留原核销单做审计。 */

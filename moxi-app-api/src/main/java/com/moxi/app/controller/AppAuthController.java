@@ -10,15 +10,22 @@ import com.moxi.common.Result;
 import com.moxi.member.entity.Member;
 import com.moxi.member.service.MemberService;
 import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * 小程序登录与手机号绑定入口。
+ */
 @RestController
 @RequestMapping("/app/auth")
 public class AppAuthController {
+    private static final Logger log = LoggerFactory.getLogger(AppAuthController.class);
+
     private final WeChatClient weChatClient;
     private final MemberService memberService;
     private final AppJwtUtil jwtUtil;
@@ -33,6 +40,7 @@ public class AppAuthController {
     public Result<Map<String, String>> login(@Valid @RequestBody WxLoginRequest request) {
         String openid = weChatClient.getOpenid(request.getCode());
         if (openid == null) {
+            log.warn("小程序登录失败：微信 code 换取 openid 失败");
             throw new BusinessException(ErrorCode.WECHAT_ERROR);
         }
         Member member = memberService.findByOpenid(openid);
@@ -40,6 +48,7 @@ public class AppAuthController {
             member = memberService.create(openid);
         }
         String token = jwtUtil.generate(member.getId());
+        log.info("小程序登录成功 memberId={}", member.getId());
         Map<String, String> data = new HashMap<>();
         data.put("token", token);
         data.put("memberId", String.valueOf(member.getId()));

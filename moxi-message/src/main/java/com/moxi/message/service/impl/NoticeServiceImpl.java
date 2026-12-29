@@ -12,16 +12,25 @@ import com.moxi.message.mapper.NoticeQueryMapper;
 import com.moxi.message.sender.ChannelUnreachableException;
 import com.moxi.message.sender.NoticeSender;
 import com.moxi.message.service.NoticeService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
+/**
+ * 消息服务：消息入队、到期推送（含多实例抢占与站内信兜底）及失败重排队。
+ */
 @Service
 public class NoticeServiceImpl extends ServiceImpl<NoticeMapper, Notice> implements NoticeService {
+
+    private static final Logger log = LoggerFactory.getLogger(NoticeServiceImpl.class);
 
     private final Map<String, NoticeSender> senders = new HashMap<>();
     private final NoticeQueryMapper noticeQueryMapper;
@@ -54,6 +63,9 @@ public class NoticeServiceImpl extends ServiceImpl<NoticeMapper, Notice> impleme
         notice.setPlanTime(request.getPlanTime() == null ? LocalDateTime.now() : request.getPlanTime());
         try {
             this.save(notice);
+            log.info("消息入队 id={} type={} member={} channel={} bizNo={} planTime={}",
+                    notice.getId(), notice.getNoticeType(), notice.getMemberId(),
+                    notice.getChannel(), notice.getBizNo(), notice.getPlanTime());
             return notice;
         } catch (DuplicateKeyException e) {
             // 提醒类消息天然幂等：同一预约只提醒一次
@@ -90,10 +102,14 @@ public class NoticeServiceImpl extends ServiceImpl<NoticeMapper, Notice> impleme
         int size = Math.min(Math.max(batchSize, 1), 200);
         List<Notice> due = this.getBaseMapper().selectDue(LocalDateTime.now(), size);
         int sent = 0;
+        int unconfigured = 0;
+        Set<String> unconfiguredChannels = new LinkedHashSet<>();
         for (Notice notice : due) {
             NoticeSender sender = senders.get(notice.getChannel());
             if (sender == null) {
                 // 通道还没接入（微信/短信），保持待发送，等实现上线后自动补发
+                unconfigured++;
+                unconfiguredChannels.add(notice.getChannel());
                 continue;
             }
             try {
@@ -101,17 +117,28 @@ public class NoticeServiceImpl extends ServiceImpl<NoticeMapper, Notice> impleme
             } catch (ChannelUnreachableException e) {
                 // 这个通道联系不上人（比如没绑微信），但站内信照样能看到。
                 // 改走站内信而不是打成失败：消息本身没毛病，不该等人来点「重新排队」。
+                log.warn("消息通道不可达，改发站内信 id={} channel={} reason={}",
+                        notice.getId(), notice.getChannel(), e.getMessage());
                 if (fallbackToInApp(notice, e.getMessage())) {
                     sent++;
                 }
                 continue;
             } catch (RuntimeException e) {
+                log.error("消息发送失败 id={} channel={} type={}",
+                        notice.getId(), notice.getChannel(), notice.getNoticeType(), e);
                 this.getBaseMapper().markFailed(notice.getId(), truncate(e.getMessage()));
                 continue;
             }
             if (this.getBaseMapper().markSent(notice.getId(), LocalDateTime.now()) > 0) {
                 sent++;
             }
+        }
+        if (unconfigured > 0) {
+            log.warn("部分消息通道未配置，保持待发 条数={} channels={}",
+                    unconfigured, unconfiguredChannels);
+        }
+        if (sent > 0) {
+            log.info("消息调度完成 本轮待发={} 成功={}", due.size(), sent);
         }
         return sent;
     }
@@ -125,6 +152,7 @@ public class NoticeServiceImpl extends ServiceImpl<NoticeMapper, Notice> impleme
     private boolean fallbackToInApp(Notice notice, String reason) {
         NoticeSender inapp = senders.get("INAPP");
         if (inapp == null) {
+            log.warn("站内信通道未注册，消息标记失败 id={}", notice.getId());
             this.getBaseMapper().markFailed(notice.getId(), truncate(reason));
             return false;
         }
@@ -136,6 +164,7 @@ public class NoticeServiceImpl extends ServiceImpl<NoticeMapper, Notice> impleme
         try {
             inapp.send(notice);
         } catch (RuntimeException e) {
+            log.error("站内信发送失败 id={}", notice.getId(), e);
             this.getBaseMapper().markFailed(notice.getId(), truncate(e.getMessage()));
             return false;
         }
@@ -165,7 +194,13 @@ public class NoticeServiceImpl extends ServiceImpl<NoticeMapper, Notice> impleme
 
     @Override
     public boolean requeue(Long id) {
-        return noticeQueryMapper.requeue(id) > 0;
+        boolean ok = noticeQueryMapper.requeue(id) > 0;
+        if (ok) {
+            log.info("消息已重新排队 id={}", id);
+        } else {
+            log.warn("消息重新排队未生效，可能不处于失败态 id={}", id);
+        }
+        return ok;
     }
 
     private String truncate(String message) {

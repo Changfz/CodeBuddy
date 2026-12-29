@@ -1,5 +1,8 @@
 package com.moxi.common;
 
+/**
+ * 错误码：401/403/400/404/500 沿用 HTTP 语义，1000 以上为业务错误。
+ */
 public enum ErrorCode {
     UNAUTHORIZED(401, "未登录或登录已过期"),
     FORBIDDEN(403, "无权限"),

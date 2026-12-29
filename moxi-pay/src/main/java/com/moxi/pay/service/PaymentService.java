@@ -6,6 +6,7 @@ import com.moxi.pay.entity.Payment;
 import java.math.BigDecimal;
 import java.util.Map;
 
+/** 支付服务：支付单创建、扫码支付、回调处理与查单补偿。 */
 public interface PaymentService {
 
     /**
@@ -14,6 +15,7 @@ public interface PaymentService {
      */
     Payment createPayment(Long orderId, String payType, BigDecimal amount);
 
+    /** 按支付单号查询。 */
     Payment findByNo(String payNo);
 
     /**

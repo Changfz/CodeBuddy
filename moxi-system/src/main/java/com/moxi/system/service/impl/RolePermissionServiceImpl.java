@@ -9,6 +9,8 @@ import com.moxi.system.mapper.SysRoleMapper;
 import com.moxi.system.mapper.SysRolePermissionMapper;
 import com.moxi.system.service.RolePermissionService;
 import com.moxi.system.support.PermissionCatalog;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,8 +21,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+/**
+ * 角色权限：查询、覆盖保存与出厂默认兜底。
+ */
 @Service
 public class RolePermissionServiceImpl implements RolePermissionService {
+
+    private static final Logger log = LoggerFactory.getLogger(RolePermissionServiceImpl.class);
 
     /** 总部管理员恒有全部权限，不落库也不可改：他是最后一道保险。 */
     private static final String ADMIN = "ADMIN";
@@ -97,11 +104,13 @@ public class RolePermissionServiceImpl implements RolePermissionService {
         }
         if (ADMIN.equals(roleCode)) {
             // 允许把管理员「降权」的话，改错一次就再也进不来这个页面了
+            log.warn("修改角色权限被拒：总部管理员权限不可修改");
             throw new BusinessException(ErrorCode.PARAM_ERROR,
                     "总部管理员的权限固定为全部，不能修改");
         }
         SysRole role = findRole(roleCode);
         if (role == null) {
+            log.warn("修改角色权限被拒：角色不存在 role={}", roleCode);
             throw new BusinessException(ErrorCode.NOT_FOUND, "角色不存在");
         }
 
@@ -112,6 +121,7 @@ public class RolePermissionServiceImpl implements RolePermissionService {
                     continue;
                 }
                 if (!PermissionCatalog.exists(code)) {
+                    log.warn("修改角色权限被拒：未知权限 role={} permission={}", roleCode, code);
                     throw new BusinessException(ErrorCode.PARAM_ERROR, "未知的权限：" + code);
                 }
                 wanted.add(code);
@@ -126,6 +136,8 @@ public class RolePermissionServiceImpl implements RolePermissionService {
             row.setPermission(code);
             rolePermissionMapper.insert(row);
         }
+        log.info("角色权限保存成功 role={} count={} permissions={}",
+                roleCode, wanted.size(), wanted);
         return wanted;
     }
 

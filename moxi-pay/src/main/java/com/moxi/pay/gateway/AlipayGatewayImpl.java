@@ -43,15 +43,18 @@ public class AlipayGatewayImpl implements AlipayGateway {
                     properties.getSignType());
         } else {
             // 未配置时不构造客户端，调用 usable() 的地方会先拦住
+            log.warn("支付宝支付未配置，扫码支付与收银台链接不可用");
             this.client = null;
         }
     }
 
+    /** 支付宝配置齐全且客户端已初始化。 */
     @Override
     public boolean usable() {
         return client != null;
     }
 
+    /** 当面付预下单，返回二维码内容。 */
     @Override
     public String precreate(String payNo, BigDecimal amount, String subject) {
         requireUsable();
@@ -77,6 +80,7 @@ public class AlipayGatewayImpl implements AlipayGateway {
                 throw new BusinessException(ErrorCode.INTERNAL,
                         "支付宝下单失败：" + nullToEmpty(response.getSubMsg(), response.getMsg()));
             }
+            log.info("支付宝预下单成功 payNo={} amount={}", payNo, amount);
             return response.getQrCode();
         } catch (AlipayApiException e) {
             log.error("支付宝预下单异常 payNo={}", payNo, e);
@@ -84,6 +88,7 @@ public class AlipayGatewayImpl implements AlipayGateway {
         }
     }
 
+    /** 生成手机网站支付链接。 */
     @Override
     public String pagePayUrl(String payNo, BigDecimal amount, String subject, String returnUrl) {
         requireUsable();
@@ -122,6 +127,7 @@ public class AlipayGatewayImpl implements AlipayGateway {
         }
     }
 
+    /** 验签并解析异步通知；验签失败返回 null。 */
     @Override
     public AlipayNotify parseNotify(Map<String, String> params) {
         if (!properties.usable()) {
@@ -152,6 +158,7 @@ public class AlipayGatewayImpl implements AlipayGateway {
         return new AlipayNotify(params.get("out_trade_no"), params.get("trade_no"), amount, success);
     }
 
+    /** 查询支付宝侧交易状态；交易不存在时返回 null。 */
     @Override
     public String queryTradeStatus(String payNo) {
         requireUsable();

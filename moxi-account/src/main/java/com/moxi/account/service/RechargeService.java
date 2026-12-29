@@ -18,6 +18,7 @@ public interface RechargeService {
     List<Recharge> list(String phone, String payMethod, Integer status,
                         LocalDate from, LocalDate to);
 
+    /** 按 id 查充值单，id 为空时返回 null。 */
     Recharge findById(Long id);
 
     /**

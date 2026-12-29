@@ -71,20 +71,27 @@ public class WeChatSubscribeSender implements NoticeSender {
     @Override
     public void send(Notice notice) {
         if (!properties.usable()) {
+            log.warn("微信订阅消息未配置 appId/secret，无法发送 noticeId={}", notice.getId());
             throw new BusinessException(ErrorCode.WECHAT_ERROR,
                     "微信订阅消息未配置 appId 或 secret，请在环境变量里补齐");
         }
         String templateId = properties.templateId(notice.getNoticeType());
         if (templateId == null) {
+            log.warn("微信订阅消息模板未配置 noticeId={} type={}",
+                    notice.getId(), notice.getNoticeType());
             throw new BusinessException(ErrorCode.WECHAT_ERROR,
                     "消息类型「" + notice.getNoticeType() + "」还没配订阅消息模板 id");
         }
         String openid = noticeQueryMapper.selectOpenid(notice.getMemberId());
         if (openid == null || openid.isBlank()) {
+            log.warn("会员无微信 openid，订阅消息不可达 noticeId={} member={}",
+                    notice.getId(), notice.getMemberId());
             throw new ChannelUnreachableException("该会员还没在小程序登录过，没有微信 openid");
         }
         if (openid.startsWith(STAFF_OPENID_PREFIX)) {
             // 柜台建档造的占位 openid，微信不认识，硬发只会拿回 40003
+            log.warn("会员仅有占位 openid，订阅消息不可达 noticeId={} member={}",
+                    notice.getId(), notice.getMemberId());
             throw new ChannelUnreachableException("该会员还没在小程序登录过，只有柜台建档的手机号");
         }
 
@@ -97,10 +104,14 @@ public class WeChatSubscribeSender implements NoticeSender {
             body = restTemplate.postForObject(SEND_URL + "?access_token=" + token,
                     new HttpEntity<>(payload, headers), String.class);
         } catch (RestClientException e) {
+            log.error("调用微信订阅消息接口异常 noticeId={} type={} err={}",
+                    notice.getId(), notice.getNoticeType(), e.getClass().getSimpleName());
             throw new BusinessException(ErrorCode.WECHAT_ERROR, "调用微信接口失败：" + e.getMessage());
         }
         String error = parseError(body);
         if (error != null) {
+            log.warn("微信订阅消息发送失败 noticeId={} type={} reason={}",
+                    notice.getId(), notice.getNoticeType(), error);
             throw new BusinessException(ErrorCode.WECHAT_ERROR, error);
         }
         log.info("微信订阅消息已发出 noticeId={} type={} template={}",
@@ -149,10 +160,12 @@ public class WeChatSubscribeSender implements NoticeSender {
             try {
                 body = restTemplate.getForObject(url, String.class);
             } catch (RestClientException e) {
+                log.error("获取微信 access_token 异常 err={}", e.getClass().getSimpleName());
                 throw new BusinessException(ErrorCode.WECHAT_ERROR, "获取微信 access_token 失败：" + e.getMessage());
             }
             String token = parseToken(body);
             if (token == null) {
+                log.warn("获取微信 access_token 失败 reason={}", parseError(body));
                 throw new BusinessException(ErrorCode.WECHAT_ERROR, "获取微信 access_token 失败：" + parseError(body));
             }
             cachedToken = token;

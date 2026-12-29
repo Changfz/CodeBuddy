@@ -11,6 +11,11 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 
+/**
+ * 项目查询实现。
+ *
+ * <p>统一过滤软删除（deleted=0）；启用列表额外限定 status=1。
+ */
 @Service
 public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, Project> implements ProjectService {
 
@@ -20,6 +25,7 @@ public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, Project> impl
         this.projectMaterialMapper = projectMaterialMapper;
     }
 
+    /** 启用中且未删除的项目，按 id 升序。 */
     @Override
     public List<Project> listEnabled() {
         return this.list(new LambdaQueryWrapper<Project>()
@@ -28,6 +34,7 @@ public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, Project> impl
                 .orderByAsc(Project::getId));
     }
 
+    /** 按 id 查询未删除项目，不过滤上下架状态。 */
     @Override
     public Project findById(Long id) {
         return this.getOne(new LambdaQueryWrapper<Project>()
@@ -35,6 +42,7 @@ public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, Project> impl
                 .eq(Project::getDeleted, 0));
     }
 
+    /** 项目配置的物料消耗清单，核销时据此带出默认耗材。 */
     @Override
     public List<ProjectMaterial> listMaterials(Long projectId) {
         return projectMaterialMapper.selectList(

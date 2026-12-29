@@ -70,7 +70,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/app.css", "/app.js", "/role-guard.js",
                                 "/shell.css", "/shell.js", "/icons.svg",
                                 "/daterange.css", "/daterange.js", "/select.js",
-                                "/moxa.css", "/moxa-icons.js", "/moxa.js", "/assets/**").permitAll()
+                                "/moxa.css", "/moxa-icons.js", "/moxa.js",
+                                "/moxa-sun.css", "/moxa-breeze.js", "/moxa-chart.js", "/assets/**").permitAll()
                         // 3D 登录页的样式、脚本与模型素材：登录前就要加载
                         .requestMatchers(HttpMethod.GET, "/login/**").permitAll()
                         // 图标、清单这类静态小文件同样不含数据；放行免得每个页面

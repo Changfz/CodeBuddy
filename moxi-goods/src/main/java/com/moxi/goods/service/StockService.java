@@ -2,6 +2,7 @@ package com.moxi.goods.service;
 
 import java.math.BigDecimal;
 
+/** 库存服务：按门店 + SKU 维护可用库存并记录每次变动的流水。 */
 public interface StockService {
 
     /** 查询某门店某 SKU 的可用库存数量，无记录返回 0。 */

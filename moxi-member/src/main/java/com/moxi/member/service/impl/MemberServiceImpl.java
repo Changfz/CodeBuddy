@@ -9,13 +9,18 @@ import com.moxi.member.entity.Member;
 import com.moxi.member.mapper.MemberMapper;
 import com.moxi.member.mapper.MemberMergeMapper;
 import com.moxi.member.service.MemberService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 
+/** 会员档案：微信建档、柜台建档、手机号绑定并档及资料修改。 */
 @Service
 public class MemberServiceImpl extends ServiceImpl<MemberMapper, Member> implements MemberService {
+
+    private static final Logger log = LoggerFactory.getLogger(MemberServiceImpl.class);
 
     /** 柜台建档时 openid 的占位前缀，真 openid 不会带冒号。 */
     private static final String STAFF_OPENID_PREFIX = "staff:";
@@ -41,6 +46,7 @@ public class MemberServiceImpl extends ServiceImpl<MemberMapper, Member> impleme
         member.setBalance(BigDecimal.ZERO);
         member.setVersion(0);
         this.save(member);
+        log.info("微信会员新建：会员 {} 门店 {}", member.getId(), member.getStoreId());
         return member;
     }
 
@@ -59,6 +65,7 @@ public class MemberServiceImpl extends ServiceImpl<MemberMapper, Member> impleme
         }
         Member exists = this.getOne(new LambdaQueryWrapper<Member>().eq(Member::getPhone, phone));
         if (exists != null) {
+            log.warn("柜台建档失败：手机号 {} 已建档，对应会员 #{}", maskPhone(phone), exists.getId());
             throw new BusinessException(ErrorCode.PHONE_EXISTS, "该手机号已建档，会员号 #" + exists.getId());
         }
         Member member = new Member();
@@ -72,6 +79,8 @@ public class MemberServiceImpl extends ServiceImpl<MemberMapper, Member> impleme
         member.setBalance(BigDecimal.ZERO);
         member.setVersion(0);
         this.save(member);
+        log.info("柜台建档会员：会员 {} 手机号 {} 初始等级 {}",
+                member.getId(), maskPhone(phone), member.getLevelId());
         return member;
     }
 
@@ -90,19 +99,32 @@ public class MemberServiceImpl extends ServiceImpl<MemberMapper, Member> impleme
         if (holder == null || holder.getId().equals(memberId)) {
             // 号没人占，或本来就是自己的——直接写到自己身上
             bindToSelf(memberId, phone);
-            return new BindResult(this.getById(memberId), false);
+            Member bound = this.getById(memberId);
+            log.info("会员绑定手机号：会员 {} 绑定手机号 {}", memberId, maskPhone(phone));
+            return new BindResult(bound, false);
         }
         if (holder.getOpenid() == null || !holder.getOpenid().startsWith(STAFF_OPENID_PREFIX)) {
             // 对方是别的真实会员，这是真冲突，不能并
+            log.warn("会员绑定手机号失败：会员 {} 目标手机号 {} 已被会员 {} 占用",
+                    memberId, maskPhone(phone), holder.getId());
             throw new BusinessException(ErrorCode.PHONE_EXISTS);
         }
 
         // 对方是柜台用占位 openid 建的档案：数据并到当前这份，再删掉占位档案。
         // 保留当前这份是因为它的 openid 是真的，下次扫码登录才找得到人；
         // 反过来保留占位档案的话，顾客下次登录又会新建一份空档案，白并一次。
+        log.info("会员并档：会员 {} 绑定手机号 {}，占位档案 {}（积分 {}，余额 {}）并入当前档案（原积分 {}，余额 {}）",
+                memberId, maskPhone(phone), holder.getId(),
+                holder.getPoints() == null ? 0 : holder.getPoints(),
+                holder.getBalance() == null ? BigDecimal.ZERO : holder.getBalance(),
+                self.getPoints() == null ? 0 : self.getPoints(),
+                self.getBalance() == null ? BigDecimal.ZERO : self.getBalance());
         mergeInto(holder, self);
         bindToSelf(memberId, phone);
-        return new BindResult(this.getById(memberId), true);
+        Member merged = this.getById(memberId);
+        log.info("会员绑定手机号并档完成：会员 {} 手机号 {}，合并后积分 {}，余额 {}",
+                memberId, maskPhone(phone), merged.getPoints(), merged.getBalance());
+        return new BindResult(merged, true);
     }
 
     private void bindToSelf(Long memberId, String phone) {
@@ -111,6 +133,8 @@ public class MemberServiceImpl extends ServiceImpl<MemberMapper, Member> impleme
                 .set(Member::getPhone, phone)
                 .setSql("version = version + 1");
         if (!this.update(wrapper)) {
+            log.error("会员 {} 绑定手机号 {} 失败：更新未命中或版本冲突",
+                    memberId, maskPhone(phone));
             throw new BusinessException(ErrorCode.INTERNAL, "手机号绑定失败");
         }
     }
@@ -167,7 +191,14 @@ public class MemberServiceImpl extends ServiceImpl<MemberMapper, Member> impleme
                 .ge(Member::getBalance, amount)
                 .setSql("balance = balance - " + amount.toPlainString())
                 .setSql("version = version + 1");
-        return this.update(wrapper);
+        boolean updated = this.update(wrapper);
+        if (!updated) {
+            log.warn("会员余额扣减失败：会员 {} 需扣 {} 元，余额不足或会员不存在",
+                    memberId, amount.toPlainString());
+        } else {
+            log.info("会员余额扣减：会员 {} 扣减 {} 元", memberId, amount.toPlainString());
+        }
+        return updated;
     }
 
     @Override
@@ -187,6 +218,8 @@ public class MemberServiceImpl extends ServiceImpl<MemberMapper, Member> impleme
         if (phone != null && !phone.equals(self.getPhone())) {
             Member holder = this.getOne(new LambdaQueryWrapper<Member>().eq(Member::getPhone, phone));
             if (holder != null && !holder.getId().equals(memberId)) {
+                log.warn("修改会员资料失败：会员 {} 目标手机号 {} 已被会员 {} 占用",
+                        memberId, maskPhone(phone), holder.getId());
                 throw new BusinessException(ErrorCode.PHONE_EXISTS);
             }
             wrapper.set(Member::getPhone, phone);
@@ -201,6 +234,17 @@ public class MemberServiceImpl extends ServiceImpl<MemberMapper, Member> impleme
         }
         wrapper.setSql("version = version + 1");
         this.update(wrapper);
-        return this.getById(memberId);
+        Member updated = this.getById(memberId);
+        log.info("会员资料修改：会员 {} 手机号 {} 等级 {}",
+                memberId, maskPhone(updated.getPhone()), updated.getLevelId());
+        return updated;
+    }
+
+    /** 手机号脱敏为 138****1234，避免日志里出现完整号码。 */
+    private static String maskPhone(String phone) {
+        if (phone == null || phone.length() < 7) {
+            return "****";
+        }
+        return phone.substring(0, 3) + "****" + phone.substring(phone.length() - 4);
     }
 }

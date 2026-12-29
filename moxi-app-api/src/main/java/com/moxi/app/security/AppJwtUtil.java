@@ -11,6 +11,9 @@ import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
 
+/**
+ * 小程序会员令牌的签发与解析，subject 存会员 id。
+ */
 @Component
 public class AppJwtUtil {
     private final SecretKey key;

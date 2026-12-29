@@ -13,6 +13,8 @@ import com.moxi.system.mapper.SysRoleMapper;
 import com.moxi.system.mapper.SysUserMapper;
 import com.moxi.system.service.SysUserService;
 import com.moxi.system.support.ImageFiles;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -26,10 +28,14 @@ import org.springframework.web.multipart.MultipartFile;
 import java.util.Collections;
 import java.util.List;
 
+/**
+ * 员工账号：登录认证、资料维护、密码重置、启停与头像。
+ */
 @Service
 public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser>
         implements SysUserService {
 
+    private static final Logger log = LoggerFactory.getLogger(SysUserServiceImpl.class);
     private static final Long DEFAULT_STORE = 1L;
     private static final int MIN_PASSWORD = 6;
     private static final int MAX_PASSWORD = 32;
@@ -60,6 +66,7 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser>
                 .eq(SysUser::getStatus, 1)
                 .eq(SysUser::getDeleted, 0));
         if (user == null) {
+            log.warn("登录失败：账号不存在或已停用 username={}", username);
             throw new UsernameNotFoundException("user not found");
         }
         return User.withUsername(user.getUsername())
@@ -139,6 +146,7 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser>
         Long dup = this.count(new LambdaQueryWrapper<SysUser>()
                 .eq(SysUser::getUsername, username));
         if (dup != null && dup > 0) {
+            log.warn("员工保存被拒：账号重复 username={}", username);
             throw new BusinessException(ErrorCode.PARAM_ERROR,
                     "账号「" + username + "」已被占用，请换一个");
         }
@@ -152,6 +160,8 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser>
         user.setStatus(request.getStatus() == null ? 1 : request.getStatus());
         user.setDeleted(0);
         this.save(user);
+        log.info("员工创建成功 id={} username={} role={} store={}",
+                user.getId(), user.getUsername(), user.getRoleCode(), user.getStoreId());
         return user;
     }
 
@@ -171,6 +181,7 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser>
         requireRole(roleCode);
         // 店长账号是唯一的兜底入口：被降级成技师就没人能再改回来了
         if ("admin".equals(exist.getUsername()) && !"ADMIN".equals(roleCode)) {
+            log.warn("修改员工被拒：不能修改店长账号 admin 的角色");
             throw new BusinessException(ErrorCode.PARAM_ERROR, "不能修改店长账号 admin 的角色");
         }
 
@@ -178,6 +189,7 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser>
                 .eq(SysUser::getUsername, username)
                 .ne(SysUser::getId, id));
         if (dup != null && dup > 0) {
+            log.warn("员工修改被拒：账号重复 username={} id={}", username, id);
             throw new BusinessException(ErrorCode.PARAM_ERROR,
                     "账号「" + username + "」已被占用，请换一个");
         }
@@ -195,6 +207,8 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser>
             exist.setPasswordHash(passwordEncoder.encode(password));
         }
         this.updateById(exist);
+        log.info("员工资料修改成功 id={} username={} role={} status={}",
+                exist.getId(), exist.getUsername(), exist.getRoleCode(), exist.getStatus());
         return exist;
     }
 
@@ -205,6 +219,7 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser>
         checkPassword(rawPassword);
         exist.setPasswordHash(passwordEncoder.encode(rawPassword));
         this.updateById(exist);
+        log.info("员工密码重置成功 id={} username={}", exist.getId(), exist.getUsername());
         return exist;
     }
 
@@ -217,10 +232,13 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser>
         }
         // 把自己停用就再也登不进来了，这个坑不好自己爬出来
         if (status == 0 && "admin".equals(exist.getUsername())) {
+            log.warn("停用员工被拒：不能停用店长账号 admin");
             throw new BusinessException(ErrorCode.PARAM_ERROR, "不能停用店长账号 admin");
         }
         exist.setStatus(status);
         this.updateById(exist);
+        log.info("员工{} id={} username={}", status == 1 ? "启用" : "停用",
+                exist.getId(), exist.getUsername());
         return exist;
     }
 
@@ -229,10 +247,12 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser>
     public void deleteStaff(Long id) {
         SysUser exist = requireStaff(id);
         if ("admin".equals(exist.getUsername())) {
+            log.warn("删除员工被拒：不能删除店长账号 admin");
             throw new BusinessException(ErrorCode.PARAM_ERROR, "不能删除店长账号 admin");
         }
         exist.setDeleted(1);
         this.updateById(exist);
+        log.info("员工删除成功 id={} username={}", exist.getId(), exist.getUsername());
     }
 
     @Override
@@ -253,6 +273,7 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser>
         if (!relative.equals(old)) {
             ImageFiles.deleteQuietly(uploadProperties, old);
         }
+        log.info("头像保存成功 userId={} path={}", userId, relative);
         return user;
     }
 
@@ -300,6 +321,7 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser>
                 .eq(SysRole::getRoleCode, roleCode)
                 .eq(SysRole::getDeleted, 0));
         if (n == null || n == 0) {
+            log.warn("员工保存被拒：角色不存在 role={}", roleCode);
             throw new BusinessException(ErrorCode.PARAM_ERROR, "角色不存在：" + roleCode);
         }
     }

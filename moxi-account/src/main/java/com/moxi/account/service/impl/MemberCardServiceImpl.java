@@ -14,6 +14,8 @@ import com.moxi.common.ErrorCode;
 import com.moxi.goods.entity.Card;
 import com.moxi.goods.enums.CardType;
 import com.moxi.goods.service.CardService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,9 +23,12 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/** 会员卡实例：开卡、扣次/扣余额、储值充值、退款退回与到期处理，所有变动都记一条流水。 */
 @Service
 public class MemberCardServiceImpl extends ServiceImpl<MemberCardMapper, MemberCard>
         implements MemberCardService {
+
+    private static final Logger log = LoggerFactory.getLogger(MemberCardServiceImpl.class);
 
     private final CardService cardService;
     private final AccTransactionMapper accTransactionMapper;
@@ -60,6 +65,7 @@ public class MemberCardServiceImpl extends ServiceImpl<MemberCardMapper, MemberC
             throw new BusinessException(ErrorCode.NOT_FOUND, "卡项不存在，cardId=" + cardId);
         }
         if (card.getStatus() == null || card.getStatus() != 1) {
+            log.warn("开卡失败：卡项 {} 已下架，会员 {}", cardId, memberId);
             throw new BusinessException(ErrorCode.PARAM_ERROR, "卡项已下架，无法开卡");
         }
 
@@ -79,11 +85,13 @@ public class MemberCardServiceImpl extends ServiceImpl<MemberCardMapper, MemberC
         if (CardType.TIMES.name().equals(card.getCardType())) {
             totalTimes = card.getTimes() == null ? 0 : card.getTimes();
             if (totalTimes <= 0) {
+                log.warn("开卡失败：次卡项 {} 未配置有效次数，会员 {}", cardId, memberId);
                 throw new BusinessException(ErrorCode.PARAM_ERROR, "次卡未配置有效次数");
             }
         } else if (CardType.STORED.name().equals(card.getCardType())) {
             balance = card.getFaceValue() == null ? BigDecimal.ZERO : card.getFaceValue();
             if (balance.compareTo(BigDecimal.ZERO) <= 0) {
+                log.warn("开卡失败：储值卡项 {} 未配置到账金额，会员 {}", cardId, memberId);
                 throw new BusinessException(ErrorCode.PARAM_ERROR, "储值卡未配置到账金额");
             }
         }
@@ -103,6 +111,9 @@ public class MemberCardServiceImpl extends ServiceImpl<MemberCardMapper, MemberC
                 0, 0, totalTimes,
                 BigDecimal.ZERO, BigDecimal.ZERO, balance,
                 orderId == null ? null : String.valueOf(orderId), "开卡", "system");
+        log.info("开卡成功：会员 {} 卡项 {}（{}）生成会员卡 {}，类型 {}，次数 {}，余额 {} 元，到期时间 {}",
+                memberId, card.getId(), card.getName(), mc.getId(), mc.getCardType(),
+                mc.getRemainingTimes(), mc.getBalance().toPlainString(), mc.getExpireTime());
         return mc;
     }
 
@@ -115,6 +126,7 @@ public class MemberCardServiceImpl extends ServiceImpl<MemberCardMapper, MemberC
         MemberCard card = requireActiveCard(memberCardId);
         if (!CardType.TIMES.name().equals(card.getCardType())
                 && !CardType.PACKAGE.name().equals(card.getCardType())) {
+            log.warn("核销扣次失败：会员卡 {} 类型 {} 不是次卡", memberCardId, card.getCardType());
             throw new BusinessException(ErrorCode.PARAM_ERROR, "该卡不是次卡，不能扣次");
         }
         int before = card.getRemainingTimes() == null ? 0 : card.getRemainingTimes();
@@ -122,6 +134,8 @@ public class MemberCardServiceImpl extends ServiceImpl<MemberCardMapper, MemberC
         // 条件更新保证并发下不会扣成负数
         int affected = getBaseMapper().deductTimes(memberCardId, times);
         if (affected == 0) {
+            log.warn("核销扣次失败：会员卡 {} 剩余 {} 次，本次需扣 {} 次，单号 {}",
+                    memberCardId, before, times, bizNo);
             throw new BusinessException(ErrorCode.INTERNAL,
                     "剩余次数不足，当前 " + before + " 次，需要 " + times + " 次");
         }
@@ -131,6 +145,8 @@ public class MemberCardServiceImpl extends ServiceImpl<MemberCardMapper, MemberC
                 BigDecimal.ZERO, card.getBalance(), card.getBalance(),
                 bizNo, "核销扣次", operator);
 
+        log.info("核销扣次成功：会员卡 {} 单号 {} 扣 {} 次，剩余 {} → {} 次，操作人 {}",
+                memberCardId, bizNo, times, before, before - times, operator);
         return this.findById(memberCardId);
     }
 
@@ -143,12 +159,15 @@ public class MemberCardServiceImpl extends ServiceImpl<MemberCardMapper, MemberC
         }
         MemberCard card = requireActiveCard(memberCardId);
         if (!CardType.STORED.name().equals(card.getCardType())) {
+            log.warn("扣余额失败：会员卡 {} 类型 {} 不是储值卡", memberCardId, card.getCardType());
             throw new BusinessException(ErrorCode.PARAM_ERROR, "该卡不是储值卡，不能扣余额");
         }
         BigDecimal before = card.getBalance() == null ? BigDecimal.ZERO : card.getBalance();
 
         int affected = getBaseMapper().deductBalance(memberCardId, amount);
         if (affected == 0) {
+            log.warn("扣余额失败：会员卡 {} 当前余额 {} 元，需扣 {} 元，单号 {}",
+                    memberCardId, before.toPlainString(), amount.toPlainString(), bizNo);
             throw new BusinessException(ErrorCode.INTERNAL,
                     "余额不足，当前 " + before.toPlainString() + " 元，需要 " + amount.toPlainString() + " 元");
         }
@@ -158,6 +177,9 @@ public class MemberCardServiceImpl extends ServiceImpl<MemberCardMapper, MemberC
                 amount.negate(), before, before.subtract(amount),
                 bizNo, "余额消费", operator);
 
+        log.info("余额消费成功：会员卡 {} 单号 {} 扣 {} 元，余额 {} → {} 元，操作人 {}",
+                memberCardId, bizNo, amount.toPlainString(), before.toPlainString(),
+                before.subtract(amount).toPlainString(), operator);
         return this.findById(memberCardId);
     }
 
@@ -170,6 +192,7 @@ public class MemberCardServiceImpl extends ServiceImpl<MemberCardMapper, MemberC
         }
         MemberCard card = requireActiveCard(memberCardId);
         if (!CardType.STORED.name().equals(card.getCardType())) {
+            log.warn("储值充值失败：会员卡 {} 类型 {} 不是储值卡", memberCardId, card.getCardType());
             throw new BusinessException(ErrorCode.PARAM_ERROR, "该卡不是储值卡，不能充值");
         }
         BigDecimal before = card.getBalance() == null ? BigDecimal.ZERO : card.getBalance();
@@ -179,6 +202,9 @@ public class MemberCardServiceImpl extends ServiceImpl<MemberCardMapper, MemberC
                 0, card.getRemainingTimes(), card.getRemainingTimes(),
                 amount, before, before.add(amount), bizNo, remark == null ? "储值充值" : remark, operator);
 
+        log.info("储值充值入账：会员卡 {} 单号 {} 充值 {} 元，余额 {} → {} 元，操作人 {}",
+                memberCardId, bizNo, amount.toPlainString(), before.toPlainString(),
+                before.add(amount).toPlainString(), operator);
         return this.findById(memberCardId);
     }
 
@@ -200,6 +226,8 @@ public class MemberCardServiceImpl extends ServiceImpl<MemberCardMapper, MemberC
                 times, before, before + times,
                 BigDecimal.ZERO, card.getBalance(), card.getBalance(),
                 bizNo, remark == null ? "撤销核销退回次数" : remark, operator);
+        log.info("退回次数成功：会员卡 {} 单号 {} 退回 {} 次，剩余 {} → {} 次，操作人 {}",
+                memberCardId, bizNo, times, before, before + times, operator);
         return this.findById(memberCardId);
     }
 
@@ -209,9 +237,11 @@ public class MemberCardServiceImpl extends ServiceImpl<MemberCardMapper, MemberC
             throw new BusinessException(ErrorCode.NOT_FOUND, "会员卡不存在，id=" + memberCardId);
         }
         if (card.getStatus() == null || card.getStatus() != MemberCardStatus.ACTIVE.getCode()) {
+            log.warn("会员卡 {} 当前状态 {} 不可用", memberCardId, card.getStatus());
             throw new BusinessException(ErrorCode.PARAM_ERROR, "会员卡当前状态不可用");
         }
         if (card.getExpireTime() != null && card.getExpireTime().isBefore(LocalDateTime.now())) {
+            log.warn("会员卡 {} 已过期，到期时间 {}", memberCardId, card.getExpireTime());
             throw new BusinessException(ErrorCode.PARAM_ERROR, "会员卡已过期");
         }
         return card;
@@ -234,6 +264,7 @@ public class MemberCardServiceImpl extends ServiceImpl<MemberCardMapper, MemberC
         Long cardId = accTransactionMapper.findCardIdByBizNo(bizNo);
         if (cardId == null) {
             // 这一单没用余额付过款，没有可退的卡内余额
+            log.info("退款退回储值余额跳过：单号 {} 没有余额扣款记录", bizNo);
             return null;
         }
         // 只退这一单实际从卡里扣掉、且还没退过的部分，绝不凭空多出余额
@@ -244,10 +275,13 @@ public class MemberCardServiceImpl extends ServiceImpl<MemberCardMapper, MemberC
                 .sumByBizNo(bizNo, AccBizType.REFUND.name()).abs();
         BigDecimal remain = consumed.subtract(returned);
         if (remain.compareTo(BigDecimal.ZERO) <= 0) {
+            log.info("退款退回储值余额跳过：单号 {} 已退完（累计退回 {} 元）",
+                    bizNo, returned.toPlainString());
             return null;
         }
         MemberCard card = this.findById(cardId);
         if (card == null) {
+            log.warn("退款退回储值余额失败：单号 {} 扣款卡 {} 不存在", bizNo, cardId);
             throw new BusinessException(ErrorCode.NOT_FOUND, "扣款卡不存在，id=" + cardId);
         }
         BigDecimal actual = amount.min(remain);
@@ -259,6 +293,9 @@ public class MemberCardServiceImpl extends ServiceImpl<MemberCardMapper, MemberC
                 0, 0, 0,
                 actual, before, before.add(actual),
                 bizNo, remark == null ? "订单退款退回储值余额" : remark, operator);
+        log.info("退款退回储值余额：单号 {} 会员卡 {} 退回 {} 元（本单可退上限 {} 元），余额 {} → {} 元，操作人 {}",
+                bizNo, cardId, actual.toPlainString(), remain.toPlainString(),
+                before.toPlainString(), before.add(actual).toPlainString(), operator);
         return this.findById(cardId);
     }
 
@@ -267,7 +304,11 @@ public class MemberCardServiceImpl extends ServiceImpl<MemberCardMapper, MemberC
         if (orderId == null) {
             return 0;
         }
-        return getBaseMapper().refundByOrder(orderId);
+        int count = getBaseMapper().refundByOrder(orderId);
+        if (count > 0) {
+            log.info("订单退款作废会员卡：订单 {} 作废 {} 张卡", orderId, count);
+        }
+        return count;
     }
 
     private void writeTransaction(MemberCard card, AccBizType bizType,

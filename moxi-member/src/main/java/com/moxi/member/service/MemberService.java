@@ -4,13 +4,18 @@ import com.moxi.member.entity.Member;
 
 import java.math.BigDecimal;
 
+/** 会员档案：微信建档、柜台建档、手机号绑定并档与资料修改。 */
 public interface MemberService {
+    /** 按 openid 查会员。 */
     Member findByOpenid(String openid);
 
+    /** 微信首次登录时新建会员，初始为 0 积分、0 余额、未设等级。 */
     Member create(String openid);
 
+    /** 柜台按手机号建档，生成占位 openid，手机号已存在时拒绝。 */
     Member createByStaff(String phone, Long levelId);
 
+    /** 按 id 查会员，id 为空时返回 null。 */
     Member findById(Long memberId);
 
     /**
@@ -37,6 +42,7 @@ public interface MemberService {
      */
     Member updateProfile(Long memberId, String phone, Long levelId);
 
+    /** 条件扣减会员余额，余额不足时返回 false（不会扣成负数）。 */
     boolean deductBalance(Long memberId, BigDecimal amount);
 
     /**

@@ -29,6 +29,9 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 
+/**
+ * 到店核销：扣卡次数、扣耗材库存、关闭预约、计提提成在同一事务内完成。
+ */
 @Service
 public class CheckoutServiceImpl extends ServiceImpl<CheckoutMapper, Checkout>
         implements CheckoutService {
@@ -57,6 +60,9 @@ public class CheckoutServiceImpl extends ServiceImpl<CheckoutMapper, Checkout>
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Checkout checkout(CheckoutRequest request) {
+        log.info("核销开始 member={} appointment={} project={} card={} times={}",
+                request.getMemberId(), request.getAppointmentId(), request.getProjectId(),
+                request.getMemberCardId(), request.getDeductTimes());
         if (request.getMemberId() == null) {
             throw new BusinessException(ErrorCode.PARAM_ERROR, "会员不能为空");
         }
@@ -103,6 +109,8 @@ public class CheckoutServiceImpl extends ServiceImpl<CheckoutMapper, Checkout>
                 throw new BusinessException(ErrorCode.NOT_FOUND, "会员卡不存在");
             }
             if (!owned.getMemberId().equals(request.getMemberId())) {
+                log.warn("核销被拒：会员卡归属不符 card={} cardMember={} member={}",
+                        request.getMemberCardId(), owned.getMemberId(), request.getMemberId());
                 throw new BusinessException(ErrorCode.PARAM_ERROR, "该卡不属于当前会员");
             }
             memberCardService.consumeTimes(
@@ -132,6 +140,8 @@ public class CheckoutServiceImpl extends ServiceImpl<CheckoutMapper, Checkout>
             int from = app.getStatus();
             if (from != AppointmentStatus.CONFIRMED.getCode()
                     && from != AppointmentStatus.ARRIVED.getCode()) {
+                log.warn("核销被拒：预约状态不允许 appointment={} status={}",
+                        app.getId(), from);
                 throw new BusinessException(ErrorCode.PARAM_ERROR, "预约当前状态不能核销");
             }
             appointmentMapper.transit(app.getId(), from, AppointmentStatus.COMPLETED.getCode());
@@ -173,6 +183,8 @@ public class CheckoutServiceImpl extends ServiceImpl<CheckoutMapper, Checkout>
             throw new BusinessException(ErrorCode.NOT_FOUND, "核销单不存在");
         }
         if (checkout.getStatus() == null || checkout.getStatus() != 1) {
+            log.warn("撤销核销被拒：状态不允许 checkoutId={} status={}",
+                    checkoutId, checkout.getStatus());
             throw new BusinessException(ErrorCode.PARAM_ERROR, "只有已核销的单据可以撤销");
         }
         // 退回次数：走充值式补次，留独立流水便于对账
@@ -187,6 +199,9 @@ public class CheckoutServiceImpl extends ServiceImpl<CheckoutMapper, Checkout>
         this.updateById(checkout);
         // 核销作废，对应提成一并作废，避免已撤销的单子还挂业绩
         commissionService.voidByBiz("CHECKOUT", checkout.getCheckoutNo(), reason);
+        log.info("核销撤销成功 checkoutId={} no={} member={} times={} reason={}",
+                checkoutId, checkout.getCheckoutNo(), checkout.getMemberId(),
+                checkout.getDeductTimes(), reason);
         return checkout;
     }
 

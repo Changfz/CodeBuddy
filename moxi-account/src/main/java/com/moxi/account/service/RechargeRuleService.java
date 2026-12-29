@@ -26,8 +26,10 @@ public interface RechargeRuleService {
      */
     RechargeRule matchByAmount(Long storeId, BigDecimal amount);
 
+    /** 新增充值规则，同店同充值门槛不可重复。 */
     RechargeRule create(RechargeRule rule);
 
+    /** 修改充值规则，同店同充值门槛不可与其他规则重复。 */
     RechargeRule update(Long id, RechargeRule rule);
 
     /** 删除规则。历史充值单仍保留 ruleId，故只做物理删除，不做软删标记。 */

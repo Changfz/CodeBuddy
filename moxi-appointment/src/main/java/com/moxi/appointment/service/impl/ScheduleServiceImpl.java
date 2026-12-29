@@ -16,6 +16,8 @@ import com.moxi.goods.entity.Project;
 import com.moxi.goods.service.ProjectService;
 import com.moxi.system.entity.SysUser;
 import com.moxi.system.service.SysUserService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,10 +28,14 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
+/**
+ * 排班业务：维护技师班次，并把班次切成可预约时段。
+ */
 @Service
 public class ScheduleServiceImpl extends ServiceImpl<ScheduleMapper, Schedule>
         implements ScheduleService {
 
+    private static final Logger log = LoggerFactory.getLogger(ScheduleServiceImpl.class);
     /** 时段粒度：预约只能落在整刻钟上，便于前端画格子。 */
     private static final int SLOT_MINUTES = 15;
     /** 项目未指定时长时的兜底值。 */
@@ -52,6 +58,9 @@ public class ScheduleServiceImpl extends ServiceImpl<ScheduleMapper, Schedule>
     public Schedule create(ScheduleRequest request) {
         Schedule schedule = build(request, -1L);
         this.save(schedule);
+        log.info("排班创建成功 id={} therapist={} date={} {}~{}",
+                schedule.getId(), schedule.getTherapistId(), schedule.getScheduleDate(),
+                schedule.getStartTime(), schedule.getEndTime());
         return schedule;
     }
 
@@ -98,6 +107,11 @@ public class ScheduleServiceImpl extends ServiceImpl<ScheduleMapper, Schedule>
             }
             created.add(this.create(one));
         }
+        if (!created.isEmpty()) {
+            log.info("批量排班完成 therapist={} {}~{} 新增{}条",
+                    request.getTherapistId(), request.getStartDate(), request.getEndDate(),
+                    created.size());
+        }
         return created;
     }
 
@@ -112,6 +126,9 @@ public class ScheduleServiceImpl extends ServiceImpl<ScheduleMapper, Schedule>
         Schedule schedule = build(request, id);
         schedule.setId(id);
         this.updateById(schedule);
+        log.info("排班修改成功 id={} therapist={} date={} {}~{}",
+                id, schedule.getTherapistId(), schedule.getScheduleDate(),
+                schedule.getStartTime(), schedule.getEndTime());
         return schedule;
     }
 
@@ -126,10 +143,14 @@ public class ScheduleServiceImpl extends ServiceImpl<ScheduleMapper, Schedule>
         int occupied = appointmentMapper.countConflict(schedule.getTherapistId(),
                 schedule.getScheduleDate(), schedule.getStartTime(), schedule.getEndTime());
         if (occupied > 0) {
+            log.warn("删除排班被拒：班次仍有未完成预约 scheduleId={} occupied={}",
+                    id, occupied);
             throw new BusinessException(ErrorCode.PARAM_ERROR,
                     "该班次还有 " + occupied + " 个未完成预约，请先改约或取消");
         }
         this.removeById(id);
+        log.info("排班删除成功 id={} therapist={} date={}",
+                id, schedule.getTherapistId(), schedule.getScheduleDate());
     }
 
     @Override
@@ -262,12 +283,17 @@ public class ScheduleServiceImpl extends ServiceImpl<ScheduleMapper, Schedule>
             throw new BusinessException(ErrorCode.NOT_FOUND, "技师不存在");
         }
         if (!"THERAPIST".equals(therapist.getRoleCode())) {
+            log.warn("排班被拒：员工不是技师 therapist={} role={}",
+                    therapist.getId(), therapist.getRoleCode());
             throw new BusinessException(ErrorCode.PARAM_ERROR, "该员工不是技师，不能排班");
         }
 
         // 重叠校验：排班冲突会让可预约时段出现重复格子
         if (getBaseMapper().countOverlap(request.getTherapistId(), request.getScheduleDate(),
                 request.getStartTime(), request.getEndTime(), excludeId) > 0) {
+            log.warn("排班被拒：时段重叠 therapist={} date={} {}~{}",
+                    request.getTherapistId(), request.getScheduleDate(),
+                    request.getStartTime(), request.getEndTime());
             throw new BusinessException(ErrorCode.PARAM_ERROR, "该技师此时段已有班次");
         }
 

@@ -19,6 +19,12 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * 商城目录实现。
+ *
+ * <p>只返回上架且未删除的分类、商品与规格；列表和详情都会把价格区间、库存合计算好，
+ * 规格与库存按整批商品一次查回，避免逐商品查询造成 N+1。
+ */
 @Service
 public class GoodsCatalogServiceImpl implements GoodsCatalogService {
 
@@ -37,6 +43,7 @@ public class GoodsCatalogServiceImpl implements GoodsCatalogService {
         this.stockMapper = stockMapper;
     }
 
+    /** 上架分类，按排序号、id 升序。 */
     @Override
     public List<GoodsCategory> listCategories(Long storeId) {
         return categoryMapper.selectList(new LambdaQueryWrapper<GoodsCategory>()
@@ -47,6 +54,7 @@ public class GoodsCatalogServiceImpl implements GoodsCatalogService {
                 .orderByAsc(GoodsCategory::getId));
     }
 
+    /** 上架商品列表：汇总每款商品的在售规格数、价格区间与库存合计，不带规格明细。 */
     @Override
     public List<ShopSpuView> listSpus(Long storeId, Long categoryId, String keyword) {
         LambdaQueryWrapper<GoodsSpu> wrapper = new LambdaQueryWrapper<GoodsSpu>()
@@ -84,6 +92,7 @@ public class GoodsCatalogServiceImpl implements GoodsCatalogService {
             List<Sku> skus = skusBySpu.getOrDefault(spu.getId(), List.of());
             ShopSpuView view = baseView(spu);
             view.setSkuCount(skus.size());
+            // 价格区间只统计在售规格；没有规格时区间和库存都按 0 返回
             BigDecimal min = null;
             BigDecimal max = null;
             BigDecimal total = BigDecimal.ZERO;
@@ -105,6 +114,7 @@ public class GoodsCatalogServiceImpl implements GoodsCatalogService {
         return data;
     }
 
+    /** 商品详情：返回全部在售规格及各自库存；商品不存在或已下架返回 null。 */
     @Override
     public ShopSpuView detail(Long storeId, Long spuId) {
         GoodsSpu spu = spuMapper.selectOne(new LambdaQueryWrapper<GoodsSpu>()
@@ -146,6 +156,7 @@ public class GoodsCatalogServiceImpl implements GoodsCatalogService {
             sv.setSpec(s.getSpec());
             sv.setPrice(price);
             sv.setStock(stock);
+            // 库存为 0 即售罄，小程序据此禁用下单入口
             sv.setSoldOut(stock.compareTo(BigDecimal.ZERO) <= 0);
             skuViews.add(sv);
         }
@@ -156,6 +167,7 @@ public class GoodsCatalogServiceImpl implements GoodsCatalogService {
         return view;
     }
 
+    /** 组装商品公共展示字段。 */
     private ShopSpuView baseView(GoodsSpu spu) {
         ShopSpuView view = new ShopSpuView();
         view.setId(spu.getId());

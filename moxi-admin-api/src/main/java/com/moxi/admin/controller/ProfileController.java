@@ -16,6 +16,9 @@ import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * 当前登录人的个人资料与头像维护。
+ */
 @RestController
 @RequestMapping("/admin/profile")
 public class ProfileController {

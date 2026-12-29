@@ -5,6 +5,7 @@ import com.moxi.account.entity.MemberCard;
 import java.math.BigDecimal;
 import java.util.List;
 
+/** 会员卡实例管理：开卡、核销扣次/扣余额、充值、退款退回与到期作废。 */
 public interface MemberCardService {
 
     /** 会员持有卡列表（可按状态过滤，status 为 null 表示全部）。 */

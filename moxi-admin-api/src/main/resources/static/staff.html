@@ -3,132 +3,372 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#103e35">
+  <meta name="theme-color" content="#f4f6f8">
   <title>员工账号 · 艾灸养生店</title>
   <link rel="icon" href="/assets/mark.svg">
-  <link rel="stylesheet" href="/moxa.css">
   <script src="/role-guard.js"></script>
+  <link rel="stylesheet" href="/moxa-sun.css">
+  <style>
+    /* ===== 员工账号 · 名册版式：在岗摘要 + 角色筛选 + 员工卡片，区别于等级阶梯与规则卡 ===== */
+    .page-top {min-width:0}
+    .page-actions {display:flex;align-items:center;gap:8px}
+
+    /* 在岗摘要 */
+    .ledger {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));min-width:0;padding:15px 10px;background:#fff;border:1px solid #e6ecf0;border-radius:16px;box-shadow:0 3px 12px #2f425604,0 1px 2px #2f425604}
+    .ledger:empty {display:none}
+    .sum-cell {position:relative;display:grid;grid-template-columns:38px minmax(0,1fr);column-gap:12px;align-items:center;padding:3px 20px 3px 22px;min-width:0}
+    .sum-cell + .sum-cell:before {content:"";position:absolute;left:0;top:5px;bottom:5px;width:1px;background:linear-gradient(transparent,#a8b6c380 18%,#a8b6c380 82%,transparent)}
+    .sum-ico {grid-column:1;grid-row:1/4;width:38px;height:38px;border-radius:11px;display:grid;place-items:center}
+    .sum-ico .ico {width:19px;height:19px}
+    .sum-cell.s0 .sum-ico {background:#eaf2f9;color:#416f97}
+    .sum-cell.s1 .sum-ico {background:#e9f4f0;color:#3f7458}
+    .sum-cell.s2 .sum-ico {background:#eef0f8;color:#555f92}
+    .sum-cell.s3 .sum-ico {background:#f4f5f7;color:#7b8a97}
+    .sum-label {grid-column:2;font-size:12.5px;color:var(--muted);letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .sum-value {grid-column:2;font-size:clamp(21px,1.9vw,26px);font-weight:620;letter-spacing:-.2px;line-height:1.28;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+    .sum-sub {grid-column:2;font-size:12px;color:var(--subtle);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+    /* 提示条 */
+    .notice-box {display:flex;align-items:flex-start;gap:10px;min-width:0;padding:12px 15px;border:1px solid #e6ecf0;border-radius:12px;background:#f7fafc;color:var(--muted);font-size:13px;line-height:1.7}
+    .notice-box > .ico {width:16px;height:16px;flex:none;margin-top:3px;color:#6c8ba6}
+    .notice-box .detail-link {display:inline-flex;align-items:center;gap:2px;color:var(--accent);text-decoration:none;margin-left:4px;white-space:nowrap;font-weight:500}
+    .notice-box .detail-link .ico {width:13px;height:13px}
+
+    /* 名册工具条：搜索 + 角色筛选 */
+    .roster-tools {display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0;margin-top:12px}
+    .search {flex:1 1 220px;max-width:320px;min-width:0;display:flex;align-items:center;gap:8px;height:36px;padding:0 12px;border:1px solid #dce4ea;border-radius:9px;background:#fff;color:#7d93a5;transition:border-color .16s,box-shadow .16s}
+    .search:focus-within {border-color:#7ea2bf;box-shadow:0 0 0 3px #4e7faa26}
+    .search .ico {width:15px;height:15px;flex:none}
+    .search input {flex:1;min-width:0;height:100%;border:0;outline:0;background:none;font:inherit;font-size:13px;color:var(--ink)}
+    .search input::placeholder {color:#9aa8b4}
+    .segments {display:inline-flex;background:#f1f4f7;padding:3px;border-radius:9px;gap:2px;margin-left:auto}
+    .segments button {height:29px;padding:0 12px;border-radius:7px;font-size:12.5px;color:#5d6f7f}
+    .segments button[aria-pressed="true"] {background:#fff;color:#345b7d;font-weight:600;box-shadow:0 1px 4px #32456419}
+    .role-chips {display:flex;flex-wrap:wrap;gap:6px;min-width:0;margin-top:10px;min-height:30px}
+    .chip {display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 11px;border:1px solid #dce4ea;border-radius:16px;background:#fff;font-size:12.5px;color:#536577;white-space:nowrap;transition:border-color .16s,background .16s,color .16s}
+    .chip b {font-weight:600;font-size:12px;color:#8b9aa8;font-variant-numeric:tabular-nums}
+    .chip[aria-pressed="true"] {border-color:#5b85a8;background:#eaf3fa;color:#2f587c;font-weight:550}
+    .chip[aria-pressed="true"] b {color:#3f6a8f}
+    .chip:disabled {opacity:.6}
+    #countLabel {font-weight:500;gap:4px}
+    #countLabel b {font-weight:650}
+    .list-note {font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:10px}
+
+    /* 员工卡片 */
+    .roster {display:grid;grid-template-columns:repeat(auto-fill,minmax(292px,1fr));gap:12px;min-width:0;margin-top:14px}
+    .roster .state-box.loading {min-height:380px}
+    .person {display:flex;flex-direction:column;gap:11px;min-width:0;padding:15px 16px 12px;border:1px solid #e6ecf0;border-radius:14px;background:#fff;box-shadow:0 1px 2px #2f425604;transition:border-color .16s,box-shadow .22s,transform .22s var(--ease)}
+    .person:hover {border-color:#b9cbdc;box-shadow:0 6px 18px #2f42560f;transform:translateY(-1px)}
+    .person.off {background:#fafbfc}
+    .person.off .avatar {filter:grayscale(.7);opacity:.72}
+    .person.off .person-name > b {color:var(--muted);font-weight:550}
+    .person-top {display:flex;align-items:center;gap:11px;min-width:0}
+    .avatar {width:42px;height:42px;border-radius:13px;display:grid;place-items:center;flex:none;font-size:16px;font-weight:600;letter-spacing:0}
+    .avatar.c0 {background:#eaf2f9;color:#416f97}
+    .avatar.c1 {background:#e9f4f0;color:#3f7458}
+    .avatar.c2 {background:#fbf3e6;color:#93602c}
+    .avatar.c3 {background:#eef0f8;color:#555f92}
+    .avatar.c4 {background:#f6ecf0;color:#8d4f6c}
+    .avatar.c5 {background:#eaf4f4;color:#3f6f73}
+    .person-name {display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+    .person-name > b {font-size:15.5px;font-weight:600;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .tags {display:flex;flex-wrap:wrap;gap:5px;min-width:0}
+    .badge.ok {background:#e9f4f0;color:#3f7458}
+    .badge.muted {background:#f1f4f7;color:#7b8a97}
+    .badge.info {background:#eaf2f9;color:#416f97}
+    .badge.warn {background:#fbf3e6;color:#93602c}
+    .person-meta {display:flex;align-items:center;gap:6px;min-width:0;font-size:12.5px;color:var(--muted)}
+    .person-meta .acct {display:inline-flex;align-items:center;gap:4px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;background:#f5f7f9;border-radius:6px;padding:2px 7px}
+    .person-meta .acct .ico {width:12px;height:12px;flex:none}
+    .cells {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0}
+    .cell {display:flex;flex-direction:column;gap:3px;min-width:0;padding:8px 10px;border-radius:9px;background:#f7f9fb}
+    .cell dt {font-size:11.5px;color:var(--muted);letter-spacing:.2px}
+    .cell dd {font-size:13px;color:var(--ink);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .cell dd.dash {color:#a3b0bb;font-weight:400}
+    .person-foot {display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0;padding-top:11px;border-top:1px dashed #e2e9ef;font-size:12px;color:var(--muted)}
+    .person-foot .meta {flex:1 1 100%;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .person-foot .ops {display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;flex:none;margin-left:auto}
+    .person-foot .button {height:32px;padding:0 10px;font-size:12.5px;border-radius:8px}
+    .person-foot .button .ico {width:14px;height:14px}
+    .person-foot .danger {color:#a3452f}
+    .person-foot .danger:hover {border-color:#e0b6aa;color:#a3452f;background:#fdf6f3}
+    .person-foot .danger:disabled {color:#b9c3cc;border-color:#e6ecf0;background:transparent}
+
+    /* 开关 */
+    .switch {position:relative;flex:none;width:36px;height:20px;border-radius:11px;background:#c6d0d8;transition:background .18s}
+    .switch:before {content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0002;transition:transform .2s var(--ease)}
+    .switch[aria-checked="true"] {background:#547d9e}
+    .switch[aria-checked="true"]:before {transform:translateX(16px)}
+    .switch:disabled {opacity:.5;cursor:default}
+
+    /* 空态 / 加载 / 失败 */
+    .state-box {display:flex;flex-direction:column;align-items:center;gap:6px;padding:46px 16px;text-align:center;color:var(--muted)}
+    .state-box .ico {width:36px;height:36px;color:#b9c7d2;stroke-width:1.3;margin-bottom:2px}
+    .state-box b {color:var(--ink);font-weight:550;font-size:14px}
+    .state-box p {font-size:13px;line-height:1.7}
+    .state-box .button {margin-top:10px}
+
+    /* 抽屉表单 */
+    .field {display:flex;flex-direction:column;gap:6px;margin-bottom:13px;min-width:0}
+    .field > span {font-size:13px;color:var(--muted);font-weight:500}
+    .field input,.field select {width:100%;height:40px;border:1px solid #dce4ea;border-radius:9px;background:#fff;padding:0 12px;font:inherit;color:var(--ink);outline:none;transition:border-color .16s,box-shadow .16s}
+    .field input:focus,.field select:focus {border-color:#7ea2bf;box-shadow:0 0 0 3px #4e7faa26}
+    .field select:disabled {background:#f5f7f9;color:var(--muted)}
+    .field-row {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    #detail .form-hint {margin:0 0 14px;font-size:12.5px;color:var(--muted);line-height:1.7}
+    #detail .form-error {min-height:18px;margin:6px 0 0;font-size:13px;color:#b04a35;line-height:1.6}
+    .dialog-ops {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:16px}
+    #detail .dialog-ops .button {width:auto;flex:1 1 auto;min-width:84px;margin-top:0;height:40px;padding:0 12px}
+
+    @media (max-width:1080px) {
+      .ledger {grid-template-columns:repeat(2,minmax(0,1fr))}
+      .sum-cell:nth-child(3):before {display:none}
+      .sum-cell:nth-child(3),.sum-cell:nth-child(4) {margin-top:10px}
+    }
+    @media (max-width:980px) {
+      .page-actions {width:100%;justify-content:flex-end;flex-wrap:wrap}
+      .segments {margin-left:0}
+    }
+    @media (max-width:760px) {
+      .ledger {grid-template-columns:1fr;padding:6px}
+      .sum-cell {padding:12px}
+      .sum-cell + .sum-cell:before {display:none}
+      .sum-cell + .sum-cell {border-top:1px solid var(--hair)}
+      .sum-cell:nth-child(3),.sum-cell:nth-child(4) {margin-top:0}
+      .search {max-width:none;flex-basis:100%}
+    }
+    @media (max-width:560px) {
+      #detail {padding:16px 18px 22px}
+      .drawer-header {padding:14px 14px 14px 18px}
+      header .store {display:none}
+    }
+    @media (max-width:420px) {
+      .roster .state-box.loading {min-height:1467px}
+      .role-chips {min-height:66px}
+      .field-row {grid-template-columns:1fr}
+      .roster {grid-template-columns:1fr}
+      .person-foot .ops {width:100%;justify-content:flex-end;margin-left:0}
+    }
+  </style>
 </head>
 <body>
-  <aside id="sidebar" aria-label="门店管理导航">
-    <div class="brand"><img src="/assets/mark.svg" alt="" width="44" height="44"><div>艾灸养生<small>MOXA WELLNESS</small></div></div>
+  <aside class="sidebar" aria-label="门店管理导航">
+    <div class="brand"><img src="/assets/mark.svg" width="41" height="41" alt=""><div>艾灸养生<small>MOXA WELLNESS</small></div></div>
     <nav id="navigation" aria-label="主导航"></nav>
   </aside>
-  <button class="veil" data-action="menu" aria-label="收起导航"></button>
-  <div class="workspace">
-    <header class="bar">
-      <button class="icon-button" id="menu" data-action="menu" aria-label="切换导航" aria-controls="sidebar" aria-expanded="true" data-icon="menu"></button>
-      <div class="store"><span data-icon="store"></span>艾灸养生店</div>
-      <div class="demo"><i></i>实时数据</div>
-      <button class="bell icon-button" data-action="notifications" aria-label="待办提醒" data-icon="bell"></button>
-      <button class="user" data-action="account" aria-label="账号菜单" aria-haspopup="true" aria-expanded="false"><span class="userpic" data-icon="user"></span><b id="userName">店长</b><span data-icon="down"></span></button>
-      <div class="popover" id="popover" hidden></div>
+  <div class="shell">
+    <header>
+      <button class="square" id="collapse" data-action="collapse" title="收起菜单" aria-label="收起菜单" aria-expanded="true"><i data-icon="menu"></i></button>
+      <span class="divider"></span>
+      <span class="store"><i data-icon="store"></i>艾灸养生店</span><span class="demo">实时数据</span>
+      <div class="spacer"></div>
+      <button class="motion" id="motion" data-action="motion" role="switch" aria-checked="true">动效<span></span></button>
+      <button id="bell" data-action="messages" class="square" aria-label="待发消息" title="待发消息"><i data-icon="bell"></i></button>
+      <span class="divider"></span>
+      <button class="owner" data-action="profile" aria-label="我的门店"><img src="/assets/manager.svg" alt="" width="34" height="34"><b id="ownerName">店长</b><i data-icon="down"></i></button>
     </header>
-    <main id="view"></main>
-    <div class="mobile-tabs"><a href="/index.html" data-icon="dashboard">今日概览</a><a href="/members.html" data-icon="users">会员管理</a></div>
+    <main id="view">
+      <div class="page-top">
+        <h1>员工账号</h1>
+        <div class="spacer"></div>
+        <div class="page-actions">
+          <button class="square" data-action="refresh" title="刷新员工账号" aria-label="刷新员工账号"><i data-icon="refresh"></i></button>
+          <button class="button primary" id="addBtn" data-action="add" hidden><i data-icon="plus"></i>新增员工</button>
+        </div>
+      </div>
+      <section class="ledger" id="staffSummary" aria-label="员工账号摘要">
+        <div class="sum-cell s0"><span class="sum-ico"><i data-icon="users"></i></span><span class="sum-label">员工总数</span><span class="sum-value">—<small>人</small></span><span class="sum-sub">含停用</span></div>
+        <div class="sum-cell s1"><span class="sum-ico"><i data-icon="user"></i></span><span class="sum-label">在岗</span><span class="sum-value">—<small>人</small></span><span class="sum-sub">可登录</span></div>
+        <div class="sum-cell s2"><span class="sum-ico"><i data-icon="calendar"></i></span><span class="sum-label">技师</span><span class="sum-value">—<small>人</small></span><span class="sum-sub">可排班接单</span></div>
+        <div class="sum-cell s3"><span class="sum-ico"><i data-icon="clock"></i></span><span class="sum-label">已停用</span><span class="sum-value">—<small>人</small></span><span class="sum-sub">不能登录</span></div>
+      </section>
+      <div class="notice-box" id="readonlyNote" hidden><i data-icon="clock"></i><span>当前账号只能查看员工账号，新增或修改需要店长操作。</span></div>
+      <div class="notice-box"><i data-icon="calendar"></i><span>技师账号会出现在排班的技师下拉里，停用后不再出现；员工登录用的就是这里的账号与密码。店长账号 admin 不能停用也不能删除。<a class="detail-link" href="/schedule.html">去排班<i data-icon="right"></i></a></span></div>
+      <section class="panel">
+        <div class="panel-title"><h2>账号列表</h2><span class="badge" id="countLabel">—</span></div>
+        <div class="roster-tools">
+          <label class="search"><i data-icon="search"></i><input id="kw" type="search" placeholder="搜账号或姓名" aria-label="搜索员工" autocomplete="off"></label>
+          <div class="segments" id="statusSeg" role="group" aria-label="账号状态">
+            <button type="button" data-action="status" data-status="" aria-pressed="true">全部</button>
+            <button type="button" data-action="status" data-status="1" aria-pressed="false">在岗</button>
+            <button type="button" data-action="status" data-status="0" aria-pressed="false">已停用</button>
+          </div>
+        </div>
+        <div class="role-chips" id="roleChips" role="group" aria-label="按角色筛选"></div>
+        <div class="list-note" id="listNote">账号即登录名，改动即时生效</div>
+        <div id="staffList" class="roster"><div class="state-box loading"><b>正在读取…</b><p>员工账号列表</p></div></div>
+      </section>
+    </main>
   </div>
-  <dialog id="modal" aria-labelledby="modalTitle"></dialog>
+  <dialog id="drawer" aria-labelledby="drawerHeading">
+    <div class="drawer-header"><h2 id="drawerHeading"></h2><button class="square" data-action="close" aria-label="关闭"><i data-icon="close"></i></button></div>
+    <div id="detail"></div>
+  </dialog>
   <div id="toast" role="status" aria-live="polite"></div>
   <script src="/moxa-icons.js"></script>
   <script src="/moxa.js"></script>
   <script>
   'use strict';
   (() => {
-    const { $, $$, api, esc, num, debounce, toast, showModal, closeModal,
-      pageHeader, actionBtn, iconBtn, summary } = MOXA;
-    const view = $('#view');
-    const state = { staff: [], roles: [], stats: null, status: '', keyword: '', loading: false };
-    const canEdit = () => !window.MOXI_ROLE || MOXI_ROLE.can('staff.manage');
+    const { $, $$, api, esc, num, debounce } = MOXA;
+    const ROLE_LABEL = { ADMIN: '店长', STORE_MANAGER: '店长', CASHIER: '收银员', THERAPIST: '技师' };
+    const NOTICE_TYPE = {
+      APPOINT_REMIND: ['预约提醒', 'clock'],
+      CARD_EXPIRE: ['次卡到期', 'calendar'],
+      CARD_EXHAUST: ['次数用尽', 'card']
+    };
     const ROLE_FALLBACK = [
       { roleCode: 'STORE_MANAGER', roleName: '店长' },
       { roleCode: 'CASHIER', roleName: '收银员' },
       { roleCode: 'THERAPIST', roleName: '技师' },
       { roleCode: 'ADMIN', roleName: '管理员' }
     ];
+    const initial = (value) => String(value || '').trim().slice(0, 1) || '员';
+    const state = { staff: [], roles: [], stats: null, status: '', keyword: '', roleCode: '', loading: false };
+    const canEdit = () => !window.MOXI_ROLE || MOXI_ROLE.can('staff.manage');
 
-    function renderShell() {
-      const tools = iconBtn('refresh', 'refresh', '刷新员工账号')
-        + (canEdit() ? actionBtn('add', '新增员工', 'plus', 'btn primary') : '');
-      view.innerHTML = pageHeader('员工账号', tools)
-        + '<div id="staffSummary"></div>'
-        + (canEdit() ? '' : '<div class="notice-box">' + icon('clock') + '<span>当前账号只能查看员工账号，新增或修改需要店长操作。</span></div>')
-        + '<div class="notice-box">' + icon('calendar')
-        + '<span>技师账号会出现在排班的技师下拉里，停用后不再出现；员工登录用的就是这里的账号与密码。店长账号 admin 不能停用也不能删除。'
-        + '<a class="detail-link" href="/schedule.html">去排班' + icon('right') + '</a></span></div>'
-        + '<section class="panel flush">'
-        + '<div class="panel-head"><h2>账号列表</h2>'
-        + '<div class="segments" id="statusSeg" role="group" aria-label="账号状态">'
-        + [['', '全部'], ['1', '在岗'], ['0', '已停用']].map(([v, t]) =>
-          '<button data-action="status" data-status="' + v + '" aria-pressed="' + (state.status === v) + '">' + t + '</button>').join('')
-        + '</div></div>'
-        + '<div class="filter-bar">'
-        + '<label class="search-box">' + icon('search')
-        + '<input type="search" id="kw" aria-label="搜索员工" placeholder="搜账号或姓名" autocomplete="off" value="' + esc(state.keyword) + '"></label>'
-        + '<span class="range-label" id="countLabel">—</span>'
-        + '<span class="spacer"></span><span class="range-label" id="listNote"></span>'
-        + '</div>'
-        + '<div id="staffList" class="item-list"><div class="record"><span><b>正在读取…</b><small>员工账号列表</small></span></div></div>'
-        + '</section>';
+    /* ---------- 提示 / 抽屉（清养版外壳的本地实现） ---------- */
+    const prefs = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let animated = !prefs.matches;
+    let toastTimer = null;
+    let closing = null;
 
-      const kw = $('#kw');
-      if (kw) kw.addEventListener('input', debounce(() => {
-        state.keyword = kw.value.trim();
-        loadStaff();
-      }, 300));
+    function toast(msg) {
+      const el = $('#toast'); if (!el) return;
+      clearTimeout(toastTimer);
+      el.textContent = String(msg == null ? '' : msg);
+      el.classList.add('open');
+      toastTimer = setTimeout(() => el.classList.remove('open'), 2200);
     }
 
-    function initial(s) {
-      const t = String(s || '').trim();
-      return t ? t.slice(0, 1) : '·';
+    const drawer = $('#drawer');
+    function openDrawer(title, content) {
+      clearTimeout(closing); drawer.classList.remove('leaving');
+      $('#drawerHeading').textContent = title;
+      $('#detail').innerHTML = content;
+      if (!drawer.open) drawer.showModal();
+      drawer.scrollTop = 0;
+    }
+    function closeDrawer() {
+      if (!drawer.open || drawer.classList.contains('leaving')) return;
+      const finish = () => { drawer.close(); drawer.classList.remove('leaving'); };
+      if (!animated) { finish(); return; }
+      drawer.classList.add('leaving');
+      closing = setTimeout(finish, 205);
+    }
+    drawer.addEventListener('cancel', (e) => { e.preventDefault(); closeDrawer(); });
+    drawer.addEventListener('click', (e) => {
+      if (e.target === drawer && e.clientX < drawer.getBoundingClientRect().left) closeDrawer();
+    });
+
+    function motion(enabled) {
+      animated = enabled;
+      document.documentElement.dataset.motion = enabled ? 'on' : 'off';
+      $('#motion').setAttribute('aria-checked', String(enabled));
+      if (!enabled) document.getAnimations().forEach((a) => a.cancel());
+      try { localStorage.setItem('moxi.motion', enabled ? 'on' : 'off'); } catch (e) {}
     }
 
-    function roleName(code) {
-      const r = state.roles.find(x => x.roleCode === code);
-      return r ? (r.roleName || r.roleCode) : (code || '—');
+    /* ---------- 顶栏抽屉：待发消息 / 我的门店 ---------- */
+    function messagesDrawer() {
+      api('/admin/dashboard?days=7').then((d) => {
+        const list = (d && d.pendingNotices) || [];
+        const total = d && d.today ? Number(d.today.pendingNoticeCount || 0) : list.length;
+        const rows = list.map((n) => {
+          const nt = NOTICE_TYPE[n.noticeType] || [n.noticeType || '消息', 'message'];
+          return '<a class="mail" href="/notices.html" style="text-decoration:none;color:inherit">'
+            + '<span class="mail-icon">' + icon(nt[1]) + '</span>'
+            + '<strong>' + esc(n.title || nt[0]) + '</strong>'
+            + '<small>' + esc(nt[0]) + ' · ' + esc(MOXA.maskPhone(n.memberPhone)) + '</small>'
+            + icon('right') + '</a>';
+        }).join('');
+        openDrawer('待发消息 · ' + num(total) + ' 条',
+          (list.length ? rows : '<p class="empty-note">没有待发消息。</p>')
+          + (total > list.length ? '<p>仅列出最近 ' + list.length + ' 条，完整清单见消息中心。</p>' : '')
+          + '<a class="button" href="/notices.html">查看全部消息</a>');
+      }).catch((e) => toast(e.message));
     }
 
+    function profileDrawer() {
+      let role = '店长';
+      try { role = ROLE_LABEL[sessionStorage.getItem('moxi.cashier.role')] || '店长'; } catch (e) {}
+      openDrawer('我的门店',
+        '<div class="info"><span>当前门店</span><strong>艾灸养生店</strong></div>'
+        + '<div class="info"><span>当前身份</span><strong>' + esc(role) + '</strong></div>'
+        + '<div class="info"><span>数据来源</span><strong>实时数据</strong></div>'
+        + '<a class="button" href="/store.html">门店资料</a>'
+        + '<button class="button" data-action="logout">退出登录</button>');
+    }
+
+    /* ---------- 在岗摘要 ---------- */
     function renderSummary() {
       const el = $('#staffSummary'); if (!el) return;
       const s = state.stats || {};
-      el.innerHTML = summary([
-        ['员工总数', num(s.total) + '<small>人</small>', '含停用', 'users'],
-        ['在岗', num(s.active) + '<small>人</small>', '可登录', 'user'],
-        ['技师', num(s.therapists) + '<small>人</small>', '可排班接单', 'calendar'],
-        ['已停用', num(s.disabled) + '<small>人</small>', '不能登录', 'clock'],
-      ]);
+      el.innerHTML = '<div class="sum-cell s0"><span class="sum-ico">' + icon('users') + '</span>'
+        + '<span class="sum-label">员工总数</span>'
+        + '<span class="sum-value">' + num(s.total) + '<small>人</small></span>'
+        + '<span class="sum-sub">含停用</span></div>'
+        + '<div class="sum-cell s1"><span class="sum-ico">' + icon('user') + '</span>'
+        + '<span class="sum-label">在岗</span>'
+        + '<span class="sum-value">' + num(s.active) + '<small>人</small></span>'
+        + '<span class="sum-sub">可登录</span></div>'
+        + '<div class="sum-cell s2"><span class="sum-ico">' + icon('calendar') + '</span>'
+        + '<span class="sum-label">技师</span>'
+        + '<span class="sum-value">' + num(s.therapists) + '<small>人</small></span>'
+        + '<span class="sum-sub">可排班接单</span></div>'
+        + '<div class="sum-cell s3"><span class="sum-ico">' + icon('clock') + '</span>'
+        + '<span class="sum-label">已停用</span>'
+        + '<span class="sum-value">' + num(s.disabled) + '<small>人</small></span>'
+        + '<span class="sum-sub">不能登录</span></div>';
     }
 
     async function loadRoles() {
       try { state.roles = await api('/admin/staff/roles') || []; }
       catch (e) { state.roles = []; }
     }
-
     async function loadStats() {
-      try {
-        state.stats = await api('/admin/staff/stats') || {};
-        renderSummary();
-      } catch (e) { toast(e.message); }
+      try { state.stats = await api('/admin/staff/stats') || {}; renderSummary(); }
+      catch (e) { toast(e.message); }
+    }
+
+    function roleName(code) {
+      const hit = (state.roles.length ? state.roles : ROLE_FALLBACK).find(r => r.roleCode === code);
+      return hit && hit.roleName ? hit.roleName : (code || '—');
+    }
+
+    function filtered() {
+      return state.roleCode ? state.staff.filter(u => u.roleCode === state.roleCode) : state.staff;
+    }
+
+    function renderChips() {
+      const box = $('#roleChips'); if (!box) return;
+      const roles = state.roles.length ? state.roles : ROLE_FALLBACK;
+      const counts = {};
+      state.staff.forEach((u) => { counts[u.roleCode] = (counts[u.roleCode] || 0) + 1; });
+      const chips = ['<button type="button" class="chip" data-action="role" data-role="" aria-pressed="'
+        + (state.roleCode === '' ? 'true' : 'false') + '">全部 <b>' + state.staff.length + '</b></button>'];
+      roles.forEach((r) => {
+        const n = counts[r.roleCode] || 0;
+        chips.push('<button type="button" class="chip" data-action="role" data-role="' + esc(r.roleCode) + '" aria-pressed="'
+          + (state.roleCode === r.roleCode ? 'true' : 'false') + '">' + esc(r.roleName || r.roleCode) + ' <b>' + n + '</b></button>');
+      });
+      box.innerHTML = chips.join('');
     }
 
     async function loadStaff() {
       if (state.loading) return;
       state.loading = true;
       try {
-        const qs = [];
-        if (state.status !== '') qs.push('status=' + state.status);
-        if (state.keyword) qs.push('keyword=' + encodeURIComponent(state.keyword));
-        const rows = await api('/admin/staff' + (qs.length ? '?' + qs.join('&') : '')) || [];
+        const qs = new URLSearchParams({ status: state.status, keyword: state.keyword }).toString();
+        const rows = await api('/admin/staff?' + qs) || [];
         state.staff = rows;
+        renderChips();
         renderList();
-        const count = $('#countLabel');
-        if (count) count.innerHTML = '共 <b>' + rows.length + '</b> 人';
-        const note = $('#listNote');
-        if (note) note.textContent = rows.length ? '账号即登录名，改动即时生效' : '';
       } catch (e) {
         toast(e.message);
         const box = $('#staffList');
-        if (box) box.innerHTML = '<div class="empty">' + icon('empty') + '<b>加载失败</b><p>' + esc(e.message) + '</p>'
-          + '<button class="btn" data-action="refresh">' + icon('refresh') + '重试</button></div>';
+        if (box) box.innerHTML = '<div class="state-box">' + icon('empty') + '<b>加载失败</b><p>' + esc(e.message) + '</p>'
+          + '<button type="button" class="button" data-action="refresh">' + icon('refresh') + '重试</button></div>';
       } finally {
         state.loading = false;
       }
@@ -136,56 +376,62 @@
 
     function refresh() { return Promise.all([loadStats(), loadStaff()]); }
 
-    function renderList() {
-      const box = $('#staffList'); if (!box) return;
-      const rows = state.staff;
-      if (!rows.length) {
-        const filtered = state.status !== '' || state.keyword;
-        box.innerHTML = filtered
-          ? '<div class="empty">' + icon('search') + '<b>没有符合条件的员工</b><p>换个关键词或切到「全部」看看</p></div>'
-          : '<div class="empty">' + icon('empty') + '<b>还没有员工账号</b><p>点右上角「新增员工」建第一个，例如技师 李技师</p></div>';
-        return;
-      }
+    /* ---------- 员工卡片 ---------- */
+    function staffCard(u, i) {
+      const on = num(u.status) === 1;
       const editable = canEdit();
-      box.innerHTML = rows.map((u, i) => {
-        const on = num(u.status) === 1;
-        const isTherapist = u.roleCode === 'THERAPIST';
-        const color = i % 6;
-        return '<div class="item-card">'
-          + '<div class="item-head">'
-          + '<span class="avatar color-' + color + '" aria-hidden="true">' + esc(initial(u.realName || u.username)) + '</span>'
-          + '<div><div class="item-title">' + esc(u.realName)
-          + ' <span class="tag ' + (isTherapist ? 'warn' : 'info') + '">' + esc(roleName(u.roleCode)) + '</span>'
-          + (u.builtin ? ' <span class="tag warn">店长账号</span>' : '')
-          + '</div><div class="item-meta">账号 ' + esc(u.username) + '</div></div>'
-          + '<span class="spacer"></span>'
-          + '<span class="tag ' + (on ? 'ok' : 'muted') + '">' + (on ? '在岗' : '已停用') + '</span>'
-          + '<button class="switch" role="switch" aria-checked="' + on + '" aria-label="启用或停用这个账号" data-action="toggle" data-id="' + esc(u.id) + '"'
-          + (u.builtin ? ' disabled title="店长账号不能停用"' : (!editable ? ' disabled title="当前账号只能查看"' : ''))
-          + '></button>'
-          + '</div>'
-          + '<div class="item-grid">'
-          + '<div class="cell"><small>登录状态</small><b>' + (on ? '在岗' : '已停用') + '</b></div>'
-          + '<div class="cell"><small>排班资格</small><b>' + (!isTherapist ? '—' : (on ? '可排班' : '已停用')) + '</b></div>'
-          + '</div>'
-          + '<div class="item-foot">'
-          + '<span class="item-meta">' + esc(u.builtin ? '内置账号，不能停用或删除'
-            : (isTherapist ? '离职时停用即可' : '不参与排班')) + '</span>'
-          + '<span class="spacer"></span>'
-          + (editable
-            ? '<button class="btn sm" data-action="password" data-id="' + esc(u.id) + '">重置密码</button>'
-              + '<button class="btn sm" data-action="edit" data-id="' + esc(u.id) + '">' + icon('edit') + '编辑</button>'
-              + '<button class="btn sm danger" data-action="delete" data-id="' + esc(u.id) + '"'
-              + (u.builtin ? ' disabled title="店长账号不能删除"' : '') + '>' + icon('close') + '删除</button>'
-            : '')
-          + '</div></div>';
-      }).join('');
+      const builtin = !!u.builtin;
+      const isTherapist = u.roleCode === 'THERAPIST';
+      const name = u.realName || u.username || '未命名';
+      const roleTag = isTherapist ? 'warn' : 'info';
+      return '<article class="person' + (on ? '' : ' off') + '">'
+        + '<div class="person-top">'
+        + '<span class="avatar c' + (i % 6) + '">' + esc(initial(name)) + '</span>'
+        + '<div class="person-name"><b>' + esc(name) + '</b><div class="tags">'
+        + '<span class="badge ' + roleTag + '">' + esc(roleName(u.roleCode)) + '</span>'
+        + (builtin ? '<span class="badge warn">店长账号</span>' : '')
+        + '</div></div>'
+        + '<button type="button" class="switch" role="switch" aria-checked="' + on + '" aria-label="启用或停用这个账号" data-action="toggle" data-id="' + esc(u.id) + '"'
+        + (builtin ? ' disabled title="店长账号不能停用"' : (editable ? '' : ' disabled title="当前账号只能查看"')) + '></button></div>'
+        + '<div class="person-meta"><span class="acct">' + icon('user') + esc(u.username || '—') + '</span></div>'
+        + '<div class="cells">'
+        + '<dl class="cell"><dt>登录状态</dt><dd>' + (on ? '<span class="badge ok">在岗</span>' : '<span class="badge muted">已停用</span>') + '</dd></dl>'
+        + '<dl class="cell"><dt>排班资格</dt><dd class="' + (isTherapist ? '' : 'dash') + '">' + (isTherapist ? (on ? '可排班' : '已停用') : '—') + '</dd></dl>'
+        + '</div>'
+        + '<div class="person-foot"><span class="meta">' + (builtin ? '内置账号，不能停用或删除' : (isTherapist ? '离职时停用即可' : '不参与排班')) + '</span>'
+        + (editable
+          ? '<span class="ops"><button type="button" class="button" data-action="password" data-id="' + esc(u.id) + '">' + icon('clockSmall') + '重置密码</button>'
+            + '<button type="button" class="button" data-action="edit" data-id="' + esc(u.id) + '">' + icon('edit') + '编辑</button>'
+            + '<button type="button" class="button danger" data-action="delete" data-id="' + esc(u.id) + '"'
+            + (builtin ? ' disabled title="店长账号不能删除"' : '') + '>' + icon('close') + '删除</button></span>'
+          : '')
+        + '</div></article>';
     }
 
-    async function toggle(id, currentlyOn, builtin) {
-      if (builtin || !canEdit()) return;
+    function renderList() {
+      const box = $('#staffList'); if (!box) return;
+      const rows = filtered();
+      const count = $('#countLabel');
+      if (count) count.innerHTML = '共 <b>' + rows.length + '</b> 人';
+      const note = $('#listNote');
+      if (note) note.textContent = '账号即登录名，改动即时生效';
+      if (!rows.length) {
+        if (state.status !== '' || state.keyword || state.roleCode) {
+          box.innerHTML = '<div class="state-box">' + icon('search') + '<b>没有符合条件的员工</b><p>换个关键词或切到「全部」看看</p></div>';
+        } else {
+          box.innerHTML = '<div class="state-box">' + icon('empty') + '<b>还没有员工账号</b><p>点右上角「新增员工」建第一个，例如技师 李技师</p></div>';
+        }
+        return;
+      }
+      box.innerHTML = rows.map(staffCard).join('');
+    }
+
+    async function toggle(id, currentlyOn) {
+      const user = state.staff.find(u => String(u.id) === String(id));
+      if (!user || user.builtin || !canEdit()) return;
       try {
-        await api('/admin/staff/' + encodeURIComponent(id) + '/status?status=' + (currentlyOn ? 0 : 1), { method: 'PUT' });
+        await api('/admin/staff/' + encodeURIComponent(id) + '/status?status=' + (currentlyOn ? 0 : 1),
+          { method: 'PUT' });
         toast(currentlyOn ? '已停用，该账号不能再登录' : '已启用');
         refresh();
       } catch (e) { toast(e.message); }
@@ -193,9 +439,9 @@
 
     async function remove(id) {
       if (!canEdit()) return;
-      const u = state.staff.find(x => String(x.id) === String(id));
-      if (u && u.builtin) return;
-      const label = u ? (u.realName || u.username) : '这个员工';
+      const user = state.staff.find(u => String(u.id) === String(id));
+      if (user && user.builtin) return;
+      const label = user ? (user.realName || user.username) : '这个员工';
       if (!confirm('删除「' + label + '」的账号？删除后该账号不能再登录，已有的排班与提成记录仍然保留。')) return;
       try {
         await api('/admin/staff/' + encodeURIComponent(id), { method: 'DELETE' });
@@ -206,33 +452,34 @@
 
     function roleOptions(selected) {
       const roles = state.roles.length ? state.roles : ROLE_FALLBACK;
-      return roles.map(r => {
-        const name = r.roleName || r.roleCode;
-        return '<option value="' + esc(r.roleCode) + '"' + (r.roleCode === selected ? ' selected' : '') + '>' + esc(name) + '</option>';
-      }).join('');
+      return roles.map(r => '<option value="' + esc(r.roleCode) + '"'
+        + (r.roleCode === selected ? ' selected' : '') + '>'
+        + esc(r.roleName || r.roleCode) + '</option>').join('');
     }
 
     function openEditor(id) {
       if (!canEdit()) return;
-      const u = id ? state.staff.find(x => String(x.id) === String(id)) : null;
-      const isEdit = !!u;
+      const user = id ? state.staff.find(u => String(u.id) === String(id)) : null;
+      const isEdit = !!user;
+      const builtin = isEdit && !!user.builtin;
       const html = '<form id="staff-form" autocomplete="off">'
         + '<label class="field"><span>员工姓名</span><input name="realName" type="text" maxlength="16" value="'
-        + (isEdit ? esc(u.realName) : '') + '" placeholder="例如 李技师"></label>'
-        + '<label class="field"><span>登录账号</span><input name="username" type="text" maxlength="32" autocomplete="off" value="'
-        + (isEdit ? esc(u.username) : '') + '" placeholder="字母或数字，例如 liji01"></label>'
-        + '<label class="field"><span>角色</span><select name="roleCode">' + roleOptions(isEdit ? u.roleCode : 'THERAPIST') + '</select></label>'
-        + '<label class="field"><span>' + (isEdit ? '密码（留空表示不改）' : '初始密码（6 到 32 位）') + '</span>'
-        + '<input name="password" type="password" autocomplete="new-password" placeholder="' + (isEdit ? '不改就留空' : '至少 6 位') + '"></label>'
-        + '<label class="field"><span>状态</span><select name="status"' + (isEdit && u.builtin ? ' disabled' : '') + '>'
-        + '<option value="1"' + (!isEdit || num(u.status) === 1 ? ' selected' : '') + '>在岗（可登录）</option>'
-        + '<option value="0"' + (isEdit && num(u.status) === 0 ? ' selected' : '') + '>停用（不能登录）</option>'
+        + (isEdit ? esc(user.realName || '') : '') + '" placeholder="例如 李技师"></label>'
+        + '<label class="field"><span>登录账号</span><input name="username" type="text" maxlength="32" value="'
+        + (isEdit ? esc(user.username || '') : '') + '" placeholder="字母或数字，例如 liji01" autocomplete="off"></label>'
+        + '<label class="field"><span>角色</span><select name="roleCode">' + roleOptions(isEdit ? user.roleCode : 'THERAPIST') + '</select></label>'
+        + '<label class="field"><span>' + (isEdit ? '密码（留空表示不改）' : '初始密码（6 到 32 位）')
+        + '</span><input name="password" type="password" maxlength="32" autocomplete="new-password" placeholder="'
+        + (isEdit ? '不改就留空' : '至少 6 位') + '"></label>'
+        + '<label class="field"><span>状态</span><select name="status"' + (builtin ? ' disabled' : '') + '>'
+        + '<option value="1"' + (!isEdit || num(user.status) === 1 ? ' selected' : '') + '>在岗（可登录）</option>'
+        + '<option value="0"' + (isEdit && num(user.status) === 0 ? ' selected' : '') + '>停用（不能登录）</option>'
         + '</select></label>'
         + '<p class="form-error" role="alert"></p>'
-        + '<div class="drawer-ops"><button type="button" class="btn" data-action="close">取消</button>'
-        + '<button class="btn primary" type="submit">' + (isEdit ? '保存修改' : '创建账号') + '</button></div>'
+        + '<div class="dialog-ops"><button type="button" class="button" data-action="close">取消</button>'
+        + '<button class="button primary" type="submit">' + (isEdit ? '保存修改' : '创建账号') + '</button></div>'
         + '</form>';
-      showModal(isEdit ? '编辑员工账号' : '新增员工账号', html, true);
+      openDrawer(isEdit ? '编辑员工账号' : '新增员工账号', html);
       const form = $('#staff-form'); if (!form) return;
       form.onsubmit = async (e) => {
         e.preventDefault();
@@ -240,31 +487,29 @@
         const username = form.elements.username.value.trim();
         const roleCode = form.elements.roleCode.value;
         const password = form.elements.password.value;
-        const status = Number(form.elements.status.value);
         const err = form.querySelector('.form-error');
         err.textContent = '';
         if (!realName) { err.textContent = '请填写员工姓名'; form.elements.realName.focus(); return; }
         if (!username) { err.textContent = '请填写登录账号'; form.elements.username.focus(); return; }
-        if (!/^[A-Za-z0-9_]{3,32}$/.test(username)) {
-          err.textContent = '账号用 3 到 32 位字母、数字或下划线'; form.elements.username.focus(); return;
-        }
-        if (!isEdit && (!password || password.length < 6)) {
-          err.textContent = '初始密码至少 6 位'; form.elements.password.focus(); return;
-        }
-        if (password && (password.length < 6 || password.length > 32)) {
-          err.textContent = '密码长度需在 6 到 32 位之间'; form.elements.password.focus(); return;
-        }
-        const body = { realName: realName, username: username, roleCode: roleCode, status: status };
+        if (!/^[A-Za-z0-9_]{3,32}$/.test(username)) { err.textContent = '账号用 3 到 32 位字母、数字或下划线'; form.elements.username.focus(); return; }
+        if (!isEdit && (!password || password.length < 6)) { err.textContent = '初始密码至少 6 位'; form.elements.password.focus(); return; }
+        if (password && (password.length < 6 || password.length > 32)) { err.textContent = '密码长度需在 6 到 32 位之间'; form.elements.password.focus(); return; }
+        const body = {
+          realName,
+          username,
+          roleCode,
+          status: builtin ? num(user.status) : Number(form.elements.status.value)
+        };
         if (password) body.password = password;
-        const btn = form.querySelector('button.btn.primary');
+        const btn = form.querySelector('button.primary');
         if (btn) { btn.disabled = true; btn.textContent = '保存中…'; }
         try {
           if (isEdit) {
-            await api('/admin/staff/' + encodeURIComponent(u.id), { method: 'PUT', body: JSON.stringify(body) });
+            await api('/admin/staff/' + encodeURIComponent(user.id), { method: 'PUT', body: JSON.stringify(body) });
           } else {
             await api('/admin/staff', { method: 'POST', body: JSON.stringify(body) });
           }
-          closeModal();
+          closeDrawer();
           toast(isEdit ? '已保存' : '已创建，请把账号密码交给员工');
           refresh();
         } catch (ex) {
@@ -276,19 +521,16 @@
 
     function openPassword(id) {
       if (!canEdit()) return;
-      const u = state.staff.find(x => String(x.id) === String(id));
-      const label = u ? (u.realName || u.username) : '该员工';
+      const user = state.staff.find(u => String(u.id) === String(id)); if (!user) return;
+      const label = user.realName || user.username;
       const html = '<form id="password-form" autocomplete="off">'
         + '<p class="form-hint">为「' + esc(label) + '」设置新密码。设好后请当面告知，页面不会再次显示这个密码。</p>'
-        + '<label class="field"><span>新密码（6 到 32 位）</span>'
-        + '<input name="pNew" type="password" autocomplete="new-password" placeholder="至少 6 位"></label>'
-        + '<label class="field"><span>再输一次</span>'
-        + '<input name="pAgain" type="password" autocomplete="new-password" placeholder="重复新密码"></label>'
+        + '<label class="field"><span>新密码（6 到 32 位）</span><input name="pNew" type="password" maxlength="32" autocomplete="new-password" placeholder="至少 6 位"></label>'
+        + '<label class="field"><span>再输一次</span><input name="pAgain" type="password" maxlength="32" autocomplete="new-password" placeholder="重复新密码"></label>'
         + '<p class="form-error" role="alert"></p>'
-        + '<div class="drawer-ops"><button type="button" class="btn" data-action="close">取消</button>'
-        + '<button class="btn primary" type="submit">确认重置</button></div>'
-        + '</form>';
-      showModal('重置密码', html, true);
+        + '<div class="dialog-ops"><button type="button" class="button" data-action="close">取消</button>'
+        + '<button class="button primary" type="submit">确认重置</button></div></form>';
+      openDrawer('重置密码', html);
       const form = $('#password-form'); if (!form) return;
       form.onsubmit = async (e) => {
         e.preventDefault();
@@ -296,18 +538,14 @@
         const p2 = form.elements.pAgain.value;
         const err = form.querySelector('.form-error');
         err.textContent = '';
-        if (!p1 || p1.length < 6 || p1.length > 32) {
-          err.textContent = '密码长度需在 6 到 32 位之间'; form.elements.pNew.focus(); return;
-        }
+        if (p1.length < 6 || p1.length > 32) { err.textContent = '密码长度需在 6 到 32 位之间'; form.elements.pNew.focus(); return; }
         if (p1 !== p2) { err.textContent = '两次输入的密码不一致'; form.elements.pAgain.focus(); return; }
-        const btn = form.querySelector('button.btn.primary');
+        const btn = form.querySelector('button.primary');
         if (btn) { btn.disabled = true; btn.textContent = '提交中…'; }
         try {
-          await api('/admin/staff/' + encodeURIComponent(id) + '/password', {
-            method: 'PUT',
-            body: JSON.stringify({ password: p1 })
-          });
-          closeModal();
+          await api('/admin/staff/' + encodeURIComponent(user.id) + '/password',
+            { method: 'PUT', body: JSON.stringify({ password: p1 }) });
+          closeDrawer();
           toast('密码已重置');
         } catch (ex) {
           err.textContent = ex.message;
@@ -316,34 +554,92 @@
       };
     }
 
-    document.addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-action]'); if (!btn) return;
+    /* ---------- 事件 ---------- */
+    document.addEventListener('click', (event) => {
+      if (document.body.classList.contains('menu-open')
+          && !event.target.closest('.sidebar') && !event.target.closest('#collapse')) {
+        document.body.classList.remove('menu-open');
+      }
+      const btn = event.target.closest('[data-action]'); if (!btn) return;
       const action = btn.dataset.action;
-      if (action === 'add') openEditor(null);
+
+      if (action === 'collapse') {
+        if (window.matchMedia('(max-width: 980px)').matches) {
+          const open = document.body.classList.toggle('menu-open');
+          btn.setAttribute('aria-expanded', String(open));
+        } else {
+          const slim = document.body.classList.toggle('narrow');
+          btn.title = slim ? '展开菜单' : '收起菜单';
+          btn.setAttribute('aria-label', btn.title);
+          btn.setAttribute('aria-expanded', String(!slim));
+          MOXA.syncNavTitles();
+          try { localStorage.setItem('moxi.nav.narrow', slim ? '1' : '0'); } catch (e) {}
+        }
+      } else if (action === 'motion') motion(!animated);
+      else if (action === 'messages') messagesDrawer();
+      else if (action === 'profile') profileDrawer();
+      else if (action === 'add') openEditor(null);
       else if (action === 'refresh') { refresh().then(() => toast('已刷新')); }
       else if (action === 'status') {
         state.status = btn.dataset.status;
         $$('#statusSeg button').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
         loadStaff();
-      }
-      else if (action === 'edit') openEditor(btn.dataset.id);
+      } else if (action === 'role') {
+        state.roleCode = btn.dataset.role || '';
+        renderChips();
+        renderList();
+      } else if (action === 'edit') openEditor(btn.dataset.id);
       else if (action === 'password') openPassword(btn.dataset.id);
       else if (action === 'delete') remove(btn.dataset.id);
       else if (action === 'toggle') {
-        const u = state.staff.find(x => String(x.id) === String(btn.dataset.id));
-        if (u) toggle(btn.dataset.id, num(u.status) === 1, u.builtin);
+        const user = state.staff.find(u => String(u.id) === String(btn.dataset.id));
+        if (user) toggle(btn.dataset.id, num(user.status) === 1);
+      } else if (action === 'close') closeDrawer();
+    });
+
+    const onSearch = debounce(() => {
+      state.keyword = ($('#kw').value || '').trim();
+      loadStaff();
+    }, 300);
+    const kw = $('#kw'); if (kw) kw.addEventListener('input', onSearch);
+
+    prefs.addEventListener('change', () => motion(!prefs.matches));
+
+    /* ---------- 启动 ---------- */
+    try {
+      if (localStorage.getItem('moxi.nav.narrow') === '1') {
+        document.body.classList.add('narrow');
+        MOXA.syncNavTitles();
+        const collapseBtn = $('#collapse');
+        collapseBtn.title = '展开菜单';
+        collapseBtn.setAttribute('aria-label', '展开菜单');
+        collapseBtn.setAttribute('aria-expanded', 'false');
       }
-    });
+      const savedMotion = localStorage.getItem('moxi.motion');
+      if (savedMotion === 'on') animated = true;
+      else if (savedMotion === 'off') animated = false;
+    } catch (e) {}
 
-    MOXA.initShell({ active: '/staff.html' }).then(() => {
-      renderShell();
-      load();
-    });
+    motion(animated);
 
-    async function load() {
+    const addBtn = $('#addBtn');
+    if (addBtn) addBtn.hidden = !canEdit();
+    const readonlyNote = $('#readonlyNote');
+    if (readonlyNote) readonlyNote.hidden = canEdit();
+
+    MOXA.initShell({ active: '/staff.html' }).then(async () => {
+      try {
+        const name = sessionStorage.getItem('moxi.cashier.name');
+        if (name) $('#ownerName').textContent = name;
+      } catch (e) {}
+      renderSummary();
       await loadRoles();
-      await Promise.all([loadStats(), loadStaff()]);
-    }
+      refresh();
+    });
+
+    api('/admin/dashboard?days=7').then((d) => {
+      if (d && d.today && Number(d.today.pendingNoticeCount || 0) > 0) $('#bell').classList.add('notice');
+    }).catch(() => {});
   })();
   </script>
 </body>

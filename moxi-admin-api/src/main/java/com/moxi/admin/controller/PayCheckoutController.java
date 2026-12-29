@@ -6,6 +6,8 @@ import com.moxi.pay.enums.PaymentStatus;
 import com.moxi.pay.service.PaymentService;
 import com.moxi.pay.support.QrCodePng;
 import jakarta.servlet.http.HttpServletRequest;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -31,6 +33,8 @@ import java.time.Duration;
 @RestController
 @RequestMapping("/pay/checkout")
 public class PayCheckoutController {
+
+    private static final Logger log = LoggerFactory.getLogger(PayCheckoutController.class);
 
     private final PaymentService paymentService;
     private final CheckoutProperties checkoutProperties;
@@ -59,6 +63,7 @@ public class PayCheckoutController {
             // 付完款让支付宝把顾客送回 /done，否则顾客停在支付宝页面不知道该干什么
             payUrl = paymentService.checkoutUrl(payNo, baseUrl(request) + "/pay/checkout/" + payNo + "/done");
         } catch (RuntimeException e) {
+            log.error("生成收银台支付链接失败 payNo={}", payNo, e);
             // 顾客手机上只看到白屏就完了，这里必须降级成一页可读的提示
             return html(500, page("暂时无法付款", "收银台链接生成失败，请改用扫码支付或联系店员。", null, null, null));
         }
@@ -87,6 +92,7 @@ public class PayCheckoutController {
             try {
                 paymentService.syncFromAlipay(payNo);
             } catch (RuntimeException e) {
+                log.warn("主动查单同步支付宝支付状态失败 payNo={}", payNo, e);
                 // 查单失败不影响页面展示，下面按当前状态如实告诉顾客
             }
             payment = paymentService.findByNo(payNo);

@@ -13,6 +13,8 @@ import com.moxi.account.service.RechargeService;
 import com.moxi.common.BusinessException;
 import com.moxi.common.ErrorCode;
 import com.moxi.goods.enums.CardType;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,9 +25,12 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 
+/** 充值中心：创建充值单、确认入账、作废冲回与统计。 */
 @Service
 public class RechargeServiceImpl extends ServiceImpl<RechargeMapper, Recharge>
         implements RechargeService {
+
+    private static final Logger log = LoggerFactory.getLogger(RechargeServiceImpl.class);
 
     private static final Long DEFAULT_STORE = 1L;
     private static final DateTimeFormatter NO_FMT = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
@@ -92,6 +97,8 @@ public class RechargeServiceImpl extends ServiceImpl<RechargeMapper, Recharge>
             ruleId = rule == null ? null : rule.getId();
         }
         if (gift.compareTo(BigDecimal.ZERO) < 0) {
+            log.warn("创建充值单失败：会员 {} 充值 {} 元，赠送金额 {} 元为负",
+                    memberId, amount, gift);
             throw new BusinessException(ErrorCode.PARAM_ERROR, "赠送金额不能小于 0");
         }
 
@@ -115,6 +122,13 @@ public class RechargeServiceImpl extends ServiceImpl<RechargeMapper, Recharge>
             deposit(r, card);
         }
         this.save(r);
+        if (r.getStatus() == RechargeStatus.DONE.getCode()) {
+            log.info("充值成功并入账：充值单 {} 会员 {} 充值 {} 元、赠送 {} 元，储值卡 {}，操作人 {}",
+                    r.getRechargeNo(), memberId, amount, gift, card.getId(), operator);
+        } else {
+            log.info("充值单登记待确认：充值单 {} 会员 {} 金额 {} 元、赠送 {} 元，操作人 {}",
+                    r.getRechargeNo(), memberId, amount, gift, operator);
+        }
         return r;
     }
 
@@ -123,6 +137,8 @@ public class RechargeServiceImpl extends ServiceImpl<RechargeMapper, Recharge>
     public Recharge confirm(Long id, Long memberCardId, String operator) {
         Recharge r = requireRecharge(id);
         if (r.getStatus() == null || r.getStatus() != RechargeStatus.PENDING.getCode()) {
+            log.warn("确认充值单失败：充值单 {} 当前状态 {}，不是待确认",
+                    r.getRechargeNo(), r.getStatus());
             throw new BusinessException(ErrorCode.PARAM_ERROR, "只有待确认的充值单可以确认");
         }
         MemberCard card = memberCardId == null
@@ -133,6 +149,9 @@ public class RechargeServiceImpl extends ServiceImpl<RechargeMapper, Recharge>
         deposit(r, card);
         r.setStatus(RechargeStatus.DONE.getCode());
         this.updateById(r);
+        log.info("充值单确认入账：充值单 {} 会员 {} 充值 {} 元、赠送 {} 元，储值卡 {}，操作人 {}",
+                r.getRechargeNo(), r.getMemberId(), r.getAmount(), r.getGiftAmount(),
+                card.getId(), operator);
         return r;
     }
 
@@ -141,6 +160,7 @@ public class RechargeServiceImpl extends ServiceImpl<RechargeMapper, Recharge>
     public Recharge voidRecharge(Long id, String operator, String reason) {
         Recharge r = requireRecharge(id);
         if (r.getStatus() == null || r.getStatus() == RechargeStatus.VOID.getCode()) {
+            log.warn("作废充值单失败：充值单 {} 已作废", r.getRechargeNo());
             throw new BusinessException(ErrorCode.PARAM_ERROR, "该充值单已作废");
         }
 
@@ -149,10 +169,14 @@ public class RechargeServiceImpl extends ServiceImpl<RechargeMapper, Recharge>
             MemberCard card = r.getMemberCardId() == null
                     ? null : memberCardService.findById(r.getMemberCardId());
             if (card == null) {
+                log.warn("作废充值单失败：充值单 {} 找不到入账的储值卡 {}", r.getRechargeNo(), r.getMemberCardId());
                 throw new BusinessException(ErrorCode.NOT_FOUND, "找不到充值入账的储值卡，无法作废");
             }
             BigDecimal back = r.getAmount().add(r.getGiftAmount());
             if (card.getBalance() != null && card.getBalance().compareTo(back) < 0) {
+                log.warn("作废充值单失败：充值单 {} 会员卡 {} 余额 {} 元不足冲回 {} 元",
+                        r.getRechargeNo(), card.getId(), card.getBalance().toPlainString(),
+                        back.toPlainString());
                 throw new BusinessException(ErrorCode.PARAM_ERROR,
                         "卡内余额 " + card.getBalance().toPlainString()
                                 + " 元不足冲回 " + back.toPlainString()
@@ -162,9 +186,12 @@ public class RechargeServiceImpl extends ServiceImpl<RechargeMapper, Recharge>
                     r.getRechargeNo(), operator);
         }
 
+        Integer originalStatus = r.getStatus();
         r.setStatus(RechargeStatus.VOID.getCode());
         r.setRemark(appendRemark(r.getRemark(), reason));
         this.updateById(r);
+        log.info("充值单作废：充值单 {} 会员 {}，原状态 {}，原因 {}，操作人 {}",
+                r.getRechargeNo(), r.getMemberId(), originalStatus, reason, operator);
         return r;
     }
 

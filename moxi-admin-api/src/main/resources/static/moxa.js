@@ -208,7 +208,7 @@
         if (!allowed(href)) return '';
         const extra = href === '/notices.html' ? '<b class="bubble" id="noticeBubble" hidden></b>' : '';
         const current = href === cur ? ' aria-current="page"' : '';
-        return '<a href="' + href + '" title="' + esc(text) + '"' + current + '>' + icon(ico) + '<span>' + esc(text) + '</span>' + extra + '</a>';
+        return '<a href="' + href + '"' + current + '>' + icon(ico) + '<span>' + esc(text) + '</span>' + extra + '</a>';
       }).join('');
       return '<div class="nav-group"><div class="nav-label">' + esc(group) + '</div>' + links + '</div>';
     }).join('');
@@ -216,17 +216,29 @@
     const subLinks = SYSTEM_LINKS.map(([text, href]) => {
       if (!allowed(href)) return '';
       const current = href === cur ? ' aria-current="page"' : '';
-      return '<a href="' + href + '" title="' + esc(text) + '"' + current + '>' + esc(text) + '</a>';
+      return '<a href="' + href + '"' + current + '>' + esc(text) + '</a>';
     }).join('');
 
     nav.innerHTML = groupsHtml + '<div class="nav-group system">'
-      + '<button data-action="settings" title="系统设置" aria-expanded="false">' + icon('gear') + '<span>系统设置</span>' + icon('down') + '</button>'
+      + '<button data-action="settings" aria-expanded="false">' + icon('gear') + '<span>系统设置</span>' + icon('down') + '</button>'
       + '<div class="subnav" hidden>' + subLinks + '</div></div>';
 
     nav.querySelectorAll('.nav-group').forEach((g) => {
       g.hidden = !g.querySelector('a[href]');
     });
     renderNoticeBubble();
+    syncNavTitles();
+  }
+
+  // 窄栏/折叠时文字隐藏，靠 title 提示；展开时去掉原生 title 气泡避免遮挡
+  function syncNavTitles() {
+    const compact = document.body.classList.contains('narrow') || document.body.classList.contains('collapsed');
+    $$('#navigation a, #navigation button[data-action="settings"]').forEach((el) => {
+      const span = el.querySelector('span');
+      if (!span) return;
+      if (compact) el.setAttribute('title', span.textContent);
+      else el.removeAttribute('title');
+    });
   }
 
   function renderNoticeBubble() {
@@ -286,6 +298,7 @@
     } else {
       const collapsed = document.body.classList.toggle('collapsed');
       if (btn) btn.setAttribute('aria-expanded', String(!collapsed));
+      syncNavTitles();
     }
   }
 
@@ -402,5 +415,6 @@
     token, logout, api, toast, showModal, closeModal,
     iconBtn, actionBtn, linkMore, summary, pageHeader,
     initShell, renderNav,
+    syncNavTitles,
   };
 })();

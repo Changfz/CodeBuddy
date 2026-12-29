@@ -13,6 +13,8 @@ import com.moxi.goods.mapper.GoodsSpuMapper;
 import com.moxi.goods.mapper.SkuMapper;
 import com.moxi.system.config.UploadProperties;
 import com.moxi.system.support.ImageFiles;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -41,6 +43,8 @@ import java.util.stream.Collectors;
 @RestController
 @RequestMapping("/admin/catalog-admin/goods")
 public class GoodsAdminController {
+
+    private static final Logger log = LoggerFactory.getLogger(GoodsAdminController.class);
 
     /** 主图目录，和门店收款码分开，备份清理都好找。 */
     private static final String SUB_DIR = "goods";
@@ -93,6 +97,7 @@ public class GoodsAdminController {
         c.setStatus(flag(body.get("status"), 1, "状态"));
         c.setDeleted(0);
         categoryMapper.insert(c);
+        log.info("新增商品分类 id={} storeId={} name={}", c.getId(), storeId, name);
         return Result.ok(c);
     }
 
@@ -122,6 +127,7 @@ public class GoodsAdminController {
             c.setStatus(flag(body.get("status"), c.getStatus(), "状态"));
         }
         categoryMapper.updateById(c);
+        log.info("修改商品分类 id={} name={}", c.getId(), c.getName());
         return Result.ok(c);
     }
 
@@ -136,6 +142,7 @@ public class GoodsAdminController {
         }
         c.setDeleted(1);
         categoryMapper.updateById(c);
+        log.info("删除商品分类 id={} name={}", c.getId(), c.getName());
         return Result.ok(true);
     }
 
@@ -213,6 +220,7 @@ public class GoodsAdminController {
                 }
             }
         }
+        log.info("新增商品 id={} name={}", spu.getId(), spu.getName());
         return Result.ok(spuView(spu, null, List.of()));
     }
 
@@ -248,6 +256,7 @@ public class GoodsAdminController {
                 .set("detail", spu.getDetail())
                 .set("status", spu.getStatus())
                 .set("sort_no", spu.getSortNo()));
+        log.info("修改商品 id={} name={}", id, spu.getName());
 
         List<Sku> skus = skuMapper.selectList(new LambdaQueryWrapper<Sku>()
                 .eq(Sku::getSpuId, id)
@@ -267,6 +276,7 @@ public class GoodsAdminController {
         skuMapper.update(null, new UpdateWrapper<Sku>()
                 .eq("spu_id", id)
                 .set("deleted", 1));
+        log.info("删除商品 id={}", id);
         return Result.ok(true);
     }
 
@@ -285,6 +295,7 @@ public class GoodsAdminController {
         if (!relative.equals(old)) {
             ImageFiles.deleteQuietly(uploadProperties, old);
         }
+        log.info("更新商品主图 id={} mainImage={}", id, relative);
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("id", id);
         data.put("mainImage", relative);
@@ -314,6 +325,7 @@ public class GoodsAdminController {
     public Result<Sku> createSku(@PathVariable Long spuId, @RequestBody Map<String, Object> body) {
         GoodsSpu spu = requireSpu(spuId);
         Sku sku = insertSku(spu.getId(), body);
+        log.info("新增商品规格 id={} spuId={} skuName={}", sku.getId(), spu.getId(), sku.getSkuName());
         return Result.ok(sku);
     }
 
@@ -350,6 +362,7 @@ public class GoodsAdminController {
                 .set("cost_price", sku.getCostPrice())
                 .set("warn_stock", sku.getWarnStock())
                 .set("status", sku.getStatus()));
+        log.info("修改商品规格 id={} skuName={}", id, sku.getSkuName());
         return Result.ok(sku);
     }
 
@@ -359,6 +372,7 @@ public class GoodsAdminController {
         skuMapper.update(null, new UpdateWrapper<Sku>()
                 .eq("id", id)
                 .set("deleted", 1));
+        log.info("删除商品规格 id={}", id);
         return Result.ok(true);
     }
 

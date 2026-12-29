@@ -3,58 +3,285 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#103e35">
+  <meta name="theme-color" content="#f4f6f8">
   <title>订单管理 · 艾灸养生店</title>
   <link rel="icon" href="/assets/mark.svg">
-  <link rel="stylesheet" href="/moxa.css">
-  <link rel="stylesheet" href="/daterange.css">
   <script src="/role-guard.js"></script>
+  <link rel="stylesheet" href="/moxa-sun.css">
   <style>
-    [hidden] { display: none !important; }
-    .refund-warn { display: grid; gap: 6px; padding: 12px 16px; border-radius: 10px; background: #fcf0dc; color: #7a4b10; font-size: 13px; line-height: 1.7; margin: 14px 0; }
-    .refund-warn p { margin: 0; }
-    .order-avatar { width: 32px; height: 32px; font-size: 13px; background: #e5f1e9; color: #176550; }
-    .detail-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; }
-    .detail-head h3 { font-weight: 600; }
+    /* ===== 订单管理 · 流水账本（今日账本条 + 查询条 + 按日分组的订单行），与首页/预约/排班版式区分 ===== */
+    .page-top,.filters,.overview,.panel {min-width:0}
+    .page-actions {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .page-hint {display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);margin-left:4px;white-space:nowrap}
+    .page-hint .ico {width:15px;height:15px;color:#7b93a8}
+
+    /* 今日账本条 */
+    .overview {display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));align-items:center;padding:15px var(--pad);background:#fff;border:1px solid #e6ecf0;border-radius:16px;box-shadow:0 3px 12px #2f425604,0 1px 2px #2f425604}
+    .ov-lead {display:flex;flex-direction:column;gap:2px;padding-right:clamp(14px,1.8vw,28px);border-right:1px solid #e9eef2}
+    .ov-lead b {font-size:14px;font-weight:620;color:#2f4a60;letter-spacing:.4px;white-space:nowrap}
+    .ov-lead small {font-size:11.5px;color:#8193a1;white-space:nowrap}
+    .ov-fig {display:flex;flex-direction:column;gap:2px;padding:0 clamp(12px,1.8vw,30px);min-width:0;overflow:hidden}
+    .ov-fig + .ov-fig {border-left:1px solid #edf1f4}
+    .ov-label {display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);white-space:nowrap}
+    .ov-label .ico {width:15px;height:15px;color:#7b95aa}
+    .ov-value {font-size:clamp(22px,2.2vw,29px);font-weight:620;line-height:1.25;color:var(--ink);letter-spacing:-.3px;white-space:nowrap;font-variant-numeric:tabular-nums}
+    .ov-value small {font-size:.5em;font-weight:500;color:var(--muted);margin-left:2px;letter-spacing:0}
+    .ov-value .cents {margin-left:-2px}
+    .ov-note {font-size:12px;color:#8191a0;line-height:1.5}
+
+    /* 说明条 */
+    .pay-hint {display:flex;align-items:flex-start;gap:7px;padding:10px 14px;border-radius:11px;background:#f5f9fc;border:1px solid #e4edf4;color:#5c7387;font-size:12.5px;line-height:1.7}
+    .pay-hint .ico {width:15px;height:15px;flex:none;margin-top:3px;color:#6a8aa3}
+
+    /* 面板标题与计数 */
+    .panel-title {flex-wrap:wrap;gap:6px 10px}
+    .list-count {font-size:13px;color:var(--muted);white-space:nowrap}
+    .list-count b {color:var(--ink);font-weight:600}
+    .list-note {margin-left:auto;font-size:12.5px;color:#8a99a6;white-space:nowrap}
+
+    /* 紧凑筛选条 */
+    .filters {display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:13px 0 4px;padding:10px 12px;border:1px solid #e9eff3;border-radius:12px;background:#f7fafc}
+    .search-box {position:relative;flex:1 1 230px;min-width:0}
+    .search-box .ico {position:absolute;left:11px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:#8b9caa;pointer-events:none}
+    .search-box input {width:100%;height:36px;padding:0 12px 0 33px;border:1px solid #dce4ea;border-radius:9px;background:#fff;font:inherit;color:var(--ink);outline:none;transition:border-color .16s,box-shadow .16s}
+    .search-box input:focus {border-color:#7ea2bf;box-shadow:0 0 0 3px #4e7faa26}
+    .select-box {position:relative;flex:0 0 auto;min-width:0}
+    .select-box select {appearance:none;-webkit-appearance:none;-moz-appearance:none;height:36px;min-width:104px;padding:0 30px 0 12px;border:1px solid #dce4ea;border-radius:9px;background:#fff;font:inherit;color:var(--ink);outline:none;cursor:pointer}
+    .select-box select:focus {border-color:#7ea2bf;box-shadow:0 0 0 3px #4e7faa26}
+    .select-box .ico {position:absolute;right:10px;top:50%;transform:translateY(-50%);width:13px;height:13px;color:#8b9caa;pointer-events:none}
+    .range-box {display:flex;align-items:center;gap:6px;flex:0 0 auto;min-width:0}
+    .range-box input {height:36px;width:132px;min-width:0;padding:0 9px;border:1px solid #dce4ea;border-radius:9px;background:#fff;font:inherit;font-size:13px;color:var(--ink);outline:none}
+    .range-box input:focus {border-color:#7ea2bf;box-shadow:0 0 0 3px #4e7faa26}
+    .range-dash {color:#9aa9b5;font-size:12px}
+    .filter-ops {display:flex;align-items:center;gap:8px;margin-left:auto}
+    .filters .button {height:36px;padding:0 15px}
+
+    /* 订单流水 */
+    .ledger {display:flex;flex-direction:column;min-width:0;margin-top:2px}
+    .day-head {display:flex;align-items:center;gap:8px;padding:13px 2px 6px;color:var(--muted);font-size:12px;min-width:0}
+    .day-head b {font-size:12.5px;font-weight:600;color:#3f566b;white-space:nowrap;font-variant-numeric:tabular-nums}
+    .day-head em {font-style:normal;color:#7c8d9b;white-space:nowrap}
+    .day-head .day-n {color:#8a99a6;white-space:nowrap;font-variant-numeric:tabular-nums}
+    .day-head i {flex:1;height:1px;min-width:12px;background:#edf1f4}
+
+    .order {display:grid;grid-template-columns:minmax(170px,1.15fr) minmax(100px,.75fr) minmax(250px,1.45fr) 78px 126px 62px;align-items:center;gap:12px;padding:11px 13px;margin-top:6px;border:1px solid #e8eef2;border-radius:12px;background:#fff;min-width:0;transition:border-color .18s var(--ease),box-shadow .2s var(--ease),transform .2s var(--ease)}
+    .day-head + .order {margin-top:0}
+    .order:hover {border-color:#cfdde8;box-shadow:0 6px 18px #2f42560d;transform:translateY(-1px)}
+    .o-id {display:flex;align-items:center;gap:7px;min-width:0}
+    .o-no {font-size:13.5px;font-weight:600;color:var(--ink);letter-spacing:.2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
+    .o-type {flex:none;font-size:11px;line-height:18px;padding:0 6px;border-radius:6px;background:#f1f5f8;color:#5d7286;font-weight:500}
+    .o-cust {display:flex;align-items:center;gap:5px;font-size:12.5px;color:#52667a;min-width:0}
+    .o-cust .ico {width:14px;height:14px;flex:none;color:#93a6b5}
+    .o-cust span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .o-money {display:flex;align-items:flex-start;gap:16px;min-width:0}
+    .o-money span {display:flex;flex-direction:column;gap:1px;min-width:0}
+    .o-money small {font-size:11px;line-height:1.4;color:#8998a5;white-space:nowrap}
+    .o-money b {font-size:13px;font-weight:600;color:#2f465b;white-space:nowrap;font-variant-numeric:tabular-nums}
+    .o-money span:nth-child(2) b {color:var(--deep)}
+    .o-money .is-refund b {color:#a3452f}
+    .o-state {justify-self:start}
+    .o-time {font-size:12.5px;color:#738493;white-space:nowrap;font-variant-numeric:tabular-nums}
+    .o-detail {height:30px;padding:0 10px;font-size:12.5px;border-radius:8px;gap:2px;color:#3f6183}
+    .o-detail .ico {width:12px;height:12px;color:#7b93a8;transition:transform .2s var(--ease)}
+    .o-detail:hover .ico {transform:translateX(2px)}
+
+    /* 订单状态补充色（已支付/待支付沿用主题 s1/s2） */
+    .s3 {--dot:#8f7bb5;--back:#f0edf8;--text:#62528f}
+    .s4 {--dot:#aab4bd;--back:#f2f4f6;--text:#7a8692}
+    .s5 {--dot:#c9735f;--back:#fbeeea;--text:#a3452f}
+
+    /* 空态 / 加载 */
+    .empty-state {display:flex;flex-direction:column;align-items:center;gap:6px;padding:52px 20px;text-align:center;color:var(--muted)}
+    .empty-state .ico {width:40px;height:40px;stroke-width:1.2;color:#b9c7d2;margin-bottom:4px}
+    .empty-state b {font-size:14px;font-weight:550;color:var(--ink)}
+    .empty-state p {font-size:13px;line-height:1.7;margin:0}
+    .empty-state .button {margin-top:10px}
+    .loading {display:flex;flex-direction:column;align-items:center;gap:4px;padding:46px 20px;color:var(--muted);font-size:13px}
+    .loading b {font-size:14px;font-weight:550;color:var(--ink)}
+    .loading small {font-size:12px;color:#8a99a6}
+
+    .more-row {display:flex;justify-content:center;padding:12px 0 10px}
+    .more-row .button {min-width:160px}
+
+    /* 详情抽屉 */
+    .kv {display:grid;grid-template-columns:82px minmax(0,1fr);gap:9px 12px;font-size:13.5px;line-height:1.55}
+    .kv dt {color:var(--muted)}
+    .kv dd {margin:0;text-align:right;font-weight:550;color:var(--ink);overflow-wrap:anywhere;min-width:0}
+    .kv dd .status {vertical-align:middle}
+    .section-head {display:flex;align-items:center;justify-content:space-between;gap:10px;margin:20px 0 8px;padding-top:15px;border-top:1px solid var(--hair)}
+    #detail .section-head h3 {font-size:14.5px;font-weight:600;letter-spacing:.3px;margin:0}
+    .section-head span {font-size:12px;color:var(--muted)}
+    .table-scroll {overflow-x:auto;-webkit-overflow-scrolling:touch;min-width:0}
+    .items-table {min-width:270px;margin-top:0;flex:none}
+    .items-table th,.items-table td {text-align:left;padding:8px 6px}
+    .items-table th {font-weight:450}
+    .items-table th:first-child,.items-table td:first-child {padding-left:0}
+    .items-table th:last-child,.items-table td:last-child {text-align:right;padding-right:0}
+    .items-table td {height:38px;white-space:nowrap}
+    .items-table td:first-child {white-space:normal;overflow-wrap:anywhere}
+    .items-table th.numeric,.items-table td.numeric {text-align:right}
+    .items-table td:nth-child(2),.items-table th:nth-child(2) {text-align:right;color:inherit;font-weight:inherit}
+    .items-table tbody tr+tr td {border-top:1px solid #eff2f5}
+    #detail .empty-state p {margin:0;color:var(--muted)}
+
+    /* 退款 */
+    .refund-box {margin-top:18px;padding:11px 13px;border:1px solid #f0e3cd;border-radius:12px;background:#fdf8ef;color:#7a5a30;font-size:12.5px;line-height:1.7}
+    .refund-copy {display:flex;align-items:flex-start;gap:7px}
+    .refund-copy .ico {width:15px;height:15px;flex:none;margin-top:3px;color:#b6853f}
+    #detail .refund-copy p {margin:0;color:inherit}
+    .refund-copy b {color:#7a4b10}
+    #detail .refund-go {margin-top:12px;height:40px}
+    .refund-warn {display:grid;gap:4px;padding:11px 13px;border-radius:10px;background:#fcf0dc;color:#7a4b10;font-size:12.5px;line-height:1.7;margin:14px 0 4px}
+    #detail .refund-warn p {margin:0;color:inherit}
+
+    /* 抽屉表单 */
+    .field {display:flex;flex-direction:column;gap:6px;margin-bottom:13px}
+    .field > span {font-size:13px;color:var(--muted);font-weight:500}
+    .field input {width:100%;height:40px;border:1px solid #dce4ea;border-radius:9px;background:#fff;padding:0 12px;font:inherit;color:var(--ink);outline:none;transition:border-color .16s,box-shadow .16s}
+    .field input:focus {border-color:#7ea2bf;box-shadow:0 0 0 3px #4e7faa26}
+    .field .hint {font-size:12px;color:var(--muted);line-height:1.65}
+    .dialog-ops {display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+    #detail .dialog-ops .button {width:auto;flex:1;margin-top:0;height:40px}
+    #toast {max-width:calc(100vw - 32px);text-align:center;line-height:1.55}
+
+    @media (max-width:1180px) {
+      .order {grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"id state" "cust time" "money more";gap:6px 10px;align-items:center}
+      .o-id {grid-area:id}
+      .o-state {grid-area:state;justify-self:end}
+      .o-cust {grid-area:cust}
+      .o-time {grid-area:time;justify-self:end;text-align:right}
+      .o-money {grid-area:money;justify-content:space-between;gap:0;padding-top:8px;margin-top:2px;border-top:1px dashed #e9eff3}
+      .o-money span {flex:1 1 0}
+      .o-detail {grid-area:more;justify-self:end;align-self:end}
+    }
+    @media (max-width:640px) {
+      .page-actions {width:100%;justify-content:flex-end}
+      .page-hint {margin-left:0}
+      .overview {grid-template-columns:repeat(3,minmax(0,1fr));padding:13px 12px}
+      .ov-lead {display:none}
+      .ov-fig {padding:0 8px}
+      .ov-lead + .ov-fig {padding-left:2px;border-left:0}
+      .ov-value {font-size:17px}
+      .ov-label {font-size:11.5px;gap:4px}
+      .ov-label .ico {width:13px;height:13px}
+      .ov-note {font-size:11px;line-height:1.45}
+      .filters {display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px}
+      .search-box {grid-column:1 / -1}
+      .select-box select {width:100%;min-width:0}
+      .range-box {grid-column:1 / -1;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px}
+      .range-box input {width:100%}
+      .filter-ops {grid-column:1 / -1;margin-left:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+      .filters .button {width:100%}
+      .more-row {padding:10px 0 6px}
+    }
+    @media (max-width:520px) {
+      .order {grid-template-areas:"id state" "cust time" "money money" "more more";row-gap:6px}
+      .o-detail {grid-area:more;justify-self:end}
+    }
   </style>
 </head>
 <body>
-  <aside id="sidebar" aria-label="门店管理导航">
-    <div class="brand"><img src="/assets/mark.svg" alt="" width="44" height="44"><div>艾灸养生<small>MOXA WELLNESS</small></div></div>
+  <aside class="sidebar" aria-label="门店管理导航">
+    <div class="brand"><img src="/assets/mark.svg" width="41" height="41" alt=""><div>艾灸养生<small>MOXA WELLNESS</small></div></div>
     <nav id="navigation" aria-label="主导航"></nav>
   </aside>
-  <button class="veil" data-action="menu" aria-label="收起导航"></button>
-  <div class="workspace">
-    <header class="bar">
-      <button class="icon-button" id="menu" data-action="menu" aria-label="切换导航" aria-controls="sidebar" aria-expanded="true" data-icon="menu"></button>
-      <div class="store"><span data-icon="store"></span>艾灸养生店</div>
-      <div class="demo"><i></i>实时数据</div>
-      <button class="bell icon-button" data-action="notifications" aria-label="待办提醒" data-icon="bell"></button>
-      <button class="user" data-action="account" aria-label="账号菜单" aria-haspopup="true" aria-expanded="false"><span class="userpic" data-icon="user"></span><b id="userName">店长</b><span data-icon="down"></span></button>
-      <div class="popover" id="popover" hidden></div>
+  <div class="shell">
+    <header>
+      <button class="square" id="collapse" data-action="collapse" title="收起菜单" aria-label="收起菜单" aria-expanded="true"><i data-icon="menu"></i></button>
+      <span class="divider"></span>
+      <span class="store"><i data-icon="store"></i>艾灸养生店</span><span class="demo">实时数据</span>
+      <div class="spacer"></div>
+      <button class="motion" id="motion" data-action="motion" role="switch" aria-checked="true">动效<span></span></button>
+      <button id="bell" data-action="messages" class="square" aria-label="待发消息" title="待发消息"><i data-icon="bell"></i></button>
+      <span class="divider"></span>
+      <button class="owner" data-action="profile" aria-label="我的门店"><img src="/assets/manager.svg" alt="" width="34" height="34"><b id="ownerName">店长</b><i data-icon="down"></i></button>
     </header>
-    <main id="view"></main>
-    <div class="mobile-tabs"><a href="/index.html" data-icon="dashboard">今日概览</a><a href="/members.html" data-icon="users">会员管理</a></div>
+    <main id="view">
+      <div class="page-top">
+        <h1>订单管理</h1>
+        <span class="page-hint"><i data-icon="sort"></i>按建单时间倒序</span>
+        <div class="spacer"></div>
+        <div class="page-actions">
+          <button class="square" id="refreshBtn" data-action="refresh" title="刷新订单" aria-label="刷新订单"><i data-icon="refresh"></i></button>
+          <a class="button primary" href="/cashier.html"><i data-icon="cashier"></i>去收银台开单</a>
+        </div>
+      </div>
+
+      <section class="overview" id="orderSummary" aria-label="今日订单概览">
+        <div class="ov-lead"><b>今日账本</b><small>实时数据</small></div>
+        <div class="ov-fig"><span class="ov-label"><i data-icon="orders"></i>今日成交</span><span class="ov-value">—</span><span class="ov-note">正在读取…</span></div>
+        <div class="ov-fig"><span class="ov-label"><i data-icon="wallet"></i>今日实收</span><span class="ov-value">—</span><span class="ov-note">正在读取…</span></div>
+        <div class="ov-fig"><span class="ov-label"><i data-icon="clock"></i>待支付</span><span class="ov-value">—</span><span class="ov-note">正在读取…</span></div>
+      </section>
+
+      <p class="pay-hint"><i data-icon="wallet"></i><span>收款在收银台完成，退款在订单详情里操作。退款只记本店账目，支付宝收到的钱请到支付宝后台原路退回。</span></p>
+
+      <section class="panel">
+        <div class="panel-title">
+          <h2>订单记录</h2>
+          <span class="list-count" id="countLabel">—</span>
+          <span class="list-note" id="listNote"></span>
+        </div>
+        <form class="filters" id="filters" novalidate>
+          <label class="search-box">
+            <i data-icon="search"></i>
+            <input type="search" id="filterKeyword" aria-label="订单号或手机号" placeholder="输入订单号片段或完整手机号" autocomplete="off">
+          </label>
+          <label class="select-box">
+            <select id="filterType" aria-label="订单类型">
+              <option value="">全部类型</option><option value="PROJECT">项目</option><option value="CARD">卡项</option><option value="GOODS">商品</option><option value="RECHARGE">充值</option>
+            </select>
+            <i data-icon="down"></i>
+          </label>
+          <label class="select-box">
+            <select id="filterStatus" aria-label="订单状态">
+              <option value="">全部状态</option><option value="0">待支付</option><option value="1">已支付</option><option value="2">部分退款</option><option value="3">已退款</option><option value="4">已取消</option>
+            </select>
+            <i data-icon="down"></i>
+          </label>
+          <span class="range-box">
+            <input type="date" id="filterFrom" aria-label="开始日期">
+            <span class="range-dash" aria-hidden="true">—</span>
+            <input type="date" id="filterTo" aria-label="结束日期">
+          </span>
+          <div class="filter-ops">
+            <button class="button primary" type="submit"><i data-icon="search"></i>查询</button>
+            <button class="button" type="button" id="resetBtn">重置</button>
+          </div>
+        </form>
+        <div class="ledger" id="orderList">
+          <div class="loading"><b>正在读取…</b><small>正在读取订单数据</small></div>
+        </div>
+        <div class="more-row" id="moreRow" hidden><button class="button" type="button" data-action="more">再看 50 单</button></div>
+      </section>
+    </main>
   </div>
-  <dialog id="modal" aria-labelledby="modalTitle"></dialog>
+  <dialog id="drawer" aria-labelledby="drawerHeading">
+    <div class="drawer-header"><h2 id="drawerHeading"></h2><button class="square" data-action="close" aria-label="关闭"><i data-icon="close"></i></button></div>
+    <div id="detail"></div>
+  </dialog>
   <div id="toast" role="status" aria-live="polite"></div>
   <script src="/moxa-icons.js"></script>
   <script src="/moxa.js"></script>
-  <script src="/daterange.js"></script>
   <script>
   'use strict';
   (() => {
-    const { $, $$, api, esc, num, fmt, plainMoney, money, currency, dateTimeStr, maskPhone, debounce, toast, showModal, closeModal, pageHeader, actionBtn, iconBtn, summary } = MOXA;
-    const view = $('#view');
+    const { $, api, esc, num, money, currency, dateTimeStr, maskPhone } = MOXA;
     const ACTIVE = '/orders.html';
+    const ROLE_LABEL = { ADMIN: '店长', STORE_MANAGER: '店长', CASHIER: '收银员', THERAPIST: '技师' };
+    const NOTICE_TYPE = {
+      APPOINT_REMIND: ['预约提醒', 'clock'],
+      CARD_EXPIRE: ['次卡到期', 'calendar'],
+      CARD_EXHAUST: ['次数用尽', 'card']
+    };
 
-    /* 状态码 → 文案与颜色，与库里的 status 注释一一对应 */
+    /* 状态码 → 文案与状态色，与库里的 status 注释一一对应 */
     const STATUS = {
-      0: ['待支付', 'warn'],
-      1: ['已支付', 'ok'],
-      2: ['部分退款', 'info'],
-      3: ['已退款', 'bad'],
-      4: ['已取消', 'bad']
+      0: ['待支付', 's2'],
+      1: ['已支付', 's1'],
+      2: ['部分退款', 's3'],
+      3: ['已退款', 's5'],
+      4: ['已取消', 's4']
     };
     const TYPE_LABEL = { PROJECT: '项目', CARD: '卡项', GOODS: '商品', RECHARGE: '充值' };
     /* 库里的收款方式是英文枚举，页面上一律显示中文 */
@@ -62,6 +289,7 @@
       WECHAT: '微信', ALIPAY: '支付宝', CASH: '现金',
       BALANCE: '账户余额', CARD: '储值卡', QRCODE: '扫码'
     };
+    const WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
     const DEFAULT_FILTERS = () => ({ keyword: '', orderType: '', status: '', from: '', to: '' });
     const state = {
       orders: [],
@@ -78,87 +306,127 @@
     const canMoney = () => !window.MOXI_ROLE || MOXI_ROLE.canSeeMoney();
 
     function statusTag(s) {
-      const [label, cls] = STATUS[num(s)] || ['未知', ''];
-      return '<span class="tag ' + cls + '">' + esc(label) + '</span>';
+      const [label, cls] = STATUS[num(s)] || ['未知', 's4'];
+      return '<span class="status ' + cls + '">' + esc(label) + '</span>';
     }
     function typeLabel(t) { return TYPE_LABEL[t] || t || '—'; }
     function payLabel(t) { return PAY_LABEL[t] || t || '—'; }
 
     function loadingHtml(text) {
-      return '<div class="record"><span><b>' + esc(text || '正在读取…') + '</b><small>读取订单数据</small></span></div>';
+      return '<div class="loading"><b>' + esc(text || '正在读取…') + '</b><small>正在读取订单数据</small></div>';
+    }
+    function emptyHtml(title, text, action) {
+      return '<div class="empty-state">' + icon('empty') + '<b>' + esc(title) + '</b><p>' + esc(text) + '</p>'
+        + (action || '') + '</div>';
     }
 
-    /* ===================== 外壳渲染 ===================== */
-    function renderShell() {
-      const tools = iconBtn('refresh', 'refresh', '刷新订单')
-        + '<a class="btn primary" href="/cashier.html">' + icon('cashier') + '去收银台开单</a>';
-      view.innerHTML = pageHeader('订单管理', tools)
-        + '<div id="orderSummary"></div>'
-        + '<div class="notice-box">' + icon('orders') + '<span>收款在收银台完成，退款在订单详情里操作。退款只记本店账目，支付宝收到的钱请到支付宝后台原路退回。</span></div>'
-        + '<section class="panel flush">'
-        + '<div class="panel-head"><h2>订单记录</h2><div class="range-label"><span id="countLabel">—</span> <span id="listNote"></span></div></div>'
-        + '<form class="filter-bar" id="filters" novalidate>'
-        + '<label class="search-box">' + icon('search')
-        + '<input type="search" id="filterKeyword" aria-label="订单号或手机号" placeholder="输入订单号片段或完整手机号" autocomplete="off"></label>'
-        + '<label class="select"><select id="filterType" aria-label="订单类型">'
-        + '<option value="">全部类型</option><option value="PROJECT">项目</option><option value="CARD">卡项</option><option value="GOODS">商品</option><option value="RECHARGE">充值</option>'
-        + '</select>' + icon('down') + '</label>'
-        + '<label class="select"><select id="filterStatus" aria-label="订单状态">'
-        + '<option value="">全部状态</option><option value="0">待支付</option><option value="1">已支付</option><option value="2">部分退款</option><option value="3">已退款</option><option value="4">已取消</option>'
-        + '</select>' + icon('down') + '</label>'
-        + '<button type="button" class="daterange" id="filterRange" aria-label="选择日期区间" aria-haspopup="dialog" aria-expanded="false">'
-        + '<span class="sr-only">选择日期区间</span>'
-        + '<svg class="dr-cal" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>'
-        + '<span class="dr-start">开始日期</span><span class="dr-dash">—</span><span class="dr-end">结束日期</span>'
-        + '<svg class="dr-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'
-        + '</button>'
-        + '<button class="btn" type="submit">查询</button>'
-        + '<button class="btn quiet" type="button" id="resetBtn">重置</button>'
-        + '</form>'
-        + '<div class="item-list" id="orderList">' + loadingHtml() + '</div>'
-        + '<div class="toolbar-line" id="moreRow" hidden style="justify-content:center;margin-bottom:12px"><button class="btn quiet" data-action="more">再看 50 单</button></div>'
-        + '</section>';
+    /* ---------- 提示 / 抽屉 ---------- */
+    const prefs = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let animated = !prefs.matches;
+    let toastTimer = null;
+    let closing = null;
 
+    function toast(msg) {
+      const el = $('#toast'); if (!el) return;
+      clearTimeout(toastTimer);
+      el.textContent = String(msg == null ? '' : msg);
+      el.classList.add('open');
+      toastTimer = setTimeout(() => el.classList.remove('open'), 2200);
+    }
+
+    const drawer = $('#drawer');
+    function openDrawer(title, content) {
+      clearTimeout(closing); drawer.classList.remove('leaving');
+      $('#drawerHeading').textContent = title;
+      $('#detail').innerHTML = content;
+      if (!drawer.open) drawer.showModal();
+      else { const btn = drawer.querySelector('[data-action="close"]'); if (btn) btn.focus(); }
+      drawer.scrollTop = 0;
+    }
+    function closeDrawer() {
+      if (!drawer.open || drawer.classList.contains('leaving')) return;
+      const finish = () => { drawer.close(); drawer.classList.remove('leaving'); };
+      if (!animated) { finish(); return; }
+      drawer.classList.add('leaving');
+      closing = setTimeout(finish, 205);
+    }
+    drawer.addEventListener('cancel', (e) => { e.preventDefault(); closeDrawer(); });
+    drawer.addEventListener('click', (e) => {
+      if (e.target === drawer && e.clientX < drawer.getBoundingClientRect().left) closeDrawer();
+    });
+
+    function motion(enabled) {
+      animated = enabled;
+      document.documentElement.dataset.motion = enabled ? 'on' : 'off';
+      $('#motion').setAttribute('aria-checked', String(enabled));
+      if (!enabled) document.getAnimations().forEach((a) => a.cancel());
+      try { localStorage.setItem('moxi.motion', enabled ? 'on' : 'off'); } catch (e) {}
+    }
+
+    /* ---------- 今日账本 ------ */
+    function renderStats(s) {
+      const el = $('#orderSummary');
+      if (!el) return;
+      const moneyOk = canMoney();
+      const items = [
+        ['orders', '今日成交', num(s.todayCount) + '<small>单</small>', '已支付与已退款的单量'],
+        ['wallet', '今日实收', moneyOk ? currency(s.todayPaid) : '—', moneyOk ? '不含待支付与已取消' : '当前账号不显示营业额'],
+        ['clock', '待支付', num(s.unpaidCount) + '<small>单</small>', '挂单未收款，全店口径']
+      ];
+      el.innerHTML = '<div class="ov-lead"><b>今日账本</b><small>实时数据</small></div>'
+        + items.map(([ico, label, value, note]) =>
+          '<div class="ov-fig">'
+          + '<span class="ov-label">' + icon(ico) + esc(label) + '</span>'
+          + '<span class="ov-value">' + value + '</span>'
+          + '<span class="ov-note">' + esc(note) + '</span>'
+          + '</div>').join('');
+    }
+
+    async function loadStats() {
+      try {
+        const s = await api('/admin/orders/summary') || {};
+        renderStats(s);
+      } catch (e) {
+        const el = $('#orderSummary');
+        if (el) el.querySelectorAll('.ov-note').forEach((n) => { n.textContent = '读取失败'; });
+        toast(e.message);
+      }
+    }
+
+    /* ---------- 筛选 ---------- */
+    function readFilters() {
+      return {
+        keyword: $('#filterKeyword').value.trim(),
+        orderType: $('#filterType').value,
+        status: $('#filterStatus').value,
+        from: $('#filterFrom') ? $('#filterFrom').value : '',
+        to: $('#filterTo') ? $('#filterTo').value : ''
+      };
+    }
+
+    function bindFilters() {
       const form = $('#filters');
+      if (!form) return;
       form.addEventListener('submit', (e) => {
         e.preventDefault();
-        const range = MoxiDateRange.get($('#filterRange'));
-        state.filters = {
-          keyword: $('#filterKeyword').value.trim(),
-          orderType: $('#filterType').value,
-          status: $('#filterStatus').value,
-          from: range.start,
-          to: range.end
-        };
+        const f = readFilters();
+        if (f.from && f.to && f.from > f.to) { toast('开始日期不能晚于结束日期'); return; }
+        state.filters = f;
         loadOrders();
       });
-      $('#resetBtn').addEventListener('click', () => {
+      const reset = $('#resetBtn');
+      if (reset) reset.addEventListener('click', () => {
         $('#filterKeyword').value = '';
         $('#filterType').value = '';
         $('#filterStatus').value = '';
-        if (window.MoxiDateRange) MoxiDateRange.clear($('#filterRange'));
+        if ($('#filterFrom')) $('#filterFrom').value = '';
+        if ($('#filterTo')) $('#filterTo').value = '';
         state.filters = DEFAULT_FILTERS();
         loadOrders();
       });
     }
 
-    /* ===================== 取数 ===================== */
-    async function loadStats() {
-      try {
-        const s = await api('/admin/orders/summary') || {};
-        const moneyOk = canMoney();
-        const el = $('#orderSummary');
-        if (!el) return;
-        el.innerHTML = summary([
-          ['今日成交', num(s.todayCount) + '<small>单</small>', '已支付与已退款的单量', 'orders'],
-          ['今日实收', moneyOk ? currency(s.todayPaid) : '—', moneyOk ? '不含待支付与已取消' : '当前账号不显示营业额', 'wallet'],
-          ['待支付', num(s.unpaidCount) + '<small>单</small>', '挂单未收款，全店口径', 'clock']
-        ], 'member-summary');
-      } catch (e) {
-        toast(e.message);
-      }
-    }
-
+    /* ---------- 取数 ---------- */
     async function loadOrders(append) {
       if (state.loading) return;
       state.loading = true;
@@ -198,8 +466,8 @@
       } catch (e) {
         toast(e.message);
         const box = $('#orderList');
-        if (box) box.innerHTML = '<div class="empty">' + icon('empty') + '<b>加载失败</b><p>' + esc(e.message) + '</p>'
-          + '<button class="btn" data-action="refresh">' + icon('refresh') + '重试</button></div>';
+        if (box) box.innerHTML = emptyHtml('加载失败', e.message,
+          '<button class="button" type="button" data-action="refresh">' + icon('refresh') + '重试</button>');
       } finally {
         state.loading = false;
         if (reload) reload.disabled = false;
@@ -211,7 +479,44 @@
       loadOrders();
     }
 
-    /* ===================== 渲染 ===================== */
+    /* ---------- 列表渲染 ---------- */
+    function dayKey(o) {
+      const raw = o && o.createTime ? String(o.createTime) : '';
+      const k = raw.slice(0, 10);
+      return /^\d{4}-\d{2}-\d{2}$/.test(k) ? k : '';
+    }
+    function dayHead(key, count) {
+      let label = '日期未知';
+      let week = '';
+      if (key) {
+        const p = key.split('-').map(Number);
+        const d = new Date(p[0], p[1] - 1, p[2]);
+        const now = new Date();
+        label = (p[0] === now.getFullYear() ? '' : p[0] + '年') + p[1] + '月' + p[2] + '日';
+        week = '<em>' + WEEK[d.getDay()] + '</em>';
+      }
+      return '<div class="day-head"><b>' + esc(label) + '</b>' + week
+        + '<span class="day-n">' + num(count) + ' 单</span><i></i></div>';
+    }
+    function orderRow(o) {
+      const status = num(o.status);
+      const paid = num(o.paidAmount);
+      const refunded = num(o.refundAmount);
+      return '<article class="order">'
+        + '<div class="o-id"><b class="o-no">' + esc(o.orderNo || '—') + '</b>'
+        + '<span class="o-type">' + esc(typeLabel(o.orderType)) + '</span></div>'
+        + '<div class="o-cust">' + icon('user') + '<span>' + esc(o.memberPhone ? maskPhone(o.memberPhone) : '散客') + '</span></div>'
+        + '<div class="o-money">'
+        + '<span><small>应收</small><b>' + esc(money(o.payAmount)) + '</b></span>'
+        + '<span><small>实收</small><b>' + esc(money(paid)) + '</b></span>'
+        + '<span' + (refunded > 0 ? ' class="is-refund"' : '') + '><small>' + (refunded > 0 ? '已退' : '优惠') + '</small><b>'
+        + esc(money(refunded > 0 ? refunded : o.discountAmount)) + '</b></span>'
+        + '</div>'
+        + '<div class="o-state">' + statusTag(status) + '</div>'
+        + '<time class="o-time">' + esc(dateTimeStr(o.createTime)) + '</time>'
+        + '<button class="button o-detail" type="button" data-action="detail" data-id="' + esc(o.id) + '">详情' + icon('right') + '</button>'
+        + '</article>';
+    }
     function renderList() {
       const rows = state.orders;
       const box = $('#orderList');
@@ -220,52 +525,36 @@
         const f = state.filters;
         const filtered = f.keyword || f.orderType || f.status || f.from || f.to;
         box.innerHTML = filtered
-          ? '<div class="empty">' + icon('empty') + '<b>没有匹配的订单</b><p>换个单号或放宽日期再试</p></div>'
-          : '<div class="empty">' + icon('empty') + '<b>还没有订单</b><p>在收银台开单收款后，这里会按时间倒序列出</p></div>';
+          ? emptyHtml('没有匹配的订单', '换个单号或放宽日期再试')
+          : emptyHtml('还没有订单', '在收银台开单收款后，这里会按时间倒序列出');
         return;
       }
 
-      box.innerHTML = rows.map(o => {
-        const status = num(o.status);
-        const paid = num(o.paidAmount);
-        const refunded = num(o.refundAmount);
-        return '<article class="item-card">'
-          + '<div class="item-head">'
-          + '<span class="avatar order-avatar" aria-hidden="true">单</span>'
-          + '<span class="item-title">' + esc(o.orderNo || '') + '</span>'
-          + '<span class="item-meta">' + esc(o.memberPhone ? maskPhone(o.memberPhone) : '散客') + '</span>'
-          + '<span class="spacer"></span>'
-          + '<span class="item-meta">' + esc(dateTimeStr(o.createTime)) + '</span>'
-          + '</div>'
-          + '<div class="item-grid">'
-          + '<div class="cell"><small>应收</small><b>' + esc(money(o.payAmount)) + '</b></div>'
-          + '<div class="cell"><small>实收</small><b>' + esc(money(paid)) + '</b></div>'
-          + '<div class="cell"><small>' + (refunded > 0 ? '已退' : '优惠') + '</small><b>'
-          + esc(money(refunded > 0 ? refunded : o.discountAmount)) + '</b></div>'
-          + '</div>'
-          + '<div class="item-foot">'
-          + '<span class="tag">' + esc(typeLabel(o.orderType)) + '</span>'
-          + statusTag(status)
-          + '<span class="spacer"></span>'
-          + '<button class="btn sm quiet" data-action="detail" data-id="' + esc(o.id) + '">详情</button>'
-          + '</div>'
-          + '</article>';
-      }).join('');
+      const groups = [];
+      const map = {};
+      for (const o of rows) {
+        const k = dayKey(o) || 'unknown';
+        let g = map[k];
+        if (!g) { g = map[k] = { key: k, rows: [] }; groups.push(g); }
+        g.rows.push(o);
+      }
+      box.innerHTML = groups.map((g) => dayHead(g.key === 'unknown' ? '' : g.key, g.rows.length)
+        + g.rows.map(orderRow).join('')).join('');
     }
 
-    /* ===================== 详情 ===================== */
+    /* ---------- 详情 ---------- */
     async function openDetail(id) {
       state.order = null;
-      showModal('订单详情', loadingHtml(), true);
+      openDrawer('订单详情', loadingHtml('正在读取订单明细…'));
       try {
         const o = await api('/admin/orders/' + encodeURIComponent(id));
         if (!o) {
-          showModal('订单详情', '<div class="empty">' + icon('empty') + '<b>订单不存在</b><p>可能已被删除或编号有误</p></div>', true);
+          openDrawer('订单详情', emptyHtml('订单不存在', '可能已被删除或编号有误'));
           return;
         }
         state.order = o;
         const items = o.items || [];
-        const rows = items.map(it => '<tr>'
+        const itemRows = items.map((it) => '<tr>'
           + '<td>' + esc(it.itemName || '') + '</td>'
           + '<td class="numeric">' + esc(money(it.price)) + '</td>'
           + '<td class="numeric">×' + esc(num(it.quantity)) + '</td>'
@@ -288,19 +577,19 @@
           + '<dt>建单时间</dt><dd>' + esc(dateTimeStr(o.createTime)) + '</dd>'
           + (o.remark ? '<dt>备注</dt><dd>' + esc(o.remark) + '</dd>' : '')
           + '</dl>'
-          + '<div class="detail-head"><h3>明细</h3><span class="item-meta">' + items.length + ' 项</span></div>'
+          + '<div class="section-head"><h3>明细</h3><span>' + items.length + ' 项</span></div>'
           + (items.length
-            ? '<div class="table-wrap"><table><thead><tr><th>项目</th><th class="numeric">单价</th><th class="numeric">数量</th><th class="numeric">金额</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
-            : '<div class="empty">' + icon('empty') + '<b>这单没有明细</b><p>订单里没有商品或项目行</p></div>')
+            ? '<div class="table-scroll"><table class="items-table"><thead><tr><th>项目</th><th class="numeric">单价</th><th class="numeric">数量</th><th class="numeric">金额</th></tr></thead><tbody>' + itemRows + '</tbody></table></div>'
+            : emptyHtml('这单没有明细', '订单里没有商品或项目行'))
           + refundBlock(o);
 
-        showModal('订单 ' + (o.orderNo || ''), html, true);
+        openDrawer('订单 ' + (o.orderNo || ''), html);
       } catch (e) {
-        showModal('订单详情', '<div class="empty">' + icon('empty') + '<b>读取失败</b><p>' + esc(e.message) + '</p></div>', true);
+        openDrawer('订单详情', emptyHtml('读取失败', e.message));
       }
     }
 
-    /* ===================== 退款 ===================== */
+    /* ---------- 退款 ---------- */
     /* 可退上限：实付减已退。状态不是已支付/部分退款就没有可退的。 */
     function refundable(o) {
       const status = num(o.status);
@@ -314,11 +603,10 @@
       if (!canCashier()) return '';
       const left = refundable(o);
       if (left <= 0) return '';
-      return '<div class="notice-box" style="margin:16px 0 8px">' + icon('wallet')
-        + '<span><b>退款</b> · 这单最多还能退 ' + esc(money(left))
-        + '。退款只记本店账目。支付宝收到的钱需要另到支付宝后台原路退回，两边都做完才算真正退干净。</span></div>'
-        + '<div class="drawer-ops" style="justify-content:flex-start;margin-top:8px">'
-        + '<button class="btn" id="refundBtn" data-action="refund">发起退款</button></div>';
+      return '<div class="refund-box"><div class="refund-copy">' + icon('wallet')
+        + '<p><b>退款</b> · 这单最多还能退 ' + esc(money(left))
+        + '。退款只记本店账目。支付宝收到的钱需要另到支付宝后台原路退回，两边都做完才算真正退干净。</p></div></div>'
+        + '<button class="button primary refund-go" type="button" data-action="refund">发起退款</button>';
     }
 
     function openRefund(o) {
@@ -326,7 +614,7 @@
       const payType = o.payType || '';
       const backToCard = payType === 'BALANCE';
       const willVoidCard = o.orderType === 'CARD'
-        || (o.items || []).some(it => it.itemType === 'CARD');
+        || (o.items || []).some((it) => it.itemType === 'CARD');
 
       const html = '<dl class="kv">'
         + '<dt>订单号</dt><dd>' + esc(o.orderNo || '—') + '</dd>'
@@ -346,14 +634,15 @@
         + (willVoidCard ? '<p><b>这单含卡项，全额退完卡会当场作废</b>，顾客不能再用它核销。</p>' : '')
         + '<p>退款不可撤销，金额填错只能再开单补收。</p>'
         + '</div>'
-        + '<div class="drawer-ops">'
-        + '<button class="btn" type="button" data-action="close">取消</button>'
-        + '<button class="btn primary" id="refundOk" type="button">确认退款 ' + esc(money(left)) + '</button>'
+        + '<div class="dialog-ops">'
+        + '<button class="button" type="button" data-action="close">取消</button>'
+        + '<button class="button primary" id="refundOk" type="button">确认退款 ' + esc(money(left)) + '</button>'
         + '</div>';
-      showModal('退款 · ' + (o.orderNo || ''), html, true);
+      openDrawer('退款 · ' + (o.orderNo || ''), html);
 
       const amountInput = $('#refundAmount');
       const okBtn = $('#refundOk');
+      if (!amountInput || !okBtn) return;
       const syncBtn = () => {
         const v = num(amountInput.value);
         okBtn.disabled = !(v > 0 && v <= left);
@@ -370,7 +659,8 @@
           toast('退款金额要大于 0 且不超过 ' + money(left));
           return;
         }
-        const remark = $('#refundRemark').value.trim();
+        const remarkEl = $('#refundRemark');
+        const remark = remarkEl ? remarkEl.value.trim() : '';
         const full = amount >= left;
         const tip = full
           ? '确认整单退 ' + money(amount) + '？' + (willVoidCard ? '卡会一并作废。' : '')
@@ -382,7 +672,7 @@
           const res = await api('/admin/cashier/orders/' + encodeURIComponent(o.id) + '/refund?amount='
             + encodeURIComponent(amount.toFixed(2))
             + (remark ? '&remark=' + encodeURIComponent(remark) : ''), { method: 'POST' });
-          closeModal();
+          closeDrawer();
           toast('已退 ' + money(amount) + (backToCard ? '，钱已退回储值卡' : ''));
           if (num(res && res.status) === 3) {
             toast('整单已退款，提成与积分已收回' + (willVoidCard ? '，会员卡已作废' : ''));
@@ -395,26 +685,100 @@
       });
     }
 
-    /* ===================== 事件 ===================== */
-    document.addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-action]'); if (!btn) return;
-      const action = btn.dataset.action;
-      if (action === 'refresh') { refresh(); }
-      else if (action === 'more') { loadOrders(true); }
-      else if (action === 'detail') { openDetail(btn.dataset.id); }
-      else if (action === 'refund') {
-        if (state.order) openRefund(state.order);
+    /* ---------- 顶栏抽屉：待发消息 / 我的门店 ---------- */
+    function messagesDrawer() {
+      api('/admin/dashboard?days=7').then((d) => {
+        const list = (d && d.pendingNotices) || [];
+        const total = d && d.today ? Number(d.today.pendingNoticeCount || 0) : list.length;
+        const rows = list.map((n) => {
+          const nt = NOTICE_TYPE[n.noticeType] || [n.noticeType || '消息', 'message'];
+          return '<a class="mail" href="/notices.html" style="text-decoration:none;color:inherit">'
+            + '<span class="mail-icon">' + icon(nt[1]) + '</span>'
+            + '<strong>' + esc(n.title || nt[0]) + '</strong>'
+            + '<small>' + esc(nt[0]) + ' · ' + esc(maskPhone(n.memberPhone)) + '</small>'
+            + icon('right') + '</a>';
+        }).join('');
+        openDrawer('待发消息 · ' + num(total) + ' 条',
+          (list.length ? rows : '<p class="empty-note">没有待发消息。</p>')
+          + (total > list.length ? '<p>仅列出最近 ' + list.length + ' 条，完整清单见消息中心。</p>' : '')
+          + '<a class="button" href="/notices.html">查看全部消息</a>');
+      }).catch((e) => toast(e.message));
+    }
+
+    function profileDrawer() {
+      let role = '店长';
+      try { role = ROLE_LABEL[sessionStorage.getItem('moxi.cashier.role')] || '店长'; } catch (e) {}
+      openDrawer('我的门店',
+        '<div class="info"><span>当前门店</span><strong>艾灸养生店</strong></div>'
+        + '<div class="info"><span>当前身份</span><strong>' + esc(role) + '</strong></div>'
+        + '<div class="info"><span>数据来源</span><strong>实时数据</strong></div>'
+        + '<a class="button" href="/store.html">门店资料</a>'
+        + '<button class="button" data-action="logout">退出登录</button>');
+    }
+
+    /* ---------- 事件 ---------- */
+    document.addEventListener('click', (event) => {
+      if (document.body.classList.contains('menu-open')
+          && !event.target.closest('.sidebar') && !event.target.closest('#collapse')) {
+        document.body.classList.remove('menu-open');
       }
+      const btn = event.target.closest('button'); if (!btn) return;
+      const action = btn.dataset.action;
+
+      if (action === 'collapse') {
+        if (window.matchMedia('(max-width: 980px)').matches) {
+          const open = document.body.classList.toggle('menu-open');
+          btn.setAttribute('aria-expanded', String(open));
+        } else {
+          const slim = document.body.classList.toggle('narrow');
+          btn.title = slim ? '展开菜单' : '收起菜单';
+          btn.setAttribute('aria-label', btn.title);
+          btn.setAttribute('aria-expanded', String(!slim));
+          MOXA.syncNavTitles();
+          try { localStorage.setItem('moxi.nav.narrow', slim ? '1' : '0'); } catch (e) {}
+        }
+      } else if (action === 'motion') motion(!animated);
+      else if (action === 'messages') messagesDrawer();
+      else if (action === 'profile') profileDrawer();
+      else if (action === 'close') closeDrawer();
+      else if (action === 'refresh') refresh();
+      else if (action === 'more') loadOrders(true);
+      else if (action === 'detail') openDetail(btn.dataset.id);
+      else if (action === 'refund') { if (state.order) openRefund(state.order); }
     });
 
-    const allowed = () => !window.MOXI_ROLE || MOXI_ROLE.pageAllowed(ACTIVE);
-    let shellRendered = false;
-    if (allowed()) { renderShell(); shellRendered = true; }
+    prefs.addEventListener('change', () => motion(!prefs.matches));
+
+    /* ---------- 启动 ---------- */
+    bindFilters();
+    try {
+      if (localStorage.getItem('moxi.nav.narrow') === '1') {
+        document.body.classList.add('narrow');
+        MOXA.syncNavTitles();
+        const collapseBtn = $('#collapse');
+        collapseBtn.title = '展开菜单';
+        collapseBtn.setAttribute('aria-label', '展开菜单');
+        collapseBtn.setAttribute('aria-expanded', 'false');
+      }
+      const savedMotion = localStorage.getItem('moxi.motion');
+      if (savedMotion === 'on') animated = true;
+      else if (savedMotion === 'off') animated = false;
+    } catch (e) {}
+
+    motion(animated);
+
     MOXA.initShell({ active: ACTIVE }).then(() => {
       if (window.MOXI_ROLE && !MOXI_ROLE.pageAllowed(ACTIVE)) return;
-      if (!shellRendered) { renderShell(); shellRendered = true; }
+      try {
+        const name = sessionStorage.getItem('moxi.cashier.name');
+        if (name) $('#ownerName').textContent = name;
+      } catch (e) {}
       refresh();
     });
+
+    api('/admin/dashboard?days=7').then((d) => {
+      if (d && d.today && Number(d.today.pendingNoticeCount || 0) > 0) $('#bell').classList.add('notice');
+    }).catch(() => {});
   })();
   </script>
 </body>

@@ -3,75 +3,285 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#103e35">
+  <meta name="theme-color" content="#f4f6f8">
   <title>充值规则 · 艾灸养生店</title>
   <link rel="icon" href="/assets/mark.svg">
-  <link rel="stylesheet" href="/moxa.css">
   <script src="/role-guard.js"></script>
+  <link rel="stylesheet" href="/moxa-sun.css">
+  <style>
+    /* ===== 充值规则 · 规则卡版式：顶部规则摘要 + 充→送票券卡，区别于等级阶梯与会员名册 ===== */
+    .page-top {min-width:0}
+    .page-actions {display:flex;align-items:center;gap:8px}
+
+    /* 规则摘要 */
+    .ledger {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));min-width:0;padding:15px 10px;background:#fff;border:1px solid #e6ecf0;border-radius:16px;box-shadow:0 3px 12px #2f425604,0 1px 2px #2f425604}
+    .ledger:empty {display:none}
+    .sum-cell {position:relative;display:grid;grid-template-columns:38px minmax(0,1fr);column-gap:12px;align-items:center;padding:3px 20px 3px 22px;min-width:0}
+    .sum-cell + .sum-cell:before {content:"";position:absolute;left:0;top:5px;bottom:5px;width:1px;background:linear-gradient(transparent,#a8b6c380 18%,#a8b6c380 82%,transparent)}
+    .sum-ico {grid-column:1;grid-row:1/4;width:38px;height:38px;border-radius:11px;display:grid;place-items:center}
+    .sum-ico .ico {width:19px;height:19px}
+    .sum-cell.s0 .sum-ico {background:#eaf2f9;color:#416f97}
+    .sum-cell.s1 .sum-ico {background:#e9f4f0;color:#3f7458}
+    .sum-cell.s2 .sum-ico {background:#fbf3e6;color:#a06b33}
+    .sum-label {grid-column:2;font-size:12.5px;color:var(--muted);letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .sum-value {grid-column:2;font-size:clamp(21px,1.9vw,26px);font-weight:620;letter-spacing:-.2px;line-height:1.28;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+    .sum-sub {grid-column:2;font-size:12px;color:var(--subtle);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+    /* 提示条 */
+    .notice-box {display:flex;align-items:flex-start;gap:10px;min-width:0;padding:12px 15px;border:1px solid #e6ecf0;border-radius:12px;background:#f7fafc;color:var(--muted);font-size:13px;line-height:1.7}
+    .notice-box > .ico {width:16px;height:16px;flex:none;margin-top:3px;color:#6c8ba6}
+    .notice-box .detail-link {display:inline-flex;align-items:center;gap:2px;color:var(--accent);text-decoration:none;margin-left:4px;white-space:nowrap;font-weight:500}
+    .notice-box .detail-link .ico {width:13px;height:13px}
+
+    /* 规则面板 */
+    .rules-panel {min-width:0;padding-bottom:20px}
+    .segments {display:inline-flex;background:#f1f4f7;padding:3px;border-radius:9px;gap:2px;margin-left:auto}
+    .segments button {height:29px;padding:0 12px;border-radius:7px;font-size:12.5px;color:#5d6f7f}
+    .segments button[aria-pressed="true"] {background:#fff;color:#345b7d;font-weight:600;box-shadow:0 1px 4px #32456419}
+    #countLabel {font-weight:500;gap:4px}
+    #countLabel b {font-weight:650}
+    .rules-tip {font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+    /* 规则卡（票券式：上金额、下备注与操作） */
+    .rules {display:grid;grid-template-columns:repeat(auto-fill,minmax(296px,1fr));gap:12px;min-width:0;margin-top:14px}
+    .rule-card {display:flex;flex-direction:column;gap:11px;min-width:0;padding:14px 16px 12px;border:1px solid #e6ecf0;border-radius:14px;background:#fff;box-shadow:0 1px 2px #2f425604;transition:border-color .16s,box-shadow .22s,transform .22s var(--ease)}
+    .rule-card:hover {border-color:#b9cbdc;box-shadow:0 6px 18px #2f42560f;transform:translateY(-1px)}
+    .rule-card.off {background:#fafbfc}
+    .rule-card.off .rule-pay b {color:var(--muted)}
+    .rule-card.off .rule-gift b {color:#a9b6c2}
+    .rule-top {display:flex;align-items:center;gap:8px;min-width:0}
+    .rule-top .badge {gap:4px}
+    .badge.ok {background:#e9f4f0;color:#3f7458}
+    .badge.muted {background:#f1f4f7;color:#7b8a97}
+    .rule-scope {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .rule-amount {display:flex;align-items:center;gap:10px;min-width:0;padding:12px 13px;border-radius:11px;background:#f7f9fb}
+    .rule-card.off .rule-amount {background:#f5f7f9}
+    .rule-pay,.rule-gift {display:flex;flex-direction:column;gap:2px;min-width:0}
+    .rule-pay small,.rule-gift small {font-size:11px;color:var(--muted);white-space:nowrap}
+    .rule-pay b {font-size:20px;font-weight:620;letter-spacing:-.2px;line-height:1.25;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .rule-gift {margin-left:auto;text-align:right}
+    .rule-gift b {font-size:20px;font-weight:620;letter-spacing:-.2px;line-height:1.25;color:#93602c;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .rule-arrow {flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#eaf2f9;color:#416f97}
+    .rule-arrow .ico {width:14px;height:14px}
+    .rule-divider {position:relative;height:1px;margin:0 -16px;background:repeating-linear-gradient(90deg,#dbe4eb 0 6px,transparent 6px 12px)}
+    .rule-divider:before,.rule-divider:after {content:"";position:absolute;top:-7px;width:14px;height:14px;border-radius:50%;background:#fff;border:1px solid #e6ecf0}
+    .rule-divider:before {left:-8px}
+    .rule-divider:after {right:-8px}
+    .rule-remark {font-size:12.5px;color:var(--muted);line-height:1.6;overflow-wrap:anywhere;min-height:20px}
+    .rule-remark.muted {color:#9aa8b4}
+    .rule-foot {display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);min-width:0}
+    .rule-foot .meta {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .rule-foot .button {height:32px;padding:0 10px;font-size:12.5px;border-radius:8px;flex:none}
+    .rule-foot .button .ico {width:14px;height:14px}
+    .rule-foot .danger {color:#a3452f}
+    .rule-foot .danger:hover {border-color:#e0b6aa;color:#a3452f;background:#fdf6f3}
+
+    /* 开关 */
+    .switch {position:relative;flex:none;width:36px;height:20px;border-radius:11px;background:#c6d0d8;transition:background .18s;margin-left:auto}
+    .switch:before {content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0002;transition:transform .2s var(--ease)}
+    .switch[aria-checked="true"] {background:#547d9e}
+    .switch[aria-checked="true"]:before {transform:translateX(16px)}
+    .switch:disabled {opacity:.5;cursor:default}
+
+    /* 空态 / 加载 / 失败 */
+    .state-box {display:flex;flex-direction:column;align-items:center;gap:6px;padding:46px 16px;text-align:center;color:var(--muted)}
+    .state-box .ico {width:36px;height:36px;color:#b9c7d2;stroke-width:1.3;margin-bottom:2px}
+    .state-box b {color:var(--ink);font-weight:550;font-size:14px}
+    .state-box p {font-size:13px;line-height:1.7}
+    .state-box .button {margin-top:10px}
+
+    /* 抽屉表单 */
+    .field {display:flex;flex-direction:column;gap:6px;margin-bottom:13px;min-width:0}
+    .field > span {font-size:13px;color:var(--muted);font-weight:500}
+    .field input,.field select {width:100%;height:40px;border:1px solid #dce4ea;border-radius:9px;background:#fff;padding:0 12px;font:inherit;color:var(--ink);outline:none;transition:border-color .16s,box-shadow .16s}
+    .field input:focus,.field select:focus {border-color:#7ea2bf;box-shadow:0 0 0 3px #4e7faa26}
+    .field-row {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    #detail .form-hint {margin:0 0 14px;font-size:12.5px;color:var(--muted);line-height:1.7}
+    #detail .form-error {min-height:18px;margin:6px 0 0;font-size:13px;color:#b04a35;line-height:1.6}
+    .dialog-ops {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:16px}
+    #detail .dialog-ops .button {width:auto;flex:1 1 auto;min-width:84px;margin-top:0;height:40px;padding:0 12px}
+
+    @media (max-width:980px) {
+      .page-actions {width:100%;justify-content:flex-end;flex-wrap:wrap}
+    }
+    @media (max-width:760px) {
+      .ledger {grid-template-columns:1fr;padding:6px}
+      .sum-cell {padding:12px}
+      .sum-cell + .sum-cell:before {display:none}
+      .sum-cell + .sum-cell {border-top:1px solid var(--hair)}
+      .panel-title {flex-wrap:wrap}
+      .segments {margin-left:0}
+      .rules-tip {display:none}
+    }
+    @media (max-width:560px) {
+      #detail {padding:16px 18px 22px}
+      .drawer-header {padding:14px 14px 14px 18px}
+      header .store {display:none}
+    }
+    @media (max-width:420px) {
+      .field-row {grid-template-columns:1fr}
+      .rules {grid-template-columns:1fr}
+    }
+  </style>
 </head>
 <body>
-  <aside id="sidebar" aria-label="门店管理导航">
-    <div class="brand"><img src="/assets/mark.svg" alt="" width="44" height="44"><div>艾灸养生<small>MOXA WELLNESS</small></div></div>
+  <aside class="sidebar" aria-label="门店管理导航">
+    <div class="brand"><img src="/assets/mark.svg" width="41" height="41" alt=""><div>艾灸养生<small>MOXA WELLNESS</small></div></div>
     <nav id="navigation" aria-label="主导航"></nav>
   </aside>
-  <button class="veil" data-action="menu" aria-label="收起导航"></button>
-  <div class="workspace">
-    <header class="bar">
-      <button class="icon-button" id="menu" data-action="menu" aria-label="切换导航" aria-controls="sidebar" aria-expanded="true" data-icon="menu"></button>
-      <div class="store"><span data-icon="store"></span>艾灸养生店</div>
-      <div class="demo"><i></i>实时数据</div>
-      <button class="bell icon-button" data-action="notifications" aria-label="待办提醒" data-icon="bell"></button>
-      <button class="user" data-action="account" aria-label="账号菜单" aria-haspopup="true" aria-expanded="false"><span class="userpic" data-icon="user"></span><b id="userName">店长</b><span data-icon="down"></span></button>
-      <div class="popover" id="popover" hidden></div>
+  <div class="shell">
+    <header>
+      <button class="square" id="collapse" data-action="collapse" title="收起菜单" aria-label="收起菜单" aria-expanded="true"><i data-icon="menu"></i></button>
+      <span class="divider"></span>
+      <span class="store"><i data-icon="store"></i>艾灸养生店</span><span class="demo">实时数据</span>
+      <div class="spacer"></div>
+      <button class="motion" id="motion" data-action="motion" role="switch" aria-checked="true">动效<span></span></button>
+      <button id="bell" data-action="messages" class="square" aria-label="待发消息" title="待发消息"><i data-icon="bell"></i></button>
+      <span class="divider"></span>
+      <button class="owner" data-action="profile" aria-label="我的门店"><img src="/assets/manager.svg" alt="" width="34" height="34"><b id="ownerName">店长</b><i data-icon="down"></i></button>
     </header>
-    <main id="view"></main>
-    <div class="mobile-tabs"><a href="/index.html" data-icon="dashboard">今日概览</a><a href="/members.html" data-icon="users">会员管理</a></div>
+    <main id="view">
+      <div class="page-top">
+        <h1>充值规则</h1>
+        <div class="spacer"></div>
+        <div class="page-actions">
+          <button class="square" data-action="refresh" title="刷新充值规则" aria-label="刷新充值规则"><i data-icon="refresh"></i></button>
+          <button class="button primary" id="addBtn" data-action="add" hidden><i data-icon="plus"></i>新增规则</button>
+        </div>
+      </div>
+      <section class="ledger" id="ruleSummary" aria-label="充值规则摘要">
+        <div class="sum-cell s0"><span class="sum-ico"><i data-icon="list"></i></span><span class="sum-label">规则总数</span><span class="sum-value">—<small>条</small></span><span class="sum-sub">含启用与停用</span></div>
+        <div class="sum-cell s1"><span class="sum-ico"><i data-icon="wallet"></i></span><span class="sum-label">启用中</span><span class="sum-value">—<small>条</small></span><span class="sum-sub">参与充值计算</span></div>
+        <div class="sum-cell s2"><span class="sum-ico"><i data-icon="coin"></i></span><span class="sum-label">最高赠送档</span><span class="sum-value">—</span><span class="sum-sub">还没有启用的规则</span></div>
+      </section>
+      <div class="notice-box" id="readonlyNote" hidden><i data-icon="clock"></i><span>当前账号只能查看充值规则，修改需要店长操作。</span></div>
+      <div class="notice-box"><i data-icon="wallet"></i><span>规则按充值金额等额命中：充 1000 送 150，充 1200 不会命中 1000 这档。修改只影响之后的充值单，历史记录不动。<a class="detail-link" href="/recharge.html">查看充值记录<i data-icon="right"></i></a></span></div>
+      <section class="panel rules-panel">
+        <div class="panel-title">
+          <h2>活动规则</h2>
+          <span class="badge" id="countLabel">—</span>
+          <span class="rules-tip" id="listNote"></span>
+          <div class="segments" id="statusSeg" role="group" aria-label="规则状态">
+            <button type="button" data-action="status" data-status="" aria-pressed="true">全部</button>
+            <button type="button" data-action="status" data-status="1" aria-pressed="false">启用中</button>
+            <button type="button" data-action="status" data-status="0" aria-pressed="false">已停用</button>
+          </div>
+        </div>
+        <div id="ruleList" class="rules"><div class="state-box"><b>正在读取…</b><p>充值活动规则</p></div></div>
+      </section>
+    </main>
   </div>
-  <dialog id="modal" aria-labelledby="modalTitle"></dialog>
+  <dialog id="drawer" aria-labelledby="drawerHeading">
+    <div class="drawer-header"><h2 id="drawerHeading"></h2><button class="square" data-action="close" aria-label="关闭"><i data-icon="close"></i></button></div>
+    <div id="detail"></div>
+  </dialog>
   <div id="toast" role="status" aria-live="polite"></div>
   <script src="/moxa-icons.js"></script>
   <script src="/moxa.js"></script>
   <script>
   'use strict';
   (() => {
-    const { $, $$, api, esc, num, plainMoney, toast, showModal, closeModal,
-      pageHeader, actionBtn, iconBtn, summary } = MOXA;
-    const view = $('#view');
+    const { $, $$, api, esc, num, plainMoney } = MOXA;
+    const ROLE_LABEL = { ADMIN: '店长', STORE_MANAGER: '店长', CASHIER: '收银员', THERAPIST: '技师' };
+    const NOTICE_TYPE = {
+      APPOINT_REMIND: ['预约提醒', 'clock'],
+      CARD_EXPIRE: ['次卡到期', 'calendar'],
+      CARD_EXHAUST: ['次数用尽', 'card']
+    };
     const amt = (v) => { const n = num(v); return Number.isInteger(n) ? n.toLocaleString('zh-CN') : plainMoney(n); };
     const state = { rules: [], stats: null, status: '', loading: false };
     const canEdit = () => !window.MOXI_ROLE || MOXI_ROLE.can('rechargeRule.manage');
 
-    function renderShell() {
-      const tools = iconBtn('refresh', 'refresh', '刷新充值规则')
-        + (canEdit() ? actionBtn('add', '新增规则', 'plus', 'btn primary') : '');
-      view.innerHTML = pageHeader('充值规则', tools)
-        + '<div id="ruleSummary"></div>'
-        + (canEdit() ? '' : '<div class="notice-box">' + icon('clock') + '<span>当前账号只能查看充值规则，修改需要店长操作。</span></div>')
-        + '<div class="notice-box">' + icon('wallet')
-        + '<span>规则按充值金额等额命中：充 1000 送 150，充 1200 不会命中 1000 这档。修改只影响之后的充值单，历史记录不动。'
-        + '<a class="detail-link" href="/recharge.html">查看充值记录' + icon('right') + '</a></span></div>'
-        + '<section class="panel flush">'
-        + '<div class="panel-head"><h2>活动规则</h2>'
-        + '<div class="segments" id="statusSeg" role="group" aria-label="规则状态">'
-        + [['', '全部'], ['1', '启用中'], ['0', '已停用']].map(([v, t]) =>
-          '<button data-action="status" data-status="' + v + '" aria-pressed="' + (state.status === v) + '">' + t + '</button>').join('')
-        + '</div></div>'
-        + '<div class="filter-bar"><span class="range-label" id="countLabel">—</span>'
-        + '<span class="spacer"></span><span class="range-label" id="listNote"></span></div>'
-        + '<div id="ruleList" class="item-list"><div class="record"><span><b>正在读取…</b><small>充值活动规则</small></span></div></div>'
-        + '</section>';
+    /* ---------- 提示 / 抽屉（清养版外壳的本地实现） ---------- */
+    const prefs = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let animated = !prefs.matches;
+    let toastTimer = null;
+    let closing = null;
+
+    function toast(msg) {
+      const el = $('#toast'); if (!el) return;
+      clearTimeout(toastTimer);
+      el.textContent = String(msg == null ? '' : msg);
+      el.classList.add('open');
+      toastTimer = setTimeout(() => el.classList.remove('open'), 2200);
     }
 
+    const drawer = $('#drawer');
+    function openDrawer(title, content) {
+      clearTimeout(closing); drawer.classList.remove('leaving');
+      $('#drawerHeading').textContent = title;
+      $('#detail').innerHTML = content;
+      if (!drawer.open) drawer.showModal();
+      drawer.scrollTop = 0;
+    }
+    function closeDrawer() {
+      if (!drawer.open || drawer.classList.contains('leaving')) return;
+      const finish = () => { drawer.close(); drawer.classList.remove('leaving'); };
+      if (!animated) { finish(); return; }
+      drawer.classList.add('leaving');
+      closing = setTimeout(finish, 205);
+    }
+    drawer.addEventListener('cancel', (e) => { e.preventDefault(); closeDrawer(); });
+    drawer.addEventListener('click', (e) => {
+      if (e.target === drawer && e.clientX < drawer.getBoundingClientRect().left) closeDrawer();
+    });
+
+    function motion(enabled) {
+      animated = enabled;
+      document.documentElement.dataset.motion = enabled ? 'on' : 'off';
+      $('#motion').setAttribute('aria-checked', String(enabled));
+      if (!enabled) document.getAnimations().forEach((a) => a.cancel());
+      try { localStorage.setItem('moxi.motion', enabled ? 'on' : 'off'); } catch (e) {}
+    }
+
+    /* ---------- 顶栏抽屉：待发消息 / 我的门店 ---------- */
+    function messagesDrawer() {
+      api('/admin/dashboard?days=7').then((d) => {
+        const list = (d && d.pendingNotices) || [];
+        const total = d && d.today ? Number(d.today.pendingNoticeCount || 0) : list.length;
+        const rows = list.map((n) => {
+          const nt = NOTICE_TYPE[n.noticeType] || [n.noticeType || '消息', 'message'];
+          return '<a class="mail" href="/notices.html" style="text-decoration:none;color:inherit">'
+            + '<span class="mail-icon">' + icon(nt[1]) + '</span>'
+            + '<strong>' + esc(n.title || nt[0]) + '</strong>'
+            + '<small>' + esc(nt[0]) + ' · ' + esc(MOXA.maskPhone(n.memberPhone)) + '</small>'
+            + icon('right') + '</a>';
+        }).join('');
+        openDrawer('待发消息 · ' + num(total) + ' 条',
+          (list.length ? rows : '<p class="empty-note">没有待发消息。</p>')
+          + (total > list.length ? '<p>仅列出最近 ' + list.length + ' 条，完整清单见消息中心。</p>' : '')
+          + '<a class="button" href="/notices.html">查看全部消息</a>');
+      }).catch((e) => toast(e.message));
+    }
+
+    function profileDrawer() {
+      let role = '店长';
+      try { role = ROLE_LABEL[sessionStorage.getItem('moxi.cashier.role')] || '店长'; } catch (e) {}
+      openDrawer('我的门店',
+        '<div class="info"><span>当前门店</span><strong>艾灸养生店</strong></div>'
+        + '<div class="info"><span>当前身份</span><strong>' + esc(role) + '</strong></div>'
+        + '<div class="info"><span>数据来源</span><strong>实时数据</strong></div>'
+        + '<a class="button" href="/store.html">门店资料</a>'
+        + '<button class="button" data-action="logout">退出登录</button>');
+    }
+
+    /* ---------- 规则摘要 ---------- */
     function renderSummary() {
       const el = $('#ruleSummary'); if (!el) return;
       const s = state.stats || {};
       const topGift = num(s.topGift), topThreshold = num(s.topThreshold);
-      el.innerHTML = summary([
-        ['规则总数', num(s.total), '含启用与停用', 'list'],
-        ['启用中', num(s.active), '参与充值计算', 'wallet'],
-        ['最高赠送档', topGift > 0 ? '¥' + esc(amt(topGift)) : '—',
-          topThreshold > 0 ? '充 ' + esc(amt(topThreshold)) + ' 送 ' + esc(amt(topGift)) : '还没有启用的规则', 'coin'],
-      ], 'member-summary');
+      el.innerHTML = '<div class="sum-cell s0"><span class="sum-ico">' + icon('list') + '</span>'
+        + '<span class="sum-label">规则总数</span>'
+        + '<span class="sum-value">' + num(s.total) + '<small>条</small></span>'
+        + '<span class="sum-sub">含启用与停用</span></div>'
+        + '<div class="sum-cell s1"><span class="sum-ico">' + icon('wallet') + '</span>'
+        + '<span class="sum-label">启用中</span>'
+        + '<span class="sum-value">' + num(s.active) + '<small>条</small></span>'
+        + '<span class="sum-sub">参与充值计算</span></div>'
+        + '<div class="sum-cell s2"><span class="sum-ico">' + icon('coin') + '</span>'
+        + '<span class="sum-label">最高赠送档</span>'
+        + '<span class="sum-value">' + (topGift > 0 ? '¥' + esc(amt(topGift)) : '—') + '</span>'
+        + '<span class="sum-sub">' + (topThreshold > 0 ? '充 ' + esc(amt(topThreshold)) + ' 送 ' + esc(amt(topGift)) : '还没有启用的规则') + '</span></div>';
     }
 
     async function loadStats() {
@@ -96,8 +306,8 @@
       } catch (e) {
         toast(e.message);
         const box = $('#ruleList');
-        if (box) box.innerHTML = '<div class="empty">' + icon('empty') + '<b>加载失败</b><p>' + esc(e.message) + '</p>'
-          + '<button class="btn" data-action="refresh">' + icon('refresh') + '重试</button></div>';
+        if (box) box.innerHTML = '<div class="state-box">' + icon('empty') + '<b>加载失败</b><p>' + esc(e.message) + '</p>'
+          + '<button type="button" class="button" data-action="refresh">' + icon('refresh') + '重试</button></div>';
       } finally {
         state.loading = false;
       }
@@ -105,42 +315,41 @@
 
     function refresh() { return Promise.all([loadStats(), loadRules()]); }
 
+    /* ---------- 规则卡 ---------- */
+    function ruleCard(r) {
+      const on = num(r.status) === 1;
+      const editable = canEdit();
+      return '<div class="rule-card' + (on ? '' : ' off') + '">'
+        + '<div class="rule-top">'
+        + '<span class="badge rule-scope">' + esc(r.scope || '全店通用') + '</span>'
+        + (on ? '<span class="badge ok">启用中</span>' : '<span class="badge muted">已停用</span>')
+        + '<button type="button" class="switch" role="switch" aria-checked="' + on + '" aria-label="启用或停用这条规则" data-action="toggle" data-id="' + esc(r.id) + '"'
+        + (editable ? '' : ' disabled title="当前账号只能查看"') + '></button></div>'
+        + '<div class="rule-amount">'
+        + '<div class="rule-pay"><small>充值金额</small><b>¥' + esc(amt(r.thresholdAmount)) + '</b></div>'
+        + '<span class="rule-arrow">' + icon('arrow') + '</span>'
+        + '<div class="rule-gift"><small>赠送金额</small><b>¥' + esc(amt(r.giftAmount)) + '</b></div>'
+        + '</div>'
+        + '<div class="rule-divider"></div>'
+        + '<div class="rule-remark' + (r.remark ? '' : ' muted') + '">' + esc(r.remark || '无备注') + '</div>'
+        + '<div class="rule-foot"><span class="meta">按充值金额等额命中</span><span class="spacer"></span>'
+        + (editable
+          ? '<button type="button" class="button" data-action="edit" data-id="' + esc(r.id) + '">' + icon('edit') + '编辑</button>'
+            + '<button type="button" class="button danger" data-action="delete" data-id="' + esc(r.id) + '">' + icon('close') + '删除</button>'
+          : '')
+        + '</div></div>';
+    }
+
     function renderList() {
       const box = $('#ruleList'); if (!box) return;
       const rows = state.rules;
       if (!rows.length) {
         box.innerHTML = state.status === ''
-          ? '<div class="empty">' + icon('empty') + '<b>还没有充值规则</b><p>点右上角「新增规则」创建第一条储值活动</p></div>'
-          : '<div class="empty">' + icon('empty') + '<b>这个状态下没有规则</b><p>切到「全部」看看</p></div>';
+          ? '<div class="state-box">' + icon('empty') + '<b>还没有充值规则</b><p>点右上角「新增规则」创建第一条储值活动</p></div>'
+          : '<div class="state-box">' + icon('empty') + '<b>这个状态下没有规则</b><p>切到「全部」看看</p></div>';
         return;
       }
-      const editable = canEdit();
-      box.innerHTML = rows.map(r => {
-        const on = num(r.status) === 1;
-        const title = '充 ' + amt(r.thresholdAmount) + ' 送 ' + amt(r.giftAmount);
-        return '<div class="item-card">'
-          + '<div class="item-head">'
-          + '<div><div class="item-title">' + esc(title)
-          + ' <span class="tag info">' + esc(r.scope || '全店通用') + '</span>'
-          + (on ? ' <span class="tag ok">启用中</span>' : ' <span class="tag muted">已停用</span>')
-          + '</div><div class="item-meta">按充值金额等额命中</div></div>'
-          + '<span class="spacer"></span>'
-          + '<button class="switch" role="switch" aria-checked="' + on + '" aria-label="启用或停用这条规则" data-action="toggle" data-id="' + esc(r.id) + '"'
-          + (editable ? '' : ' disabled title="当前账号只能查看"') + '></button>'
-          + '</div>'
-          + '<div class="item-grid">'
-          + '<div class="cell"><small>充值金额</small><b>' + esc(amt(r.thresholdAmount)) + '</b></div>'
-          + '<div class="cell"><small>赠送金额</small><b>' + esc(amt(r.giftAmount)) + '</b></div>'
-          + '</div>'
-          + '<div class="item-foot">'
-          + '<span class="item-meta' + (r.remark ? '' : ' muted') + '">' + esc(r.remark || '无备注') + '</span>'
-          + '<span class="spacer"></span>'
-          + (editable
-            ? '<button class="btn sm" data-action="edit" data-id="' + esc(r.id) + '">' + icon('edit') + '编辑</button>'
-              + '<button class="btn sm danger" data-action="delete" data-id="' + esc(r.id) + '">' + icon('close') + '删除</button>'
-            : '')
-          + '</div></div>';
-      }).join('');
+      box.innerHTML = rows.map(ruleCard).join('');
     }
 
     async function toggle(id, currentlyOn) {
@@ -188,10 +397,10 @@
         + '<option value="0"' + (isEdit && num(rule.status) === 0 ? ' selected' : '') + '>停用</option>'
         + '</select></label>'
         + '<p class="form-error" role="alert"></p>'
-        + '<div class="drawer-ops"><button type="button" class="btn" data-action="close">取消</button>'
-        + '<button class="btn primary" type="submit">' + (isEdit ? '保存修改' : '创建规则') + '</button></div>'
+        + '<div class="dialog-ops"><button type="button" class="button" data-action="close">取消</button>'
+        + '<button class="button primary" type="submit">' + (isEdit ? '保存修改' : '创建规则') + '</button></div>'
         + '</form>';
-      showModal(isEdit ? '编辑充值规则' : '新增充值规则', html, true);
+      openDrawer(isEdit ? '编辑充值规则' : '新增充值规则', html);
       const form = $('#rule-form'); if (!form) return;
       form.onsubmit = async (e) => {
         e.preventDefault();
@@ -208,7 +417,7 @@
           remark: form.elements.remark.value.trim() || null,
           status: Number(form.elements.status.value)
         };
-        const btn = form.querySelector('button.btn.primary');
+        const btn = form.querySelector('button.primary');
         if (btn) { btn.disabled = true; btn.textContent = '保存中…'; }
         try {
           if (isEdit) {
@@ -216,7 +425,7 @@
           } else {
             await api('/admin/recharge-rules', { method: 'POST', body: JSON.stringify(body) });
           }
-          closeModal();
+          closeDrawer();
           toast(isEdit ? '已保存' : '已创建');
           refresh();
         } catch (ex) {
@@ -226,30 +435,80 @@
       };
     }
 
-    document.addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-action]'); if (!btn) return;
+    /* ---------- 事件 ---------- */
+    document.addEventListener('click', (event) => {
+      if (document.body.classList.contains('menu-open')
+          && !event.target.closest('.sidebar') && !event.target.closest('#collapse')) {
+        document.body.classList.remove('menu-open');
+      }
+      const btn = event.target.closest('[data-action]'); if (!btn) return;
       const action = btn.dataset.action;
-      if (action === 'add') openEditor(null);
+
+      if (action === 'collapse') {
+        if (window.matchMedia('(max-width: 980px)').matches) {
+          const open = document.body.classList.toggle('menu-open');
+          btn.setAttribute('aria-expanded', String(open));
+        } else {
+          const slim = document.body.classList.toggle('narrow');
+          btn.title = slim ? '展开菜单' : '收起菜单';
+          btn.setAttribute('aria-label', btn.title);
+          btn.setAttribute('aria-expanded', String(!slim));
+          MOXA.syncNavTitles();
+          try { localStorage.setItem('moxi.nav.narrow', slim ? '1' : '0'); } catch (e) {}
+        }
+      } else if (action === 'motion') motion(!animated);
+      else if (action === 'messages') messagesDrawer();
+      else if (action === 'profile') profileDrawer();
+      else if (action === 'add') openEditor(null);
       else if (action === 'refresh') { refresh().then(() => toast('已刷新')); }
       else if (action === 'status') {
         state.status = btn.dataset.status;
         $$('#statusSeg button').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
         loadRules();
-      }
-      else if (action === 'edit') openEditor(btn.dataset.id);
+      } else if (action === 'edit') openEditor(btn.dataset.id);
       else if (action === 'delete') remove(btn.dataset.id);
       else if (action === 'toggle') {
         const rule = state.rules.find(r => String(r.id) === String(btn.dataset.id));
         if (rule) toggle(btn.dataset.id, num(rule.status) === 1);
-      }
+      } else if (action === 'close') closeDrawer();
     });
+
+    prefs.addEventListener('change', () => motion(!prefs.matches));
+
+    /* ---------- 启动 ---------- */
+    try {
+      if (localStorage.getItem('moxi.nav.narrow') === '1') {
+        document.body.classList.add('narrow');
+        MOXA.syncNavTitles();
+        const collapseBtn = $('#collapse');
+        collapseBtn.title = '展开菜单';
+        collapseBtn.setAttribute('aria-label', '展开菜单');
+        collapseBtn.setAttribute('aria-expanded', 'false');
+      }
+      const savedMotion = localStorage.getItem('moxi.motion');
+      if (savedMotion === 'on') animated = true;
+      else if (savedMotion === 'off') animated = false;
+    } catch (e) {}
+
+    motion(animated);
+
+    const addBtn = $('#addBtn');
+    if (addBtn) addBtn.hidden = !canEdit();
+    const readonlyNote = $('#readonlyNote');
+    if (readonlyNote) readonlyNote.hidden = canEdit();
 
     MOXA.initShell({ active: '/recharge-rules.html' }).then(() => {
-      renderShell();
-      load();
+      try {
+        const name = sessionStorage.getItem('moxi.cashier.name');
+        if (name) $('#ownerName').textContent = name;
+      } catch (e) {}
+      renderSummary();
+      refresh();
     });
 
-    async function load() { await Promise.all([loadStats(), loadRules()]); }
+    api('/admin/dashboard?days=7').then((d) => {
+      if (d && d.today && Number(d.today.pendingNoticeCount || 0) > 0) $('#bell').classList.add('notice');
+    }).catch(() => {});
   })();
   </script>
 </body>

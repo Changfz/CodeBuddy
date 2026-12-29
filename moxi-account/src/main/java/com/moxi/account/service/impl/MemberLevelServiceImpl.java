@@ -8,6 +8,8 @@ import com.moxi.account.mapper.MemberPointsMapper;
 import com.moxi.account.service.MemberLevelService;
 import com.moxi.common.BusinessException;
 import com.moxi.common.ErrorCode;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,9 +17,12 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
 
+/** 会员等级：折扣与积分倍率计算、按累计消费自动升级（只升不降）及档位维护。 */
 @Service
 public class MemberLevelServiceImpl extends ServiceImpl<MemberLevelMapper, MemberLevel>
         implements MemberLevelService {
+
+    private static final Logger log = LoggerFactory.getLogger(MemberLevelServiceImpl.class);
 
     private static final Long DEFAULT_STORE = 1L;
     private static final BigDecimal NO_DISCOUNT = new BigDecimal("1.00");
@@ -130,6 +135,9 @@ public class MemberLevelServiceImpl extends ServiceImpl<MemberLevelMapper, Membe
             return null;
         }
         memberPointsMapper.setLevel(memberId, target.getId());
+        log.info("会员等级升级：会员 {} 由 {} 升至 {}（累计消费 {} 元）",
+                memberId, current == null ? "普通会员" : current.getName(),
+                target.getName(), cumulativeAmount.toPlainString());
         return target;
     }
 
@@ -144,6 +152,7 @@ public class MemberLevelServiceImpl extends ServiceImpl<MemberLevelMapper, Membe
                 .eq(MemberLevel::getStoreId, store)
                 .eq(MemberLevel::getLevelNo, level.getLevelNo()));
         if (dup != null && dup > 0) {
+            log.warn("新增会员等级失败：门店 {} 第 {} 档已存在", store, level.getLevelNo());
             throw new BusinessException(ErrorCode.PARAM_ERROR,
                     "第 " + level.getLevelNo() + " 档已存在，请换一个档位序号或直接修改那一档");
         }
@@ -161,6 +170,10 @@ public class MemberLevelServiceImpl extends ServiceImpl<MemberLevelMapper, Membe
             level.setUpgradeAmount(BigDecimal.ZERO);
         }
         this.save(level);
+        log.info("会员等级新增：id={} 名称 {} 档位 {} 门槛 {} 元 折扣 {} 积分倍率 {}",
+                level.getId(), level.getName(), level.getLevelNo(),
+                level.getUpgradeAmount().toPlainString(),
+                level.getDiscountRate().toPlainString(), level.getPointsRate().toPlainString());
         return level;
     }
 
@@ -175,6 +188,8 @@ public class MemberLevelServiceImpl extends ServiceImpl<MemberLevelMapper, Membe
                 .eq(MemberLevel::getLevelNo, level.getLevelNo())
                 .ne(MemberLevel::getId, id));
         if (dup != null && dup > 0) {
+            log.warn("修改会员等级失败：门店 {} 第 {} 档已存在，等级 id={}",
+                    exist.getStoreId(), level.getLevelNo(), id);
             throw new BusinessException(ErrorCode.PARAM_ERROR,
                     "第 " + level.getLevelNo() + " 档已存在，请换一个档位序号");
         }
@@ -191,19 +206,25 @@ public class MemberLevelServiceImpl extends ServiceImpl<MemberLevelMapper, Membe
             exist.setStatus(level.getStatus());
         }
         this.updateById(exist);
+        log.info("会员等级修改：id={} 名称 {} 档位 {} 门槛 {} 元 折扣 {} 积分倍率 {}",
+                id, exist.getName(), exist.getLevelNo(),
+                exist.getUpgradeAmount().toPlainString(),
+                exist.getDiscountRate().toPlainString(), exist.getPointsRate().toPlainString());
         return exist;
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void delete(Long id) {
-        requireLevel(id);
+        MemberLevel level = requireLevel(id);
         int used = memberPointsMapper.countByLevel(id);
         if (used > 0) {
+            log.warn("删除会员等级失败：id={} 仍有 {} 位会员在该档", id, used);
             throw new BusinessException(ErrorCode.PARAM_ERROR,
                     "还有 " + used + " 位会员在这一档，先把他们调到别的等级再删");
         }
         this.removeById(id);
+        log.info("会员等级删除：id={} 名称 {} 档位 {}", id, level.getName(), level.getLevelNo());
     }
 
     @Override
@@ -215,6 +236,8 @@ public class MemberLevelServiceImpl extends ServiceImpl<MemberLevelMapper, Membe
         }
         level.setStatus(status);
         this.updateById(level);
+        log.info("会员等级状态变更：id={} 名称 {} 状态 {}（0 停用 / 1 启用）",
+                id, level.getName(), status);
         return level;
     }
 

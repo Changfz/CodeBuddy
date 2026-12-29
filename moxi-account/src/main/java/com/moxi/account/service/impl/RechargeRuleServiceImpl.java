@@ -7,15 +7,20 @@ import com.moxi.account.mapper.RechargeRuleMapper;
 import com.moxi.account.service.RechargeRuleService;
 import com.moxi.common.BusinessException;
 import com.moxi.common.ErrorCode;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.List;
 
+/** 充值规则维护：充多少送多少，按充值金额精确匹配，同店同门槛只能有一条。 */
 @Service
 public class RechargeRuleServiceImpl extends ServiceImpl<RechargeRuleMapper, RechargeRule>
         implements RechargeRuleService {
+
+    private static final Logger log = LoggerFactory.getLogger(RechargeRuleServiceImpl.class);
 
     private static final Long DEFAULT_STORE = 1L;
 
@@ -62,6 +67,8 @@ public class RechargeRuleServiceImpl extends ServiceImpl<RechargeRuleMapper, Rec
                 .eq(RechargeRule::getStoreId, store)
                 .eq(RechargeRule::getThresholdAmount, rule.getThresholdAmount()));
         if (dup != null && dup > 0) {
+            log.warn("新增充值规则失败：门店 {} 充值 {} 元的规则已存在",
+                    store, rule.getThresholdAmount().toPlainString());
             throw new BusinessException(ErrorCode.PARAM_ERROR,
                     "已有充值 " + rule.getThresholdAmount().toPlainString() + " 元的规则，请直接修改那条");
         }
@@ -73,6 +80,9 @@ public class RechargeRuleServiceImpl extends ServiceImpl<RechargeRuleMapper, Rec
             rule.setScope("全店通用");
         }
         this.save(rule);
+        log.info("充值规则新增：id={} 门店 {} 充值 {} 元送 {} 元，范围 {}",
+                rule.getId(), store, rule.getThresholdAmount().toPlainString(),
+                rule.getGiftAmount().toPlainString(), rule.getScope());
         return rule;
     }
 
@@ -88,6 +98,8 @@ public class RechargeRuleServiceImpl extends ServiceImpl<RechargeRuleMapper, Rec
                 .eq(RechargeRule::getThresholdAmount, threshold)
                 .ne(RechargeRule::getId, id));
         if (dup != null && dup > 0) {
+            log.warn("修改充值规则失败：门店 {} 充值 {} 元的规则已存在，规则 id={}",
+                    exist.getStoreId(), threshold.toPlainString(), id);
             throw new BusinessException(ErrorCode.PARAM_ERROR,
                     "已有充值 " + threshold.toPlainString() + " 元的规则，请直接修改那条");
         }
@@ -100,14 +112,20 @@ public class RechargeRuleServiceImpl extends ServiceImpl<RechargeRuleMapper, Rec
             exist.setStatus(rule.getStatus());
         }
         this.updateById(exist);
+        log.info("充值规则修改：id={} 充值 {} 元送 {} 元，范围 {}，状态 {}",
+                id, exist.getThresholdAmount().toPlainString(),
+                exist.getGiftAmount().toPlainString(), exist.getScope(), exist.getStatus());
         return exist;
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void delete(Long id) {
-        requireRule(id);
+        RechargeRule rule = requireRule(id);
         this.removeById(id);
+        log.info("充值规则删除：id={} 充值 {} 元送 {} 元",
+                id, rule.getThresholdAmount().toPlainString(),
+                rule.getGiftAmount().toPlainString());
     }
 
     @Override
@@ -119,6 +137,9 @@ public class RechargeRuleServiceImpl extends ServiceImpl<RechargeRuleMapper, Rec
         }
         rule.setStatus(status);
         this.updateById(rule);
+        log.info("充值规则状态变更：id={} 充值 {} 元送 {} 元，状态 {}（0 停用 / 1 启用）",
+                id, rule.getThresholdAmount().toPlainString(),
+                rule.getGiftAmount().toPlainString(), status);
         return rule;
     }
 

@@ -6,6 +6,7 @@ import com.moxi.appointment.entity.Appointment;
 import java.time.LocalDate;
 import java.util.List;
 
+/** 预约服务：创建、查询，以及确认/到店/取消/爽约的状态流转。 */
 public interface AppointmentService {
 
     /**
@@ -13,6 +14,7 @@ public interface AppointmentService {
      */
     Appointment create(CreateAppointmentRequest request);
 
+    /** 按 id 查预约，不存在返回 null。 */
     Appointment findById(Long id);
 
     /** 按日期查预约（店长排班视图）。 */

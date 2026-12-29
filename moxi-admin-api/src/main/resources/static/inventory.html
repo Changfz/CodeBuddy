@@ -3,53 +3,297 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#103e35">
+  <meta name="theme-color" content="#f4f6f8">
   <title>库存管理 · 艾灸养生店</title>
   <link rel="icon" href="/assets/mark.svg">
-  <link rel="stylesheet" href="/moxa.css">
   <script src="/role-guard.js"></script>
+  <link rel="stylesheet" href="/moxa-sun.css">
   <style>
-    [hidden] { display: none !important; }
-    .inv-tabs { padding: 0 var(--pad); margin-bottom: 0; }
-    .inv-tabs button { display: inline-flex; align-items: center; gap: 6px; }
-    .stock-table td.nm .spec { font-size: 12px; color: var(--muted); font-weight: 400; margin-left: 6px; }
-    .stock-table tr.low td:first-child { box-shadow: inset 2px 0 0 #a03a2b; }
-    .stock-table tr[data-action] { cursor: pointer; }
-    .stock-table tr[data-action]:hover td { background: var(--row); }
-    .low-num { color: #a03a2b; }
-    .po-row { display: grid; grid-template-columns: minmax(0, 1fr) 110px auto; gap: 10px; align-items: end; margin-top: 8px; }
-    .po-row .field { margin: 0; }
-    .po-row .btn { margin-bottom: 6px; }
+    /* ===== 库存管理 · 库存台账版式：低库存提醒条 + 库存摘要健康条 + 分类台账行 + 流水分页，与其它页区分 ===== */
+    .page-hint {display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);white-space:nowrap}
+    .page-hint .ico {width:15px;height:15px}
+    .page-actions {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .tool-note {font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:100%}
+
+    /* 低库存提醒条 */
+    /* 提醒条改成右下角浮层：出现/消失不挤动页面内容 */
+    .low-alert {position:fixed;right:22px;bottom:22px;z-index:4;width:min(400px,calc(100vw - 28px));display:flex;align-items:center;gap:12px;min-width:0;padding:12px 16px;border:1px solid #f0dfc8;border-radius:14px;background:#fdf7ee;color:#7a5626;box-shadow:0 16px 36px #2f425629}
+    .low-alert .low-ico {flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#fbf0e2;color:#a06b33}
+    .low-alert .low-ico .ico {width:18px;height:18px}
+    .low-alert .low-text {flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+    .low-alert .low-text b {font-size:13.5px;font-weight:600;color:#7a5626}
+    .low-alert .low-text small {font-size:12px;color:#96703f}
+    .low-alert .button {flex:none;height:34px;padding:0 12px;font-size:12.5px;border-color:#e9d5b8;color:#8a5f24;background:#fff}
+    .low-alert .button:hover {border-color:#d8bb92;color:#7a4f1a;background:#fffdf9}
+
+    /* 库存摘要 */
+    .inv-sum {display:flex;align-items:center;gap:22px;min-width:0;padding:16px 20px;background:#fff;border:1px solid #e6ecf0;border-radius:16px;box-shadow:0 3px 12px #2f425604,0 1px 2px #2f425604}
+    .sum-lead {flex:none;display:flex;flex-direction:column;gap:2px;padding-right:20px;border-right:1px solid var(--hair);min-width:0}
+    .sum-lead b {font-size:15px;font-weight:620;letter-spacing:.4px;white-space:nowrap}
+    .sum-lead small {font-size:11.5px;color:var(--muted);white-space:nowrap}
+    .sum-figs {flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;min-width:0}
+    .sf {display:flex;flex-direction:column;gap:2px;min-width:0}
+    .sf-label {display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .sf-label .ico {width:15px;height:15px;flex:none}
+    .sf-value {font-size:clamp(20px,1.8vw,25px);font-weight:620;line-height:1.3;letter-spacing:-.2px;white-space:nowrap;font-variant-numeric:tabular-nums}
+    .sf-value small {font-size:.6em;font-weight:500;letter-spacing:0;margin-left:2px}
+    .sf-value .unit {font-size:.6em;font-weight:500;letter-spacing:0}
+    .sf-value .cents {margin-left:0}
+    .sf > small {font-size:12px;color:var(--subtle);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .sf.warn .sf-value {color:#a1574a}
+    .health {flex:none;width:190px;display:flex;flex-direction:column;gap:6px}
+    .health-bar {display:block;height:7px;border-radius:5px;background:#fbf0e2;overflow:hidden}
+    .health-bar i {display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#6f9c84,#8fb6a0);transition:width .3s var(--ease)}
+    .health-note {font-size:11.5px;color:var(--muted);white-space:nowrap}
+
+    /* 台账面板与切换 */
+    .ledger-panel {min-width:0;padding:12px var(--pad) 20px;background:#fff;border:1px solid #e6ecf0;border-radius:16px;box-shadow:0 3px 12px #2f425604,0 1px 2px #2f425604}
+    .switcher {display:flex;gap:4px;border-bottom:1px solid var(--hair);margin:0 0 12px;min-width:0;overflow-x:auto;scrollbar-width:none}
+    .switcher::-webkit-scrollbar {display:none}
+    .switcher button {position:relative;flex:none;display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 14px;color:#5d6f7f;font-size:13.5px;border-radius:8px 8px 0 0}
+    .switcher button .ico {width:16px;height:16px;color:#7b8fa1}
+    .switcher button:hover {color:var(--accent);background:#f5f9fc}
+    .switcher button[aria-pressed="true"] {color:#2f5b80;font-weight:600}
+    .switcher button[aria-pressed="true"] .ico {color:var(--accent);stroke-width:2}
+    .switcher button[aria-pressed="true"]:after {content:"";position:absolute;left:12px;right:12px;bottom:-1px;height:2px;border-radius:2px;background:linear-gradient(90deg,#3d6486,#527c9b)}
+    .switcher .cnt {font-size:11.5px;font-weight:600;color:#6d8498;background:#eef3f7;padding:0 7px;border-radius:6px;line-height:19px;min-width:22px;text-align:center;font-variant-numeric:tabular-nums}
+    .switcher button[aria-pressed="true"] .cnt {background:#eaf2f9;color:#3f6383}
+
+    .toolbar {display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px;min-width:0}
+    .search-box {flex:0 1 280px;min-width:0;display:flex;align-items:center;gap:8px;height:38px;padding:0 12px;border:1px solid #dce4ea;border-radius:9px;background:#fff;color:#7d93a5;transition:border-color .16s,box-shadow .16s}
+    .search-box:focus-within {border-color:#7ea2bf;box-shadow:0 0 0 3px #4e7faa26}
+    .search-box .ico {width:16px;height:16px;flex:none}
+    .search-box input {flex:1;min-width:0;height:100%;border:0;outline:0;background:none;font:inherit;color:var(--ink);font-size:13.5px}
+    .search-box input::placeholder {color:#8a9aa8}
+    .seg {display:inline-flex;gap:3px;padding:4px;background:#f1f4f7;border-radius:10px;min-width:0;max-width:100%}
+    .seg button {height:30px;padding:0 12px;border-radius:7px;font-size:12.5px;color:#5d6f7f}
+    .seg button:hover {color:var(--accent)}
+    .seg button[aria-pressed="true"] {background:#fff;color:#2f5b80;font-weight:600;box-shadow:0 1px 3px #32456419}
+    .seg.wrap {flex-wrap:wrap}
+
+    /* 库存台账行 */
+    .stock-head {display:grid;grid-template-columns:minmax(0,1fr) 104px;align-items:center;margin-bottom:2px;min-width:0}
+    .head-main {display:grid;grid-template-columns:minmax(0,2.2fr) repeat(5,72px) 72px;column-gap:8px;align-items:center;padding:8px 12px;font-size:12px;color:#697988;background:#f6f8fa;border-radius:8px;min-width:0}
+    .head-main span {white-space:nowrap}
+    .head-main span:nth-child(n+2) {text-align:right}
+    .head-ops {text-align:right;font-size:12px;color:#697988;padding-right:8px}
+    .stock-list {display:flex;flex-direction:column;min-width:0}
+    .stock-row {position:relative;display:grid;grid-template-columns:minmax(0,1fr) 104px;align-items:center;border-top:1px solid #eff2f5;min-width:0}
+    .stock-row:first-child {border-top:0}
+    .stock-row.low:before {content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:3px;background:#c88c4b}
+    .row-hit {display:grid;grid-template-columns:minmax(0,2.2fr) repeat(5,72px) 72px;column-gap:8px;align-items:center;min-width:0;min-height:56px;padding:6px 12px;text-align:left;white-space:normal;border-radius:9px}
+    .row-hit:hover {background:#f6f9fc}
+    .row-hit > span {min-width:0}
+    .row-hit .nm {display:flex;flex-direction:column;gap:2px;min-width:0}
+    .row-hit .nm b {font-size:13.5px;font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .row-hit .nm small {font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .row-hit .num {display:block;text-align:right;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .row-hit .num.muted {color:var(--muted)}
+    .row-hit .st {text-align:right;white-space:nowrap}
+    .row-ops {display:flex;justify-content:flex-end;align-items:center;gap:2px;padding-right:4px}
+    .row-op {height:30px;padding:0 8px;border-radius:7px;font-size:12.5px;color:var(--accent);white-space:nowrap}
+    .row-op:hover {background:#eaf3fa}
+    .pill {display:inline-flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:500;line-height:1.3;padding:4px 8px;border-radius:7px;white-space:nowrap;background:#f1f3f5;color:#64717c}
+    .pill.on {background:#e7f1fb;color:#366789}
+    .pill.bad {background:#fbeceb;color:#a1574a}
+
+    /* 出入库流水 */
+    .flow-list {display:flex;flex-direction:column;min-width:0}
+    .flow-row {display:grid;grid-template-columns:150px minmax(0,1fr) auto;align-items:center;gap:14px;padding:12px 10px;border-top:1px solid #eff2f5;min-width:0}
+    .flow-row:first-child {border-top:0}
+    .flow-when {display:flex;flex-direction:column;gap:2px;min-width:0}
+    .flow-when b {font-size:12.5px;font-weight:550;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+    .flow-when small {font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .flow-main {display:flex;align-items:center;gap:8px;min-width:0}
+    .flow-main b {font-size:13.5px;font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+    .flow-kind {flex:none;font-size:11.5px;line-height:1.3;padding:3px 8px;border-radius:7px;background:#eef3f7;color:#4f6d86;white-space:nowrap}
+    .flow-nums {display:flex;flex-direction:column;align-items:flex-end;gap:1px;min-width:76px}
+    .flow-nums b {font-size:14px;font-weight:620;font-variant-numeric:tabular-nums;white-space:nowrap}
+    .flow-nums b.pos {color:#3f7458}
+    .flow-nums b.neg {color:#b04a35}
+    .flow-nums small {font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+
+    /* 分页 */
+    .pager {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:14px;padding-top:14px;border-top:1px solid var(--hair);font-size:13px;color:var(--muted)}
+    .pager-info b {color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+    .pager-btns {display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-left:auto}
+    .pager-btns button {min-width:32px;height:32px;padding:0 8px;border:1px solid #e3eaf0;border-radius:8px;background:#fff;color:#516679;font-size:13px;font-variant-numeric:tabular-nums}
+    .pager-btns button:hover {border-color:#b9cbdc;color:var(--accent);background:#f7fafc}
+    .pager-btns button[aria-current="page"] {background:linear-gradient(110deg,#3b6283,#4e7799);border-color:transparent;color:#fff;font-weight:600;box-shadow:0 3px 8px #30577a1f}
+    .pager-btns button .ico {width:14px;height:14px}
+    .pager-btns .ellipsis {width:20px;text-align:center;color:var(--muted)}
+
+    /* 空态 / 加载 */
+    .d-loading {display:flex;flex-direction:column;align-items:center;gap:4px;padding:42px 16px;text-align:center;color:var(--muted)}
+    .d-loading b {color:var(--ink);font-weight:550;font-size:14px}
+    .d-loading small {font-size:12.5px}
+    .empty-state {display:flex;flex-direction:column;align-items:center;gap:6px;padding:42px 16px;text-align:center;color:var(--muted)}
+    .empty-state .ico {width:36px;height:36px;color:#b9c7d2;stroke-width:1.3;margin-bottom:2px}
+    .empty-state b {color:var(--ink);font-weight:550;font-size:14px}
+    .empty-state p {font-size:13px;line-height:1.7}
+    .empty-state .button {margin-top:10px}
+
+    /* 抽屉：事实格 / 表单 / 流水 */
+    .facts {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 12px;margin:0 0 14px}
+    .fact {display:flex;flex-direction:column;gap:2px;min-width:0;padding:10px 12px;border:1px solid #eaf0f4;border-radius:10px;background:#f6f9fb}
+    .fact small {font-size:11.5px;color:var(--muted);letter-spacing:.3px}
+    .fact b {font-size:13.5px;font-weight:550;line-height:1.5;overflow-wrap:anywhere}
+    .sec-head {display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:20px 0 6px;padding-top:14px;border-top:1px solid var(--hair)}
+    .sec-head:first-child {margin-top:0;padding-top:0;border-top:0}
+    .sec-head b {font-size:13.5px;font-weight:620;letter-spacing:.3px}
+    .sec-head span {font-size:12px;color:var(--muted);text-align:right}
+    .d-hint {margin:8px 0 12px;font-size:12.5px;color:var(--muted);line-height:1.7}
+    .d-empty {display:flex;flex-direction:column;gap:2px;padding:12px 0;font-size:13px;color:var(--ink)}
+    .d-empty small {font-size:12px;color:var(--muted)}
+    .field {display:flex;flex-direction:column;gap:6px;margin-bottom:13px;min-width:0}
+    .field > span {font-size:13px;color:var(--muted);font-weight:500}
+    .field input,.field select,.field textarea {width:100%;height:40px;border:1px solid #dce4ea;border-radius:9px;background:#fff;padding:0 12px;font:inherit;color:var(--ink);outline:none;transition:border-color .16s,box-shadow .16s}
+    .field input:focus,.field select:focus,.field textarea:focus {border-color:#7ea2bf;box-shadow:0 0 0 3px #4e7faa26}
+    .field-row {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;min-width:0}
+    .dialog-ops {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:14px}
+    #detail .dialog-ops .button {width:auto;flex:1 1 auto;min-width:84px;margin-top:0;height:40px;padding:0 12px}
+    #detail .button.wide {margin-top:2px;margin-bottom:0}
+    .button.sm {height:31px;padding:0 10px;font-size:12px;border-radius:8px}
+    .button.sm .ico {width:13px;height:13px}
+
+    .rec-list {min-width:0}
+    .rec {display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid #eff2f5}
+    .rec:first-child {border-top:0}
+    .rec-main {display:flex;flex-direction:column;gap:2px;min-width:0}
+    .rec-main b {font-size:13.5px;font-weight:550;color:var(--ink)}
+    .rec-main small {font-size:12px;color:var(--muted);line-height:1.6;overflow-wrap:anywhere}
+    .rec-val {flex:none;font-size:13.5px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums;padding-top:1px}
+    .rec-val.neg {color:#b04a35}
+
+    .po-row {display:grid;grid-template-columns:minmax(0,1fr) 96px auto;gap:10px;align-items:start;min-width:0}
+    .po-row .field {margin-bottom:10px}
+    .po-row .button {margin-top:29px;height:31px}
+
+    @media (max-width:980px) {
+      .page-hint {display:none}
+      .page-actions {width:100%;justify-content:flex-end}
+      .inv-sum {flex-wrap:wrap;gap:14px}
+      .sum-lead {flex-basis:100%;border-right:0;padding-right:0}
+      .health {width:100%;flex-basis:100%}
+    }
+    @media (max-width:760px) {
+      .stock-head {display:none}
+      .stock-row {grid-template-columns:minmax(0,1fr) auto;border:1px solid #e6ecf0;border-radius:12px;margin-bottom:8px;padding:2px 4px 2px 0;background:#fff}
+      .stock-row:first-child {border-top:1px solid #e6ecf0}
+      .stock-row.low:before {top:14px;bottom:14px}
+      .row-hit {grid-template-columns:repeat(3,minmax(0,1fr));column-gap:6px;row-gap:8px;padding:12px 10px 10px 12px;min-height:0}
+      .row-hit .nm {grid-column:1/-1}
+      .row-hit .num,.row-hit .st {text-align:left}
+      .row-hit .num::before {content:attr(data-label);display:block;margin-bottom:1px;font-size:10.5px;font-weight:400;color:var(--muted);white-space:nowrap}
+      .row-hit .st::before {content:attr(data-label);display:block;margin-bottom:3px;font-size:10.5px;color:var(--muted)}
+      .row-ops {flex-direction:column;gap:4px;padding:0 6px 0 0}
+    }
+    @media (max-width:640px) {
+      .flow-row {grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:11px 4px}
+      .flow-when {grid-column:1;grid-row:1}
+      .flow-nums {grid-column:2;grid-row:1/3}
+      .flow-main {grid-column:1;grid-row:2}
+    }
+    @media (max-width:560px) {
+      .toolbar .search-box {flex:1 1 100%}
+      .toolbar .seg {flex:1 1 100%;justify-content:space-between}
+      .toolbar .seg button {flex:1}
+      .sum-figs {grid-template-columns:1fr;gap:12px}
+      .inv-sum {padding:14px 16px}
+      .low-alert {flex-wrap:wrap}
+      .low-alert {right:14px;bottom:14px}
+      .low-alert .low-text {flex-basis:calc(100% - 50px)}
+      .low-alert .button {margin-left:46px}
+      .field-row {grid-template-columns:1fr}
+      .po-row {grid-template-columns:minmax(0,1fr) 86px}
+      .po-row .button {grid-column:1/-1;justify-self:end;margin-top:0;margin-bottom:4px}
+      #detail {padding:16px 18px 22px}
+      .drawer-header {padding:14px 14px 14px 18px}
+      header .store {display:none}
+    }
   </style>
 </head>
 <body>
-  <aside id="sidebar" aria-label="门店管理导航">
-    <div class="brand"><img src="/assets/mark.svg" alt="" width="44" height="44"><div>艾灸养生<small>MOXA WELLNESS</small></div></div>
+  <aside class="sidebar" aria-label="门店管理导航">
+    <div class="brand"><img src="/assets/mark.svg" width="41" height="41" alt=""><div>艾灸养生<small>MOXA WELLNESS</small></div></div>
     <nav id="navigation" aria-label="主导航"></nav>
   </aside>
-  <button class="veil" data-action="menu" aria-label="收起导航"></button>
-  <div class="workspace">
-    <header class="bar">
-      <button class="icon-button" id="menu" data-action="menu" aria-label="切换导航" aria-controls="sidebar" aria-expanded="true" data-icon="menu"></button>
-      <div class="store"><span data-icon="store"></span>艾灸养生店</div>
-      <div class="demo"><i></i>实时数据</div>
-      <button class="bell icon-button" data-action="notifications" aria-label="待办提醒" data-icon="bell"></button>
-      <button class="user" data-action="account" aria-label="账号菜单" aria-haspopup="true" aria-expanded="false"><span class="userpic" data-icon="user"></span><b id="userName">店长</b><span data-icon="down"></span></button>
-      <div class="popover" id="popover" hidden></div>
+  <div class="shell">
+    <header>
+      <button class="square" id="collapse" data-action="collapse" title="收起菜单" aria-label="收起菜单" aria-expanded="true"><i data-icon="menu"></i></button>
+      <span class="divider"></span>
+      <span class="store"><i data-icon="store"></i>艾灸养生店</span><span class="demo">实时数据</span>
+      <div class="spacer"></div>
+      <button class="motion" id="motion" data-action="motion" role="switch" aria-checked="true">动效<span></span></button>
+      <button id="bell" data-action="messages" class="square" aria-label="待发消息" title="待发消息"><i data-icon="bell"></i></button>
+      <span class="divider"></span>
+      <button class="owner" data-action="profile" aria-label="我的门店"><img src="/assets/manager.svg" alt="" width="34" height="34"><b id="ownerName">店长</b><i data-icon="down"></i></button>
     </header>
-    <main id="view"></main>
-    <div class="mobile-tabs"><a href="/index.html" data-icon="dashboard">今日概览</a><a href="/members.html" data-icon="users">会员管理</a></div>
+    <main id="view">
+      <div class="page-top">
+        <h1>库存管理</h1>
+        <span class="page-hint"><i data-icon="box"></i>库存台账与出入库流水</span>
+        <div class="spacer"></div>
+        <div class="page-actions">
+          <button class="square" data-action="refresh" title="刷新库存" aria-label="刷新库存"><i data-icon="refresh"></i></button>
+          <button class="button primary" id="purchaseBtn" data-action="purchase" hidden><i data-icon="plus"></i>采购入库</button>
+        </div>
+      </div>
+
+      <section class="low-alert" id="lowAlert" role="status" hidden></section>
+
+      <section class="inv-sum" id="invSummary" aria-label="库存摘要">
+        <div class="sum-lead"><b>库存摘要</b><small>按成本价计</small></div>
+        <div class="sum-figs">
+          <div class="sf"><span class="sf-label"><i data-icon="wallet"></i>库存金额</span><b class="sf-value">—</b><small>正在读取…</small></div>
+          <div class="sf"><span class="sf-label"><i data-icon="box"></i>商品种类</span><b class="sf-value">—</b><small>正在读取…</small></div>
+          <div class="sf"><span class="sf-label"><i data-icon="bell"></i>低于预警线</span><b class="sf-value">—</b><small>正在读取…</small></div>
+        </div>
+        <div class="health"><span class="health-bar"><i style="width:0"></i></span><span class="health-note">正在读取库存健康度…</span></div>
+      </section>
+
+      <section class="ledger-panel">
+        <div class="switcher" role="tablist" aria-label="库存视图">
+          <button type="button" role="tab" data-action="tab" data-tab="stocks" aria-pressed="true"><i data-icon="box"></i>库存总览<span class="cnt" id="cntStocks">0</span></button>
+          <button type="button" role="tab" data-action="tab" data-tab="flow" aria-pressed="false"><i data-icon="sort"></i>出入库流水</button>
+        </div>
+        <div class="toolbar" id="stockTools">
+          <label class="search-box">
+            <i data-icon="search"></i>
+            <input id="kw" type="search" aria-label="搜索商品名称" placeholder="搜索商品名称" autocomplete="off">
+          </label>
+          <div class="seg" id="lowSeg" role="group" aria-label="库存状态筛选">
+            <button type="button" data-action="stock-state" data-state="all" aria-pressed="true">全部库存</button>
+            <button type="button" data-action="stock-state" data-state="low" aria-pressed="false">需补货</button>
+          </div>
+          <span class="spacer"></span>
+          <span class="tool-note" id="listNote"></span>
+        </div>
+        <div class="toolbar" id="flowTools" hidden>
+          <div class="seg wrap" id="typeSeg" role="group" aria-label="流水类型"></div>
+        </div>
+        <div id="listBox"><div class="d-loading"><b>正在读取…</b><small>读取库存数据</small></div></div>
+      </section>
+    </main>
   </div>
-  <dialog id="modal" aria-labelledby="modalTitle"></dialog>
+  <dialog id="drawer" aria-labelledby="drawerHeading">
+    <div class="drawer-header"><h2 id="drawerHeading"></h2><button class="square" data-action="close" aria-label="关闭"><i data-icon="close"></i></button></div>
+    <div id="detail"></div>
+  </dialog>
   <div id="toast" role="status" aria-live="polite"></div>
   <script src="/moxa-icons.js"></script>
   <script src="/moxa.js"></script>
   <script>
   'use strict';
   (() => {
-    const { $, $$, api, esc, num, fmt, plainMoney, money, currency, dateTimeStr, qty, debounce, toast, showModal, closeModal, pageHeader, actionBtn, iconBtn, summary } = MOXA;
-    const view = $('#view');
+    const { $, $$, api, esc, num, money, currency, dateTimeStr, qty, debounce } = MOXA;
     const ACTIVE = '/inventory.html';
+    const ROLE_LABEL = { ADMIN: '店长', STORE_MANAGER: '店长', CASHIER: '收银员', THERAPIST: '技师' };
+    const NOTICE_TYPE = {
+      APPOINT_REMIND: ['预约提醒', 'clock'],
+      CARD_EXPIRE: ['次卡到期', 'calendar'],
+      CARD_EXHAUST: ['次数用尽', 'card']
+    };
 
     const BIZ_LABEL = {
       PURCHASE_IN: '采购入库',
@@ -66,62 +310,120 @@
       ['STOCKTAKE', '盘点'],
       ['REFUND_IN', '退货入库']
     ];
+    const FLOW_PAGE_SIZE = 8;
+
     const state = {
       tab: 'stocks',
       keyword: '',
       bizType: '',
+      stockState: 'all',
       stocks: [],
       flow: [],
+      flowPage: 1,
       loading: false
     };
 
+    const narrow = () => window.matchMedia('(max-width: 980px)').matches;
     const canEdit = () => !window.MOXI_ROLE || MOXI_ROLE.canEdit();
     const canMoney = () => !window.MOXI_ROLE || MOXI_ROLE.canSeeMoney();
 
+    /* ---------- 提示 / 抽屉（清养版外壳的本地实现） ---------- */
+    const prefs = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let animated = !prefs.matches;
+    let toastTimer = null;
+    let closing = null;
+
+    function toast(msg) {
+      const el = $('#toast'); if (!el) return;
+      clearTimeout(toastTimer);
+      el.textContent = String(msg == null ? '' : msg);
+      el.classList.add('open');
+      toastTimer = setTimeout(() => el.classList.remove('open'), 2200);
+    }
+
+    const drawer = $('#drawer');
+    function openDrawer(title, content) {
+      clearTimeout(closing); drawer.classList.remove('leaving');
+      $('#drawerHeading').textContent = title;
+      $('#detail').innerHTML = content;
+      if (!drawer.open) drawer.showModal();
+      drawer.scrollTop = 0;
+    }
+    function closeDrawer() {
+      if (!drawer.open || drawer.classList.contains('leaving')) return;
+      const finish = () => { drawer.close(); drawer.classList.remove('leaving'); };
+      if (!animated) { finish(); return; }
+      drawer.classList.add('leaving');
+      closing = setTimeout(finish, 205);
+    }
+    drawer.addEventListener('cancel', (e) => { e.preventDefault(); closeDrawer(); });
+    drawer.addEventListener('click', (e) => {
+      if (e.target === drawer && e.clientX < drawer.getBoundingClientRect().left) closeDrawer();
+    });
+
+    function motion(enabled) {
+      animated = enabled;
+      document.documentElement.dataset.motion = enabled ? 'on' : 'off';
+      $('#motion').setAttribute('aria-checked', String(enabled));
+      if (!enabled) document.getAnimations().forEach((a) => a.cancel());
+      try { localStorage.setItem('moxi.motion', enabled ? 'on' : 'off'); } catch (e) {}
+    }
+
+    /* ---------- 顶栏抽屉：待发消息 / 我的门店 ---------- */
+    function messagesDrawer() {
+      api('/admin/dashboard?days=7').then((d) => {
+        const list = (d && d.pendingNotices) || [];
+        const total = d && d.today ? Number(d.today.pendingNoticeCount || 0) : list.length;
+        const rows = list.map((n) => {
+          const nt = NOTICE_TYPE[n.noticeType] || [n.noticeType || '消息', 'message'];
+          return '<a class="mail" href="/notices.html" style="text-decoration:none;color:inherit">'
+            + '<span class="mail-icon">' + icon(nt[1]) + '</span>'
+            + '<strong>' + esc(n.title || nt[0]) + '</strong>'
+            + '<small>' + esc(nt[0]) + '</small>'
+            + icon('right') + '</a>';
+        }).join('');
+        openDrawer('待发消息 · ' + num(total) + ' 条',
+          (list.length ? rows : '<p class="empty-note">没有待发消息。</p>')
+          + (total > list.length ? '<p>仅列出最近 ' + list.length + ' 条，完整清单见消息中心。</p>' : '')
+          + '<a class="button" href="/notices.html">查看全部消息</a>');
+      }).catch((e) => toast(e.message));
+    }
+
+    function profileDrawer() {
+      let role = '店长';
+      try { role = ROLE_LABEL[sessionStorage.getItem('moxi.cashier.role')] || '店长'; } catch (e) {}
+      openDrawer('我的门店',
+        '<div class="info"><span>当前门店</span><strong>艾灸养生店</strong></div>'
+        + '<div class="info"><span>当前身份</span><strong>' + esc(role) + '</strong></div>'
+        + '<div class="info"><span>数据来源</span><strong>实时数据</strong></div>'
+        + '<a class="button" href="/store.html">门店资料</a>'
+        + '<button class="button" data-action="logout">退出登录</button>');
+    }
+
+    /* ---------- 片段 ---------- */
     function loadingHtml(text) {
-      return '<div class="record"><span><b>' + esc(text || '正在读取…') + '</b><small>读取库存数据</small></span></div>';
+      return '<div class="d-loading"><b>' + esc(text || '正在读取…') + '</b><small>读取库存数据</small></div>';
     }
-
-    /* ===================== 外壳渲染 ===================== */
-    function renderShell() {
-      const edit = canEdit();
-      const tools = (edit ? actionBtn('purchase', '采购入库', 'plus', 'btn primary') : '')
-        + iconBtn('refresh', 'refresh', '刷新库存');
-      view.innerHTML = pageHeader('库存管理', tools)
-        + '<div id="invSummary"></div>'
-        + '<section class="panel flush">'
-        + '<div class="panel-head"><h2 id="panelTitle">库存总览</h2><span class="item-meta" id="panelNote"></span></div>'
-        + '<div class="tabs inv-tabs" role="tablist">'
-        + '<button type="button" role="tab" data-action="tab" data-tab="stocks" aria-pressed="true">库存总览<span class="item-meta" id="cntStocks"></span></button>'
-        + '<button type="button" role="tab" data-action="tab" data-tab="flow" aria-pressed="false">出入库流水</button>'
-        + '</div>'
-        + '<div class="filter-bar">'
-        + '<label class="search-box">' + icon('search')
-        + '<input id="kw" type="search" aria-label="搜索商品名称" placeholder="搜索商品名称" autocomplete="off"></label>'
-        + '<div class="segments" id="typeSeg" role="group" aria-label="流水类型" hidden>'
-        + FLOW_TYPES.map(([type, label]) => '<button type="button" data-action="flow-type" data-type="' + esc(type) + '" aria-pressed="' + (type === state.bizType) + '">' + esc(label) + '</button>').join('')
-        + '</div>'
-        + '<span class="spacer"></span>'
-        + '</div>'
-        + '<div class="table-wrap" id="tableWrap">' + loadingHtml() + '</div>'
-        + '</section>';
-
-      $('#kw').addEventListener('input', debounce((e) => {
-        state.keyword = e.target.value.trim();
-        if (state.tab === 'stocks') loadCurrent();
-      }, 260));
-      $('#invSummary').hidden = state.tab !== 'stocks';
-      $('#typeSeg').hidden = state.tab !== 'flow';
+    function emptyHtml(title, desc, action) {
+      return '<div class="empty-state">' + icon('empty') + '<b>' + esc(title) + '</b><p>' + esc(desc || '') + '</p>'
+        + (action || '') + '</div>';
     }
-
-    function setTab(tab) {
-      state.tab = tab;
-      $$('.inv-tabs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tab === tab)));
-      const summaryEl = $('#invSummary');
-      if (summaryEl) summaryEl.hidden = tab !== 'stocks';
-      const seg = $('#typeSeg');
-      if (seg) seg.hidden = tab !== 'flow';
-      loadCurrent();
+    function retryBtn() {
+      return '<button type="button" class="button" data-action="refresh">' + icon('refresh') + '重试</button>';
+    }
+    function factHtml(label, value) {
+      return '<div class="fact"><small>' + esc(label) + '</small><b>' + value + '</b></div>';
+    }
+    function pageNumbers(cur, total) {
+      if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+      const out = [1];
+      const start = Math.max(2, cur - 1);
+      const end = Math.min(total - 1, cur + 1);
+      if (start > 2) out.push('…');
+      for (let p = start; p <= end; p++) out.push(p);
+      if (end < total - 1) out.push('…');
+      out.push(total);
+      return out;
     }
 
     /* ===================== 取数 ===================== */
@@ -130,8 +432,10 @@
       state.stocks = await api('/admin/inventory/stocks' + q) || [];
       const cnt = $('#cntStocks');
       if (cnt) cnt.textContent = state.stocks.length;
-      renderKpis();
+      renderSummary();
       renderStocks();
+      renderAlert();
+      setNote();
     }
 
     async function loadFlow() {
@@ -140,6 +444,7 @@
       qs.push('limit=200');
       state.flow = await api('/admin/inventory/transactions?' + qs.join('&')) || [];
       renderFlow();
+      setNote();
     }
 
     async function loadCurrent() {
@@ -152,9 +457,8 @@
         else await loadFlow();
       } catch (e) {
         toast(e.message);
-        const box = $('#tableWrap');
-        if (box) box.innerHTML = '<div class="empty">' + icon('empty') + '<b>加载失败</b><p>' + esc(e.message) + '</p>'
-          + '<button class="btn" data-action="refresh">' + icon('refresh') + '重试</button></div>';
+        const box = $('#listBox');
+        if (box) box.innerHTML = emptyHtml('加载失败', e.message, retryBtn());
       } finally {
         state.loading = false;
         if (reload) reload.disabled = false;
@@ -162,114 +466,152 @@
     }
 
     /* ===================== 渲染 ===================== */
-    function renderKpis() {
-      const el = $('#invSummary');
-      if (!el) return;
+    function setNote() {
+      const note = $('#listNote'); if (!note) return;
+      if (state.tab === 'flow') note.textContent = state.flow.length ? '最近 ' + state.flow.length + ' 条流水' : '';
+      else note.textContent = state.stocks.length ? '点开一行盘点或查看该商品流水' : '';
+    }
+
+    function renderSummary() {
+      const el = $('#invSummary'); if (!el) return;
       const rows = state.stocks;
       const kinds = rows.length;
       const totalQty = rows.reduce((s, r) => s + num(r.quantity), 0);
       const totalValue = rows.reduce((s, r) => s + num(r.stockValue), 0);
-      const low = rows.filter(r => r.belowWarn).length;
+      const low = rows.filter((r) => r.belowWarn).length;
       const moneyOk = canMoney();
-      el.innerHTML = summary([
-        ['库存金额', moneyOk ? currency(totalValue) : '—', moneyOk ? '按成本价计' : '当前账号不显示营业额', 'wallet'],
-        ['商品种类', kinds + '<small>种</small>', '合计 ' + esc(qty(totalQty)) + ' 件在库', 'box'],
-        ['低于预警线', '<span class="' + (low ? 'low-num' : '') + '">' + low + '</span>', low ? '需要补货' : '暂无预警', 'bell']
-      ], 'member-summary');
+      const good = Math.max(0, kinds - low);
+      const pct = kinds ? Math.round(good / kinds * 100) : 0;
+      el.innerHTML = '<div class="sum-lead"><b>库存摘要</b><small>按成本价计</small></div>'
+        + '<div class="sum-figs">'
+        + '<div class="sf"><span class="sf-label">' + icon('wallet') + '库存金额</span>'
+        + '<b class="sf-value">' + (moneyOk ? currency(totalValue) : '—') + '</b>'
+        + '<small>' + (moneyOk ? '按成本价计' : '当前账号不显示营业额') + '</small></div>'
+        + '<div class="sf"><span class="sf-label">' + icon('box') + '商品种类</span>'
+        + '<b class="sf-value">' + kinds + '<small class="unit">种</small></b>'
+        + '<small>合计 ' + esc(qty(totalQty)) + ' 件在库</small></div>'
+        + '<div class="sf' + (low ? ' warn' : '') + '"><span class="sf-label">' + icon('bell') + '低于预警线</span>'
+        + '<b class="sf-value">' + low + '<small class="unit">种</small></b>'
+        + '<small>' + (low ? '需要补货' : '暂无预警') + '</small></div>'
+        + '</div>'
+        + '<div class="health"><span class="health-bar"><i style="width:' + pct + '%"></i></span>'
+        + '<span class="health-note">充足 ' + good + ' 种 · 需补货 ' + low + ' 种</span></div>';
+    }
+
+    function renderAlert() {
+      const el = $('#lowAlert'); if (!el) return;
+      const low = state.stocks.filter((r) => r.belowWarn).length;
+      const show = state.tab === 'stocks' && low > 0;
+      el.hidden = !show;
+      if (!show) { el.innerHTML = ''; return; }
+      const lowMode = state.stockState === 'low';
+      el.innerHTML = '<span class="low-ico">' + icon('bell') + '</span>'
+        + '<span class="low-text"><b>' + low + ' 个商品低于预警线</b><small>建议尽快采购补货，或点开对应商品盘点核对</small></span>'
+        + '<button type="button" class="button" data-action="stock-state" data-state="' + (lowMode ? 'all' : 'low') + '">'
+        + (lowMode ? '查看全部库存' : '只看需补货') + '</button>';
+    }
+
+    function stockRow(r) {
+      return '<div class="stock-row' + (r.belowWarn ? ' low' : '') + '">'
+        + '<button type="button" class="row-hit" data-action="stock" data-sku="' + esc(r.skuId) + '">'
+        + '<span class="nm"><b>' + esc(r.skuName) + '</b>' + (r.spec ? '<small>' + esc(r.spec) + '</small>' : '') + '</span>'
+        + '<span class="num" data-label="现有">' + esc(qty(r.quantity)) + '</span>'
+        + '<span class="num muted" data-label="锁定">' + (num(r.lockedQuantity) ? esc(qty(r.lockedQuantity)) : '—') + '</span>'
+        + '<span class="num" data-label="可用">' + esc(qty(r.available)) + '</span>'
+        + '<span class="num muted" data-label="预警线">' + (num(r.warnStock) ? esc(num(r.warnStock)) : '—') + '</span>'
+        + '<span class="num" data-label="成本金额">' + esc(money(r.stockValue)) + '</span>'
+        + '<span class="st" data-label="状态">' + (r.belowWarn ? '<span class="pill bad">需补货</span>' : '<span class="pill on">充足</span>') + '</span>'
+        + '</button>'
+        + '<span class="row-ops">'
+        + '<button type="button" class="row-op" data-action="stock" data-sku="' + esc(r.skuId) + '">盘点</button>'
+        + '<button type="button" class="row-op" data-action="stock-flow" data-sku="' + esc(r.skuId) + '">流水</button>'
+        + '</span>'
+        + '</div>';
     }
 
     function renderStocks() {
-      const title = $('#panelTitle');
-      if (title) title.textContent = '库存总览';
-      const rows = state.stocks;
-      const note = $('#panelNote');
-      if (note) note.textContent = rows.length ? '点行盘点或查流水' : '';
-      const box = $('#tableWrap');
-      if (!box) return;
-
-      if (!rows.length) {
-        box.innerHTML = '<div class="empty">' + icon('empty') + '<b>没有符合条件的商品</b><p>换个关键词再试</p></div>';
+      const box = $('#listBox'); if (!box) return;
+      if (!state.stocks.length) {
+        box.innerHTML = emptyHtml('没有符合条件的商品', '换个关键词再试');
         return;
       }
+      const rows = state.stocks.filter((r) => state.stockState !== 'low' || r.belowWarn);
+      if (!rows.length) {
+        box.innerHTML = emptyHtml('没有需要补货的商品', '当前筛选下库存都充足，或换个关键词再试');
+        return;
+      }
+      box.innerHTML = '<div class="stock-head"><span class="head-main">'
+        + '<span>商品</span><span>现有</span><span>锁定</span><span>可用</span><span>预警线</span><span>成本金额</span><span>状态</span>'
+        + '</span><span class="head-ops">操作</span></div>'
+        + '<div class="stock-list">' + rows.map(stockRow).join('') + '</div>';
+    }
 
-      box.innerHTML = '<table class="stock-table"><thead><tr>'
-        + '<th>商品</th><th class="numeric">现有</th><th class="numeric">锁定</th><th class="numeric">可用</th>'
-        + '<th class="numeric">预警线</th><th class="numeric">成本金额</th><th>状态</th></tr></thead><tbody>'
-        + rows.map(r => '<tr class="' + (r.belowWarn ? 'low ' : '') + '" data-action="stock" data-sku="' + esc(r.skuId) + '">'
-          + '<td class="nm">' + esc(r.skuName) + (r.spec ? '<span class="spec">' + esc(r.spec) + '</span>' : '') + '</td>'
-          + '<td class="numeric">' + esc(qty(r.quantity)) + '</td>'
-          + '<td class="numeric muted">' + (num(r.lockedQuantity) ? esc(qty(r.lockedQuantity)) : '—') + '</td>'
-          + '<td class="numeric">' + esc(qty(r.available)) + '</td>'
-          + '<td class="numeric muted">' + (num(r.warnStock) ? esc(num(r.warnStock)) : '—') + '</td>'
-          + '<td class="numeric">' + esc(money(r.stockValue)) + '</td>'
-          + '<td>' + (r.belowWarn ? '<span class="tag bad">需补货</span>' : '<span class="tag ok">充足</span>') + '</td>'
-          + '</tr>').join('')
-        + '</tbody></table>';
+    function flowRow(t) {
+      const d = num(t.changeQty);
+      return '<div class="flow-row">'
+        + '<span class="flow-when"><b>' + esc(dateTimeStr(t.createTime)) + '</b><small>' + esc(t.operator || '—') + '</small></span>'
+        + '<span class="flow-main"><b>' + esc(t.skuName) + '</b><span class="flow-kind">' + esc(BIZ_LABEL[t.bizType] || t.bizType) + '</span></span>'
+        + '<span class="flow-nums"><b class="' + (d >= 0 ? 'pos' : 'neg') + '">' + (d >= 0 ? '+' : '') + esc(qty(d)) + '</b>'
+        + '<small>' + esc(qty(t.beforeQty)) + ' → ' + esc(qty(t.afterQty)) + '</small></span>'
+        + '</div>';
+    }
+
+    function flowPager(total, pages) {
+      const nums = pageNumbers(state.flowPage, pages);
+      return '<div class="pager"><span class="pager-info">共 <b>' + num(total) + '</b> 条流水 · 每页 ' + FLOW_PAGE_SIZE + ' 条</span>'
+        + '<div class="pager-btns">'
+        + '<button type="button" aria-label="上一页" data-action="page" data-index="' + (state.flowPage - 1) + '"' + (state.flowPage <= 1 ? ' disabled' : '') + '>' + icon('left') + '</button>'
+        + nums.map((p) => p === '…'
+          ? '<span class="ellipsis">…</span>'
+          : '<button type="button" data-action="page" data-index="' + p + '"' + (state.flowPage === p ? ' aria-current="page"' : '') + '>' + p + '</button>').join('')
+        + '<button type="button" aria-label="下一页" data-action="page" data-index="' + (state.flowPage + 1) + '"' + (state.flowPage >= pages ? ' disabled' : '') + '>' + icon('right') + '</button>'
+        + '</div></div>';
     }
 
     function renderFlow() {
-      const title = $('#panelTitle');
-      if (title) title.textContent = '出入库流水';
-      const note = $('#panelNote');
-      if (note) note.textContent = state.flow.length ? '最近 ' + state.flow.length + ' 条' : '';
-      const box = $('#tableWrap');
-      if (!box) return;
-
+      const box = $('#listBox'); if (!box) return;
       if (!state.flow.length) {
-        box.innerHTML = '<div class="empty">' + icon('empty') + '<b>还没有库存变动记录</b><p>采购入库或盘点后会记在这里</p></div>';
+        box.innerHTML = emptyHtml('还没有库存变动记录', '采购入库或盘点后会记在这里');
         return;
       }
-
-      box.innerHTML = '<table><thead><tr>'
-        + '<th>时间</th><th>商品</th><th>类型</th><th class="numeric">变动</th>'
-        + '<th class="numeric">变动前</th><th class="numeric">变动后</th><th>操作人</th></tr></thead><tbody>'
-        + state.flow.map(t => {
-          const d = num(t.changeQty);
-          return '<tr>'
-            + '<td class="muted">' + esc(dateTimeStr(t.createTime)) + '</td>'
-            + '<td>' + esc(t.skuName) + '</td>'
-            + '<td><span class="tag">' + esc(BIZ_LABEL[t.bizType] || t.bizType) + '</span></td>'
-            + '<td class="numeric" style="font-weight:600;color:' + (d >= 0 ? '#14694c' : '#a03a2b') + '">'
-            + (d >= 0 ? '+' : '') + esc(qty(d)) + '</td>'
-            + '<td class="numeric muted">' + esc(qty(t.beforeQty)) + '</td>'
-            + '<td class="numeric">' + esc(qty(t.afterQty)) + '</td>'
-            + '<td class="muted">' + esc(t.operator || '—') + '</td>'
-            + '</tr>';
-        }).join('')
-        + '</tbody></table>';
+      const pages = Math.max(1, Math.ceil(state.flow.length / FLOW_PAGE_SIZE));
+      if (state.flowPage > pages) state.flowPage = pages;
+      if (state.flowPage < 1) state.flowPage = 1;
+      const slice = state.flow.slice((state.flowPage - 1) * FLOW_PAGE_SIZE, state.flowPage * FLOW_PAGE_SIZE);
+      box.innerHTML = '<div class="flow-list">' + slice.map(flowRow).join('') + '</div>'
+        + flowPager(state.flow.length, pages);
     }
 
     /* ---------- 盘点抽屉 ---------- */
-    function openStock(skuId) {
-      const r = state.stocks.find(x => String(x.skuId) === String(skuId));
+    function openStock(skuId, scrollFlow) {
+      const r = state.stocks.find((x) => String(x.skuId) === String(skuId));
       if (!r) return;
-      const html = '<dl class="kv">'
-        + '<dt>规格</dt><dd>' + esc(r.spec || '—') + '</dd>'
-        + '<dt>条码</dt><dd>' + esc(r.barcode || '—') + '</dd>'
-        + '<dt>现有 / 可用</dt><dd>' + esc(qty(r.quantity)) + ' / ' + esc(qty(r.available)) + '</dd>'
-        + '<dt>成本 / 售价</dt><dd>' + esc(money(r.costPrice)) + ' / ' + esc(money(r.price)) + '</dd>'
-        + '<dt>库存金额</dt><dd>' + esc(money(r.stockValue)) + '</dd>'
-        + '</dl>'
-        + '<div class="field-row">'
-        + '<label class="field"><span>盘点后数量</span>'
-        + '<input id="adjQty" type="number" min="0" step="1" value="' + esc(qty(r.quantity)) + '"></label>'
-        + '<label class="field"><span>备注</span>'
-        + '<input id="adjNote" type="text" placeholder="如：月末盘点、破损报废"></label>'
+      const html = '<div class="facts">'
+        + factHtml('规格', esc(r.spec || '—'))
+        + factHtml('条码', esc(r.barcode || '—'))
+        + factHtml('现有 / 可用', esc(qty(r.quantity)) + ' / ' + esc(qty(r.available)))
+        + factHtml('成本 / 售价', esc(money(r.costPrice)) + ' / ' + esc(money(r.price)))
+        + factHtml('库存金额', esc(money(r.stockValue)))
         + '</div>'
-        + '<button class="btn primary" id="doAdjust" type="button" style="width:100%">提交盘点</button>'
-        + '<p class="form-hint">按差额生成一条盘点流水，不直接改写库存数字，账才对得上。</p>'
-        + '<div class="panel-head" style="min-height:auto;padding:16px 0 6px">'
-        + '<h2>近期流水</h2><span class="item-meta" id="drawerFlowNote"></span></div>'
-        + '<div id="drawerFlow">' + loadingHtml('读取中…') + '</div>';
-      showModal(r.skuName, html, true);
+        + '<div class="field-row">'
+        + '<label class="field"><span>盘点后数量</span><input id="adjQty" type="number" min="0" step="1" value="' + esc(qty(r.quantity)) + '"></label>'
+        + '<label class="field"><span>备注</span><input id="adjNote" type="text" placeholder="如：月末盘点、破损报废"></label>'
+        + '</div>'
+        + '<button class="button primary wide" id="doAdjust" type="button">提交盘点</button>'
+        + '<p class="d-hint">按差额生成一条盘点流水，不直接改写库存数字，账才对得上。</p>'
+        + '<div class="sec-head"><b>近期流水</b><span id="drawerFlowNote"></span></div>'
+        + '<div id="drawerFlow" class="rec-list">' + loadingHtml('读取中…') + '</div>';
+      openDrawer(r.skuName, html);
 
-      $('#doAdjust').addEventListener('click', async () => {
+      $('#doAdjust').onclick = async () => {
         const targetQuantity = $('#adjQty').value;
         const remark = $('#adjNote').value.trim();
         if (targetQuantity === '' || Number(targetQuantity) < 0) {
           toast('请填写不小于 0 的数量');
           return;
         }
+        const btn = $('#doAdjust');
+        if (btn) btn.disabled = true;
         try {
           const res = await api('/admin/inventory/stocks/' + encodeURIComponent(r.skuId) + '/adjust'
             + '?targetQuantity=' + encodeURIComponent(targetQuantity)
@@ -277,11 +619,20 @@
           if (res && res.changed === false) toast('数量没有变化');
           else toast('盘点完成，已记一条流水');
           await loadStocks();
-          openStock(r.skuId);
-        } catch (e) { toast(e.message); }
-      });
+          const fresh = state.stocks.find((x) => String(x.skuId) === String(r.skuId));
+          if (fresh) openStock(fresh.skuId, scrollFlow);
+          else closeDrawer();
+        } catch (e) {
+          toast(e.message);
+          if (btn) btn.disabled = false;
+        }
+      };
 
       loadDrawerFlow(r.skuId);
+      if (scrollFlow) {
+        const flowBox = $('#drawerFlow');
+        if (flowBox) flowBox.scrollIntoView({ block: 'start' });
+      }
     }
 
     async function loadDrawerFlow(skuId) {
@@ -292,18 +643,18 @@
         if (!box) return;
         if (note) note.textContent = rows.length ? rows.length + ' 条' : '';
         if (!rows.length) {
-          box.innerHTML = '<div class="record"><span><b>暂无变动</b><small>这个商品还没有库存流水</small></span></div>';
+          box.innerHTML = '<div class="d-empty">暂无变动<small>这个商品还没有库存流水</small></div>';
           return;
         }
-        box.innerHTML = rows.map(t => {
+        box.innerHTML = rows.map((t) => {
           const d = num(t.changeQty);
           const caption = dateTimeStr(t.createTime).slice(5) + ' · ' + (t.remark || t.operator || '—');
-          return '<div class="record"><span><b>' + esc(BIZ_LABEL[t.bizType] || t.bizType) + '</b><small>' + esc(caption)
-            + '</small></span><b class="' + (d >= 0 ? '' : 'neg') + '">' + (d >= 0 ? '+' : '') + esc(qty(d)) + '</b></div>';
+          return '<div class="rec"><span class="rec-main"><b>' + esc(BIZ_LABEL[t.bizType] || t.bizType) + '</b><small>' + esc(caption)
+            + '</small></span><b class="rec-val' + (d >= 0 ? '' : ' neg') + '">' + (d >= 0 ? '+' : '') + esc(qty(d)) + '</b></div>';
         }).join('');
       } catch (e) {
         const box = $('#drawerFlow');
-        if (box) box.innerHTML = '<div class="record"><span><b>读取失败</b><small>' + esc(e.message) + '</small></span></div>';
+        if (box) box.innerHTML = '<div class="d-empty">读取失败<small>' + esc(e.message) + '</small></div>';
       }
     }
 
@@ -313,38 +664,42 @@
         toast('没有可选商品，先确认库存总览已加载');
         return;
       }
-      const html = '<p class="form-hint" style="margin-top:0">一次提交整单，任何一行出错都不会入库；每行数量按库存单位填。</p>'
+      const html = '<p class="d-hint" style="margin-top:0">一次提交整单，任何一行出错都不会入库；每行数量按库存单位填。</p>'
         + '<div id="poRows"></div>'
-        + '<div class="toolbar-line" style="margin-bottom:0"><button class="btn quiet sm" id="addPoRow" type="button">' + icon('plus') + '加一行</button></div>'
-        + '<label class="field"><span>备注</span>'
-        + '<input id="poNote" type="text" placeholder="如：供应商补货"></label>'
-        + '<div class="drawer-ops">'
-        + '<button class="btn quiet" type="button" data-action="close">取消</button>'
-        + '<button class="btn primary" id="doPurchase" type="button">提交采购入库</button>'
+        + '<div class="toolbar" style="margin:2px 0 10px"><button class="button sm" id="addPoRow" type="button">' + icon('plus') + '加一行</button></div>'
+        + '<label class="field"><span>备注</span><input id="poNote" type="text" placeholder="如：供应商补货"></label>'
+        + '<div class="dialog-ops">'
+        + '<button class="button" type="button" data-action="close">取消</button>'
+        + '<button class="button primary" id="doPurchase" type="button">提交采购入库</button>'
         + '</div>';
-      showModal('采购入库', html, true);
+      openDrawer('采购入库', html);
 
       addPoRow();
-      $('#addPoRow').addEventListener('click', addPoRow);
+      $('#addPoRow').onclick = addPoRow;
 
-      $('#doPurchase').addEventListener('click', async () => {
+      $('#doPurchase').onclick = async () => {
         const items = [];
-        $$('#poRows .po-row').forEach(row => {
+        $$('#poRows .po-row').forEach((row) => {
           const skuId = row.querySelector('.po-sku').value;
           const quantity = row.querySelector('.po-qty').value;
           if (skuId && Number(quantity) > 0) items.push({ skuId: skuId, quantity: quantity });
         });
         if (!items.length) { toast('至少填一行商品与数量'); return; }
+        const btn = $('#doPurchase');
+        if (btn) btn.disabled = true;
         try {
           const res = await api('/admin/inventory/purchase', {
             method: 'POST',
             body: JSON.stringify({ items: items, remark: $('#poNote').value.trim() })
           });
           toast('采购入库完成，单号 ' + (res && res.bizNo ? res.bizNo : ''));
-          closeModal();
+          closeDrawer();
           await loadCurrent();
-        } catch (e) { toast(e.message); }
-      });
+        } catch (e) {
+          toast(e.message);
+          if (btn) btn.disabled = false;
+        }
+      };
     }
 
     function addPoRow() {
@@ -352,38 +707,133 @@
       if (!wrap) return;
       const div = document.createElement('div');
       div.className = 'po-row';
-      const opts = state.stocks.map(s =>
-        '<option value="' + esc(s.skuId) + '">' + esc(s.skuName) + (s.spec ? '（' + esc(s.spec) + '）' : '') + '</option>'
-      ).join('');
+      const opts = state.stocks.map((s) =>
+        '<option value="' + esc(s.skuId) + '">' + esc(s.skuName) + (s.spec ? '（' + esc(s.spec) + '）' : '') + '</option>').join('');
       div.innerHTML = '<label class="field"><span>商品</span><select class="po-sku">' + opts + '</select></label>'
         + '<label class="field"><span>数量</span><input class="po-qty" type="number" min="1" step="1" value="1"></label>'
-        + '<button class="btn sm quiet" type="button" data-delrow>移除</button>';
+        + '<button class="button sm" type="button" data-delrow>移除</button>';
       div.querySelector('[data-delrow]').addEventListener('click', () => {
         if (wrap.querySelectorAll('.po-row').length > 1) div.remove();
       });
       wrap.appendChild(div);
     }
 
+    /* ===================== 视图切换与筛选 ===================== */
+    function renderTypeSeg() {
+      const el = $('#typeSeg'); if (!el) return;
+      el.innerHTML = FLOW_TYPES.map(([type, label]) =>
+        '<button type="button" data-action="flow-type" data-type="' + esc(type) + '" aria-pressed="' + (type === state.bizType) + '">' + esc(label) + '</button>').join('');
+    }
+
+    function setTab(tab) {
+      state.tab = tab;
+      $$('.switcher button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tab === tab)));
+      const summaryEl = $('#invSummary'); if (summaryEl) summaryEl.hidden = tab !== 'stocks';
+      const stockTools = $('#stockTools'); if (stockTools) stockTools.hidden = tab !== 'stocks';
+      const flowTools = $('#flowTools'); if (flowTools) flowTools.hidden = tab !== 'flow';
+      const alertEl = $('#lowAlert'); if (alertEl && tab !== 'stocks') { alertEl.hidden = true; alertEl.innerHTML = ''; }
+      loadCurrent();
+    }
+
+    function setStockState(next) {
+      state.stockState = next === 'low' ? 'low' : 'all';
+      $$('#lowSeg button[data-state]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.state === state.stockState)));
+      if (state.tab !== 'stocks') { setTab('stocks'); return; }
+      renderStocks();
+      renderAlert();
+    }
+
+    function goFlowPage(idx) {
+      if (state.tab !== 'flow') return;
+      const pages = Math.max(1, Math.ceil(state.flow.length / FLOW_PAGE_SIZE));
+      if (!Number.isFinite(idx) || idx < 1 || idx > pages) return;
+      state.flowPage = idx;
+      renderFlow();
+      if (narrow()) {
+        const box = $('#listBox');
+        if (box) box.scrollIntoView({ block: 'start' });
+      }
+    }
+
     /* ===================== 事件 ===================== */
-    document.addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-action]'); if (!btn) return;
+    document.addEventListener('click', (event) => {
+      if (document.body.classList.contains('menu-open')
+          && !event.target.closest('.sidebar') && !event.target.closest('#collapse')) {
+        document.body.classList.remove('menu-open');
+      }
+      const btn = event.target.closest('[data-action]'); if (!btn) return;
       const action = btn.dataset.action;
-      if (action === 'refresh') { loadCurrent(); }
+
+      if (action === 'collapse') {
+        if (window.matchMedia('(max-width: 980px)').matches) {
+          const open = document.body.classList.toggle('menu-open');
+          btn.setAttribute('aria-expanded', String(open));
+        } else {
+          const slim = document.body.classList.toggle('narrow');
+          btn.title = slim ? '展开菜单' : '收起菜单';
+          btn.setAttribute('aria-label', btn.title);
+          btn.setAttribute('aria-expanded', String(!slim));
+          MOXA.syncNavTitles();
+          try { localStorage.setItem('moxi.nav.narrow', slim ? '1' : '0'); } catch (e) {}
+        }
+      } else if (action === 'motion') motion(!animated);
+      else if (action === 'messages') messagesDrawer();
+      else if (action === 'profile') profileDrawer();
+      else if (action === 'close') closeDrawer();
+      else if (action === 'refresh') loadCurrent();
       else if (action === 'purchase') { if (canEdit()) openPurchase(); }
       else if (action === 'tab') { if (btn.dataset.tab !== state.tab) setTab(btn.dataset.tab); }
       else if (action === 'flow-type') {
-        state.bizType = btn.dataset.type;
-        $$('#typeSeg button').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+        state.bizType = btn.dataset.type || '';
+        state.flowPage = 1;
+        $$('#typeSeg button').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
         loadCurrent();
       }
-      else if (action === 'stock') { openStock(btn.dataset.sku); }
+      else if (action === 'stock-state') setStockState(btn.dataset.state);
+      else if (action === 'stock') openStock(btn.dataset.sku, false);
+      else if (action === 'stock-flow') openStock(btn.dataset.sku, true);
+      else if (action === 'page') goFlowPage(Number(btn.dataset.index));
     });
+
+    $('#kw').addEventListener('input', debounce((e) => {
+      state.keyword = e.target.value.trim();
+      if (state.tab === 'stocks') loadCurrent();
+    }, 260));
+
+    prefs.addEventListener('change', () => motion(!prefs.matches));
+
+    /* ---------- 启动 ---------- */
+    try {
+      if (localStorage.getItem('moxi.nav.narrow') === '1') {
+        document.body.classList.add('narrow');
+        MOXA.syncNavTitles();
+        const collapseBtn = $('#collapse');
+        collapseBtn.title = '展开菜单';
+        collapseBtn.setAttribute('aria-label', '展开菜单');
+        collapseBtn.setAttribute('aria-expanded', 'false');
+      }
+      const savedMotion = localStorage.getItem('moxi.motion');
+      if (savedMotion === 'on') animated = true;
+      else if (savedMotion === 'off') animated = false;
+    } catch (e) {}
+
+    motion(animated);
+
+    { const btn = $('#purchaseBtn'); if (btn) btn.hidden = !canEdit(); }
 
     MOXA.initShell({ active: ACTIVE }).then(() => {
       if (window.MOXI_ROLE && !MOXI_ROLE.pageAllowed(ACTIVE)) return;
-      renderShell();
+      try {
+        const name = sessionStorage.getItem('moxi.cashier.name');
+        if (name) $('#ownerName').textContent = name;
+      } catch (e) {}
+      renderTypeSeg();
       loadCurrent();
     });
+
+    api('/admin/dashboard?days=7').then((d) => {
+      if (d && d.today && Number(d.today.pendingNoticeCount || 0) > 0) $('#bell').classList.add('notice');
+    }).catch(() => {});
   })();
   </script>
 </body>

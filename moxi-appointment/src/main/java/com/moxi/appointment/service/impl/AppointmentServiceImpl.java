@@ -15,6 +15,8 @@ import com.moxi.goods.entity.Project;
 import com.moxi.goods.service.ProjectService;
 import com.moxi.system.entity.SysUser;
 import com.moxi.system.service.SysUserService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -24,10 +26,14 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 
+/**
+ * 预约业务：创建时校验技师班次与时段占用，后续按状态机流转。
+ */
 @Service
 public class AppointmentServiceImpl extends ServiceImpl<AppointmentMapper, Appointment>
         implements AppointmentService {
 
+    private static final Logger log = LoggerFactory.getLogger(AppointmentServiceImpl.class);
     private static final DateTimeFormatter NO_FMT = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
 
     private final ProjectService projectService;
@@ -70,11 +76,17 @@ public class AppointmentServiceImpl extends ServiceImpl<AppointmentMapper, Appoi
             // 否则排班表上会出现「休息日还有客人」
             if (!inShift(request.getTherapistId(), request.getAppointDate(),
                     request.getStartTime(), end)) {
+                log.warn("创建预约被拒：技师不在班 therapist={} date={} {}~{}",
+                        request.getTherapistId(), request.getAppointDate(),
+                        request.getStartTime(), end);
                 throw new BusinessException(ErrorCode.PARAM_ERROR, "该技师此时段不在班");
             }
             // 再看班次内是否已被占：同一时段只能接一单
             if (getBaseMapper().countConflict(request.getTherapistId(),
                     request.getAppointDate(), request.getStartTime(), end) > 0) {
+                log.warn("创建预约被拒：技师时段已有预约 therapist={} date={} {}~{}",
+                        request.getTherapistId(), request.getAppointDate(),
+                        request.getStartTime(), end);
                 throw new BusinessException(ErrorCode.PARAM_ERROR, "该技师此时段已有预约");
             }
         }
@@ -96,6 +108,9 @@ public class AppointmentServiceImpl extends ServiceImpl<AppointmentMapper, Appoi
         app.setRemark(request.getRemark());
         app.setVersion(0);
         this.save(app);
+        log.info("预约创建成功 id={} no={} member={} therapist={} date={} {}~{}",
+                app.getId(), app.getAppointNo(), app.getMemberId(), app.getTherapistId(),
+                app.getAppointDate(), app.getStartTime(), app.getEndTime());
         return app;
     }
 
@@ -122,11 +137,13 @@ public class AppointmentServiceImpl extends ServiceImpl<AppointmentMapper, Appoi
 
     @Override
     public Appointment confirm(Long id) {
+        // 待确认 -> 已确认
         return transit(id, AppointmentStatus.PENDING, AppointmentStatus.CONFIRMED);
     }
 
     @Override
     public Appointment arrive(Long id) {
+        // 已确认 -> 已到店，只有到店后才能核销
         return transit(id, AppointmentStatus.CONFIRMED, AppointmentStatus.ARRIVED);
     }
 
@@ -136,7 +153,9 @@ public class AppointmentServiceImpl extends ServiceImpl<AppointmentMapper, Appoi
         if (app == null) {
             throw new BusinessException(ErrorCode.NOT_FOUND, "预约不存在");
         }
+        // 已完成（含已核销）的预约不能再取消，避免推翻已成单的业绩
         if (app.getStatus() != null && app.getStatus() >= AppointmentStatus.COMPLETED.getCode()) {
+            log.warn("取消预约被拒：状态不允许 id={} status={}", id, app.getStatus());
             throw new BusinessException(ErrorCode.PARAM_ERROR, "已完成的预约不能取消");
         }
         Appointment update = new Appointment();
@@ -144,11 +163,14 @@ public class AppointmentServiceImpl extends ServiceImpl<AppointmentMapper, Appoi
         update.setStatus(AppointmentStatus.CANCELLED.getCode());
         update.setCancelReason(reason);
         this.updateById(update);
+        log.info("预约取消成功 id={} no={} member={} reason={}",
+                id, app.getAppointNo(), app.getMemberId(), reason);
         return findById(id);
     }
 
     @Override
     public Appointment noShow(Long id) {
+        // 已确认 -> 爽约
         return transit(id, AppointmentStatus.CONFIRMED, AppointmentStatus.NO_SHOW);
     }
 
@@ -157,10 +179,15 @@ public class AppointmentServiceImpl extends ServiceImpl<AppointmentMapper, Appoi
         if (app == null) {
             throw new BusinessException(ErrorCode.NOT_FOUND, "预约不存在，id=" + id);
         }
+        // 条件更新：只有当前状态正好是 from 才会改成功，
+        // 返回 0 说明已被其他请求改过状态，不能盲目覆盖
         if (getBaseMapper().transit(id, from.getCode(), to.getCode()) == 0) {
+            log.warn("预约状态流转被拒 id={} from={} to={} current={}",
+                    id, from.getCode(), to.getCode(), app.getStatus());
             throw new BusinessException(ErrorCode.PARAM_ERROR,
                     "预约状态已变更，当前状态 " + app.getStatus());
         }
+        log.info("预约状态流转成功 id={} from={} to={}", id, from, to);
         return findById(id);
     }
 

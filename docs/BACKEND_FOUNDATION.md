@@ -55,6 +55,32 @@ java -jar moxi-app-api/target/moxi-app-api-0.0.1-SNAPSHOT.jar
 # 无真实微信凭证时联调：WECHAT_MOCK_OPENID=test-openid java -jar ...
 ```
 
+## 日志与排查
+
+两个服务启动后会在**进程工作目录**（从仓库根用 `java -jar` 启动时就是仓库根）下生成 `logs/` 目录：
+
+| 文件 | 内容 |
+| --- | --- |
+| `logs/moxi-admin.log` | 管理端全量日志（启动、接口访问、业务操作、异常） |
+| `logs/moxi-admin-error.log` | 管理端仅 ERROR 级别，出问题时先看这个 |
+| `logs/moxi-app.log` | 小程序端全量日志 |
+| `logs/moxi-app-error.log` | 小程序端仅 ERROR 级别 |
+
+- 按天 + 单文件 20MB 切分并压缩，保留 30 天、总量上限 1GB，不会无限增长。
+- 日志目录可用环境变量 `LOG_DIR` 改，例如 `LOG_DIR=/var/log/moxi java -jar ...`。
+- 控制台输出仍保留；`nohup ... > /tmp/admin.log 2>&1 &` 的老方式照旧能看到。
+- 访问日志每行一条：`POST /admin/orders -> 200 (35ms) user=admin ip=127.0.0.1`，只覆盖 `/admin/**`、`/app/**`、`/pay/**` 接口，静态页面和资源不记录；要关闭在 `application.yml` 加 `moxi.access-log.enabled: false`。
+- 关键业务动作另有中文业务日志：登录成功/失败、下单、支付回调、退款、充值、开卡、核销、积分变动、库存变动、提成计提/结算、预约状态变化、消息发送、定时任务汇总等。
+
+常用查看命令（在仓库根执行）：
+
+```bash
+tail -f logs/moxi-admin.log            # 实时跟踪管理端
+grep ' ERROR ' logs/moxi-admin.log     # 只看报错
+grep 'WARN' logs/moxi-admin.log        # 只看业务拒绝/异常分支
+tail -f logs/moxi-app.log              # 实时跟踪小程序端
+```
+
 ## 接口验收示例
 
 ```bash

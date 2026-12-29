@@ -3,332 +3,727 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#103e35">
+  <meta name="theme-color" content="#f4f6f8">
   <title>消息中心 · 艾灸养生店</title>
   <link rel="icon" href="/assets/mark.svg">
-  <link rel="stylesheet" href="/moxa.css">
   <script src="/role-guard.js"></script>
+  <link rel="stylesheet" href="/moxa-sun.css">
   <style>
-    [hidden] { display: none !important; }
-    .msg-title { margin: 14px 0 8px; font-weight: 600; color: var(--ink); }
-    .msg-body { margin: 0; white-space: pre-wrap; line-height: 1.75; color: #3f5549; }
-    .bad-text { color: #a03a2b; }
-    .notice-avatar { width: 32px; height: 32px; font-size: 13px; background: #e5f1e9; color: #176550; }
+    /* ===== 消息中心 · 收件箱版式：顶栏统计 + 状态页签 + 左侧消息队列 + 右侧阅读窗，发送与生成收进抽屉 ===== */
+    .page-top {min-width:0}
+    .page-actions {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .page-hint {display:inline-flex;align-items:center;gap:6px;margin-left:6px;font-size:13px;color:var(--muted);white-space:nowrap}
+    .page-hint .ico {width:15px;height:15px;color:#7b93a8}
+
+    /* 顶栏统计：四格横排的收件箱数字 */
+    .inbox-stats {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;min-width:0;min-height:96px}
+    .stat-cell {display:flex;flex-direction:column;gap:2px;min-width:0;padding:13px 15px;background:#fff;border:1px solid #e6ecf0;border-radius:14px;box-shadow:0 3px 12px #2f425604,0 1px 2px #2f425604}
+    .stat-label {display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .stat-label .ico {width:14px;height:14px;flex:none}
+    .stat-cell.c0 .stat-label .ico {color:#a06b33}
+    .stat-cell.c1 .stat-label .ico {color:#3f7458}
+    .stat-cell.c2 .stat-label .ico {color:#a1574a}
+    .stat-cell.c3 .stat-label .ico {color:#416f97}
+    .stat-value {font-size:clamp(19px,1.8vw,24px);font-weight:620;letter-spacing:-.2px;line-height:1.28;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+    .stat-value small {font-size:.55em;font-weight:500;margin-left:1px}
+    .stat-sub {font-size:11.5px;color:var(--subtle);line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .stat-empty {grid-column:1/-1;padding:14px;text-align:center;font-size:12.5px;color:var(--muted);background:#fff;border:1px solid #e6ecf0;border-radius:14px}
+
+    /* 收件箱主体：左队列右阅读 */
+    .inbox-grid {display:grid;grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr);gap:var(--gap);align-items:start;min-width:0}
+    .mail-panel {min-width:0;padding-bottom:16px}
+    .reader-panel {position:sticky;top:16px;min-width:0;min-height:320px;padding-bottom:20px}
+    .list-count {font-size:13px;color:var(--muted);white-space:nowrap}
+    .list-count b {color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+    .list-note {margin-left:auto;font-size:12.5px;color:#8a99a6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+
+    .tabs {display:flex;gap:3px;padding:3px;margin-top:12px;background:#f1f4f7;border-radius:10px;overflow-x:auto;scrollbar-width:none;max-width:100%;min-width:0}
+    .tabs::-webkit-scrollbar {display:none}
+    .tabs button {flex:1 0 auto;height:32px;padding:0 12px;border-radius:8px;font-size:13px;color:#5d6f7f;white-space:nowrap;transition:background .16s,color .16s}
+    .tabs button:hover {color:var(--accent)}
+    .tabs button[aria-pressed=true] {background:#fff;color:#2f5b80;font-weight:600;box-shadow:0 1px 4px #32456419}
+
+    .filters {display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:11px 0 4px;padding:10px 11px;border:1px solid #e9eff3;border-radius:12px;background:#f7fafc;min-width:0}
+    .search-box {position:relative;flex:1 1 170px;min-width:0}
+    .search-box .ico {position:absolute;left:10px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:#8b9caa;pointer-events:none}
+    .search-box input {width:100%;height:36px;padding:0 11px 0 31px;border:1px solid #dce4ea;border-radius:9px;background:#fff;font:inherit;font-size:13px;color:var(--ink);outline:none;transition:border-color .16s,box-shadow .16s}
+    .search-box input:focus {border-color:#7ea2bf;box-shadow:0 0 0 3px #4e7faa26}
+    .select-box {position:relative;flex:0 1 116px;min-width:0}
+    .select-box select {appearance:none;-webkit-appearance:none;width:100%;height:36px;padding:0 27px 0 10px;border:1px solid #dce4ea;border-radius:9px;background:#fff;font:inherit;font-size:13px;color:var(--ink);outline:none;cursor:pointer}
+    .select-box select:focus {border-color:#7ea2bf;box-shadow:0 0 0 3px #4e7faa26}
+    .select-box .ico {position:absolute;right:8px;top:50%;transform:translateY(-50%);width:13px;height:13px;color:#8b9caa;pointer-events:none}
+    .filter-ops {display:flex;align-items:center;gap:7px;margin-left:auto}
+    .filters .button {height:36px;padding:0 14px}
+
+    /* 队列条目（可点的 mail-row，区别于旧页的 mail 网格与详情弹窗） */
+    .mail-list {display:flex;flex-direction:column;gap:8px;margin-top:10px;min-width:0}
+    .mail-row {display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:6px;width:100%;min-width:0;padding:11px 13px;border:1px solid #e8eef2;border-radius:12px;background:#fff;color:var(--ink);text-align:left;white-space:normal;transition:border-color .16s,box-shadow .2s var(--ease),background .16s}
+    .mail-row:hover {border-color:#cfdde8;color:var(--ink);background:#fbfdfe;box-shadow:0 5px 16px #2f42560c}
+    .mail-row.selected {border-color:#9fbfd8;background:#f4f9fd;box-shadow:0 0 0 2px #4e7faa1a}
+    .mr-head {display:flex;align-items:center;gap:9px;min-width:0}
+    .mr-ico {flex:none;display:grid;place-items:center;width:33px;height:33px;border-radius:10px;background:#eaf2f9;color:#416f97}
+    .mr-ico .ico {width:16px;height:16px}
+    .mr-ico.t-expire {background:#fbf3e6;color:#a06b33}
+    .mr-ico.t-exhaust {background:#f4eef8;color:#77589a}
+    .mr-ico.t-send {background:#e7f3ee;color:#3d7157}
+    .mr-who {flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+    .mr-who b {font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .mr-who small {font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .mr-title {font-size:13px;font-weight:550;color:#33495d;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+    .mr-preview {font-size:12.5px;color:var(--muted);line-height:1.6;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;min-width:0;overflow-wrap:anywhere}
+    .mr-foot {display:flex;align-items:center;gap:10px;min-width:0;flex-wrap:wrap;font-size:11.5px;color:var(--subtle)}
+    .mr-foot span {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+
+    /* 状态标签的失败态 */
+    .status.s5 {--dot:#c9735f;--back:#fbeeea;--text:#a3452f}
+    .more-row {display:flex;justify-content:center;margin-top:12px}
+
+    /* 加载 / 空 / 失败 */
+    .loading {display:flex;flex-direction:column;align-items:center;gap:4px;padding:44px 16px;color:var(--muted);font-size:13px}
+    .loading b {font-size:14px;font-weight:550;color:var(--ink)}
+    .loading small {font-size:12px;color:#8a99a6}
+    .empty-state {display:flex;flex-direction:column;align-items:center;gap:6px;padding:46px 16px;text-align:center;color:var(--muted)}
+    .empty-state .ico {width:38px;height:38px;color:#b9c7d2;stroke-width:1.2;margin-bottom:2px}
+    .empty-state b {font-size:14px;font-weight:550;color:var(--ink)}
+    .empty-state p {font-size:13px;line-height:1.7;max-width:330px;margin:0}
+    .empty-state .button {margin-top:8px;height:36px}
+
+    /* 右侧阅读窗：全文 + 回执字段 */
+    .reader-head {display:flex;align-items:flex-start;gap:12px;padding:2px 0 13px;border-bottom:1px solid var(--hair);min-width:0}
+    .reader-head .mr-ico {width:40px;height:40px;border-radius:11px}
+    .reader-head .mr-ico .ico {width:19px;height:19px}
+    .reader-title {flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+    .reader-title h3 {font-size:17px;font-weight:620;line-height:1.45;letter-spacing:.2px;overflow-wrap:anywhere}
+    .reader-pills {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+    .pill {display:inline-flex;align-items:center;gap:4px;height:21px;padding:0 7px;border-radius:6px;background:#f1f5f8;color:#5d7286;font-size:11.5px;font-weight:500;white-space:nowrap}
+    .pill.type {background:#eaf2f9;color:#3f6383}
+    .pill.ok {background:#e7f2ec;color:#356246}
+    .pill.muted {background:#f1f3f5;color:#64717c}
+    .reader-facts {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px 14px;padding:14px 0 4px;min-width:0}
+    .reader-facts > div {display:flex;flex-direction:column;gap:2px;min-width:0}
+    .reader-facts small {font-size:11.5px;color:var(--muted);letter-spacing:.3px}
+    .reader-facts b {font-size:13.5px;font-weight:550;color:var(--ink);line-height:1.5;overflow-wrap:anywhere}
+    .reader-facts .wide {grid-column:1/-1}
+    .bad-text {color:#a3452f}
+    .msg-block {margin-top:14px;padding:14px 15px;border:1px solid #e9eff4;border-radius:12px;background:#f8fafc;min-width:0}
+    .msg-block small {display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--muted);letter-spacing:.3px}
+    .msg-block small .ico {width:13px;height:13px}
+    .msg-title {margin:9px 0 6px;font-weight:600;font-size:15px;color:var(--ink);line-height:1.5;overflow-wrap:anywhere}
+    .msg-body {margin:0;white-space:pre-wrap;line-height:1.8;color:#3f5568;font-size:13.5px;overflow-wrap:anywhere}
+    .reader-ops {display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+    .reader-ops .button {height:38px}
+    .reader-empty {display:flex;flex-direction:column;align-items:center;gap:8px;padding:64px 18px;text-align:center;color:var(--muted)}
+    .reader-empty .ico {width:40px;height:40px;color:#b9c7d2;stroke-width:1.2}
+    .reader-empty b {font-size:14px;font-weight:550;color:var(--ink)}
+    .reader-empty p {font-size:13px;line-height:1.7;margin:0;max-width:300px}
+
+    /* 发送与生成抽屉 */
+    #detail .drawer-lead {margin:0 0 14px;font-size:13px;color:var(--muted);line-height:1.8}
+    .send-action {display:flex;flex-direction:column;gap:8px;padding:14px 15px;border:1px solid #e6ecf0;border-radius:12px;background:#f8fafc;margin-bottom:10px;min-width:0}
+    .send-action-head {display:flex;align-items:center;gap:9px}
+    .send-action-head .mr-ico {width:34px;height:34px}
+    #detail .send-action h3 {margin:0;font-size:14.5px;font-weight:600;letter-spacing:.2px}
+    #detail .send-action p {margin:0;font-size:12.5px;color:var(--muted);line-height:1.7}
+    #detail .send-action .button {width:100%;margin-top:2px;height:40px}
+    #detail .send-result {margin:12px 0 0;font-size:12.5px;line-height:1.7;color:var(--muted);min-height:20px}
+
+    @media (max-width:980px) {
+      .inbox-grid {grid-template-columns:1fr}
+      .reader-panel {position:static;min-height:0}
+      .page-actions {width:100%;justify-content:flex-end}
+      .page-hint {display:none}
+      .inbox-stats {grid-template-columns:repeat(2,minmax(0,1fr))}
+    }
+    @media (max-width:560px) {
+      .stat-cell {padding:11px 12px}
+      .list-note {display:none}
+      .filters {gap:7px}
+      .search-box {flex:1 1 100%}
+      .select-box {flex:1 1 0}
+      .filter-ops {margin-left:0;width:100%}
+      .filter-ops .button {flex:1}
+      .reader-facts {gap:10px 12px}
+      #detail {padding:16px 18px 22px}
+      .drawer-header {padding:14px 14px 14px 18px}
+    }
+    @media (max-width:420px) {
+      /* 390px 视口：收紧顶栏与页签，避免横向溢出 */
+      header {padding-inline:10px;gap:6px}
+      header .store {display:none}
+      .motion {margin-right:0}
+      .owner b {max-width:3em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      #toast {max-width:calc(100vw - 24px);text-align:center}
+      .stat-value {font-size:18px}
+      .tabs button {padding:0 9px;font-size:12.5px}
+    }
   </style>
 </head>
 <body>
-  <aside id="sidebar" aria-label="门店管理导航">
-    <div class="brand"><img src="/assets/mark.svg" alt="" width="44" height="44"><div>艾灸养生<small>MOXA WELLNESS</small></div></div>
+  <aside class="sidebar" aria-label="门店管理导航">
+    <div class="brand"><img src="/assets/mark.svg" width="41" height="41" alt=""><div>艾灸养生<small>MOXA WELLNESS</small></div></div>
     <nav id="navigation" aria-label="主导航"></nav>
   </aside>
-  <button class="veil" data-action="menu" aria-label="收起导航"></button>
-  <div class="workspace">
-    <header class="bar">
-      <button class="icon-button" id="menu" data-action="menu" aria-label="切换导航" aria-controls="sidebar" aria-expanded="true" data-icon="menu"></button>
-      <div class="store"><span data-icon="store"></span>艾灸养生店</div>
-      <div class="demo"><i></i>实时数据</div>
-      <button class="bell icon-button" data-action="notifications" aria-label="待办提醒" data-icon="bell"></button>
-      <button class="user" data-action="account" aria-label="账号菜单" aria-haspopup="true" aria-expanded="false"><span class="userpic" data-icon="user"></span><b id="userName">店长</b><span data-icon="down"></span></button>
-      <div class="popover" id="popover" hidden></div>
+  <div class="shell">
+    <header>
+      <button class="square" id="collapse" data-action="collapse" title="收起菜单" aria-label="收起菜单" aria-expanded="true"><i data-icon="menu"></i></button>
+      <span class="divider"></span>
+      <span class="store"><i data-icon="store"></i>艾灸养生店</span><span class="demo">实时数据</span>
+      <div class="spacer"></div>
+      <button class="motion" id="motion" data-action="motion" role="switch" aria-checked="true">动效<span></span></button>
+      <button id="bell" data-action="messages" class="square" aria-label="待发消息" title="待发消息"><i data-icon="bell"></i></button>
+      <span class="divider"></span>
+      <button class="owner" data-action="profile" aria-label="我的门店"><img src="/assets/manager.svg" alt="" width="34" height="34"><b id="ownerName">店长</b><i data-icon="down"></i></button>
     </header>
-    <main id="view"></main>
-    <div class="mobile-tabs"><a href="/index.html" data-icon="dashboard">今日概览</a><a href="/members.html" data-icon="users">会员管理</a></div>
+    <main id="view">
+      <div class="page-top">
+        <h1>消息中心</h1>
+        <span class="page-hint"><i data-icon="message"></i>预约提醒与次卡提醒的发送收件箱</span>
+        <div class="spacer"></div>
+        <div class="page-actions">
+          <button class="button primary" id="sendBtn" data-action="open-send" hidden><i data-icon="message"></i>发送与生成</button>
+          <button class="square" data-action="refresh" title="刷新消息队列" aria-label="刷新消息队列"><i data-icon="refresh"></i></button>
+        </div>
+      </div>
+
+      <section class="inbox-stats" id="noticeSummary" aria-label="消息统计">
+        <div class="stat-cell c0"><span class="stat-label"><i data-icon="message"></i>待发送</span><span class="stat-value">—</span><span class="stat-sub">正在读取…</span></div>
+        <div class="stat-cell c1"><span class="stat-label"><i data-icon="check"></i>已发送</span><span class="stat-value">—</span><span class="stat-sub">正在读取…</span></div>
+        <div class="stat-cell c2"><span class="stat-label"><i data-icon="bell"></i>发送失败</span><span class="stat-value">—</span><span class="stat-sub">正在读取…</span></div>
+        <div class="stat-cell c3"><span class="stat-label"><i data-icon="clock"></i>今日新增</span><span class="stat-value">—</span><span class="stat-sub">正在读取…</span></div>
+      </section>
+
+      <div class="inbox-grid">
+        <section class="panel mail-panel" aria-label="消息队列">
+          <div class="panel-title">
+            <h2>消息队列</h2>
+            <span class="list-count" id="countLabel">—</span>
+            <span class="list-note" id="listNote"></span>
+          </div>
+          <div class="tabs" role="tablist" aria-label="按发送状态筛选" id="statusTabs">
+            <button type="button" data-action="tab" data-status="" aria-pressed="true">全部</button>
+            <button type="button" data-action="tab" data-status="-1" aria-pressed="false">未发出</button>
+            <button type="button" data-action="tab" data-status="0" aria-pressed="false">待发送</button>
+            <button type="button" data-action="tab" data-status="1" aria-pressed="false">已发送</button>
+            <button type="button" data-action="tab" data-status="2" aria-pressed="false">发送失败</button>
+            <button type="button" data-action="tab" data-status="3" aria-pressed="false">已读</button>
+          </div>
+          <form class="filters" id="filters" novalidate autocomplete="off">
+            <label class="search-box"><i data-icon="search"></i>
+              <input type="tel" id="filterPhone" aria-label="会员手机号" placeholder="输入完整手机号" maxlength="11" inputmode="numeric">
+            </label>
+            <label class="select-box" aria-label="消息类型">
+              <select id="filterType">
+                <option value="">全部类型</option>
+                <option value="APPOINT_REMIND">预约提醒</option>
+                <option value="CARD_EXPIRE">次卡到期</option>
+                <option value="CARD_EXHAUST">次数用尽</option>
+              </select><i data-icon="down"></i>
+            </label>
+            <label class="select-box" aria-label="消息通道">
+              <select id="filterChannel">
+                <option value="">全部通道</option>
+                <option value="INAPP">站内信</option>
+                <option value="WECHAT">微信</option>
+                <option value="SMS">短信</option>
+              </select><i data-icon="down"></i>
+            </label>
+            <div class="filter-ops">
+              <button class="button" type="submit"><i data-icon="search"></i>查询</button>
+              <button class="button" type="button" data-action="reset">重置</button>
+            </div>
+          </form>
+          <div class="mail-list" id="noticeList">
+            <div class="loading"><b>正在读取…</b><small>读取消息队列</small></div>
+          </div>
+          <div class="more-row" id="moreRow" hidden><button class="button" type="button" data-action="more"><i data-icon="down"></i>再看 50 条</button></div>
+        </section>
+
+        <aside class="panel reader-panel" id="reader" aria-label="消息详情">
+          <div class="reader-empty">
+            <i data-icon="message"></i>
+            <b>选择一条消息</b>
+            <p>消息全文、计划发送时间与失败原因会显示在这里。</p>
+          </div>
+        </aside>
+      </div>
+    </main>
   </div>
-  <dialog id="modal" aria-labelledby="modalTitle"></dialog>
+  <dialog id="drawer" aria-labelledby="drawerHeading">
+    <div class="drawer-header"><h2 id="drawerHeading"></h2><button class="square" data-action="close" aria-label="关闭"><i data-icon="close"></i></button></div>
+    <div id="detail"></div>
+  </dialog>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script src="/moxa-icons.js"></script>
   <script src="/moxa.js"></script>
+  <script src="/moxa-icons.js"></script>
   <script>
   'use strict';
   (() => {
-    const { $, $$, api, esc, num, fmt, money, dateTimeStr, maskPhone, toast, showModal, closeModal, pageHeader, actionBtn, iconBtn, summary } = MOXA;
-    const view = $('#view');
+    const { $, $$, api, esc, num, dateTimeStr, maskPhone, logout } = MOXA;
     const ACTIVE = '/notices.html';
-
-    /* 状态码 → 文案与颜色，与库里 send_status 注释一一对应 */
-    const STATUS = {
-      0: ['待发送', 'warn'],
-      1: ['已发送', 'ok'],
-      2: ['发送失败', 'bad'],
-      3: ['已读', '']
-    };
-    const TYPE_LABEL = {
-      APPOINT_REMIND: '预约提醒',
-      CARD_EXPIRE: '次卡到期',
-      CARD_EXHAUST: '次数用尽'
-    };
-    const CHANNEL_LABEL = { INAPP: '站内', WECHAT: '微信', SMS: '短信' };
-    const DEFAULT_FILTERS = () => ({ phone: '', noticeType: '', sendStatus: '', channel: '' });
-    const state = {
-      notices: [],
-      filters: DEFAULT_FILTERS(),
-      hasMore: false,
-      loading: false
-    };
-    /* 一次 50 条。以前没有翻页，第 51 条之后永远看不到，
-       页面上却写「共 50 条」——看着像队列里只有 50 条。 */
     const PAGE_SIZE = 50;
 
+    const STATUS = {
+      0: ['待发送', 's2'],
+      1: ['已发送', 's1'],
+      2: ['发送失败', 's5'],
+      3: ['已读', 's0']
+    };
+    const TYPE_LABEL = { APPOINT_REMIND: '预约提醒', CARD_EXPIRE: '次卡到期', CARD_EXHAUST: '次数用尽' };
+    const TYPE_STYLE = { APPOINT_REMIND: '', CARD_EXPIRE: 't-expire', CARD_EXHAUST: 't-exhaust' };
+    const TYPE_ICON = { APPOINT_REMIND: 'clock', CARD_EXPIRE: 'calendar', CARD_EXHAUST: 'card' };
+    const CHANNEL_LABEL = { INAPP: '站内', WECHAT: '微信', SMS: '短信' };
+    const ROLE_LABEL = { ADMIN: '店长', STORE_MANAGER: '店长', CASHIER: '收银员', THERAPIST: '技师' };
+    const NOTICE_TYPE = {
+      APPOINT_REMIND: ['预约提醒', 'clock'],
+      CARD_EXPIRE: ['次卡到期', 'calendar'],
+      CARD_EXHAUST: ['次数用尽', 'card']
+    };
+
+    const state = {
+      notices: [],
+      filters: { phone: '', noticeType: '', sendStatus: '', channel: '' },
+      hasMore: false,
+      loading: false,
+      selected: null
+    };
+
+    const narrow = () => window.matchMedia('(max-width: 980px)').matches;
     const canEdit = () => !window.MOXI_ROLE || MOXI_ROLE.canEdit();
 
-    function statusTag(s) {
-      const [label, cls] = STATUS[num(s)] || ['未知', ''];
-      return '<span class="tag ' + cls + '">' + esc(label) + '</span>';
-    }
-    function typeLabel(t) { return TYPE_LABEL[t] || t || '—'; }
-    function channelLabel(c) { return CHANNEL_LABEL[c] || c || '站内'; }
-    function loadingHtml(text) {
-      return '<div class="record"><span><b>' + esc(text || '正在读取…') + '</b><small>读取消息队列</small></span></div>';
+    const typeLabel = (t) => TYPE_LABEL[t] || t || '—';
+    const channelLabel = (c) => CHANNEL_LABEL[c] || c || '站内';
+
+    function statusTag(status) {
+      const s = STATUS[status] || ['待发送', 's2'];
+      return '<span class="status ' + s[1] + '">' + esc(s[0]) + '</span>';
     }
 
-    /* ===================== 外壳渲染 ===================== */
-    function renderShell() {
-      const edit = canEdit();
-      const tools = iconBtn('refresh', 'refresh', '刷新消息队列')
-        + (edit
-          ? actionBtn('generate', '生成提醒', 'plus', 'btn quiet') + actionBtn('dispatch', '立即推送', 'arrow', 'btn primary')
-          : '');
-      view.innerHTML = pageHeader('消息中心', tools)
-        + '<div id="noticeSummary"></div>'
-        + '<div class="notice-box">' + icon('message') + '<span>「生成提醒」扫描明天的预约、七天内到期的次卡，以及次数/余额已用完的卡并写入待发队列；「立即推送」把到点的消息发出去，平时由定时任务自动跑。</span></div>'
-        + '<section class="panel flush">'
-        + '<div class="panel-head"><h2>消息队列</h2><div class="range-label"><span id="countLabel">—</span> <span id="listNote"></span></div></div>'
-        + '<form class="filter-bar" id="filters" novalidate>'
-        + '<label class="search-box">' + icon('search')
-        + '<input type="tel" id="filterPhone" aria-label="会员手机号" placeholder="输入完整手机号" autocomplete="off"></label>'
-        + '<label class="select"><select id="filterType" aria-label="消息类型">'
-        + '<option value="">全部类型</option><option value="APPOINT_REMIND">预约提醒</option><option value="CARD_EXPIRE">次卡到期</option><option value="CARD_EXHAUST">次数用尽</option>'
-        + '</select>' + icon('down') + '</label>'
-        + '<label class="select"><select id="filterStatus" aria-label="发送状态">'
-        + '<option value="">全部状态</option><option value="-1">未发出</option><option value="0">待发送</option><option value="1">已发送</option><option value="2">发送失败</option><option value="3">已读</option>'
-        + '</select>' + icon('down') + '</label>'
-        + '<label class="select"><select id="filterChannel" aria-label="发送通道">'
-        + '<option value="">全部通道</option><option value="INAPP">站内信</option><option value="WECHAT">微信订阅</option><option value="SMS">短信</option>'
-        + '</select>' + icon('down') + '</label>'
-        + '<button class="btn" type="submit">查询</button>'
-        + '<button class="btn quiet" type="button" id="resetBtn">重置</button>'
-        + '</form>'
-        + '<div class="item-list" id="noticeList">' + loadingHtml() + '</div>'
-        + '<div class="toolbar-line" id="moreRow" hidden style="justify-content:center;margin-bottom:12px"><button class="btn quiet" data-action="more">再看 50 条</button></div>'
-        + '</section>';
+    /* ---------- 提示 / 抽屉（清养版外壳的本地实现） ---------- */
+    const prefs = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let animated = !prefs.matches;
+    let toastTimer = null;
+    let closing = null;
 
-      $('#filters').addEventListener('submit', (e) => {
-        e.preventDefault();
-        state.filters = {
-          phone: $('#filterPhone').value.trim(),
-          noticeType: $('#filterType').value,
-          sendStatus: $('#filterStatus').value,
-          channel: $('#filterChannel').value
-        };
-        loadNotices();
-      });
-      $('#resetBtn').addEventListener('click', () => {
-        $('#filterPhone').value = '';
-        $('#filterType').value = '';
-        $('#filterStatus').value = '';
-        $('#filterChannel').value = '';
-        state.filters = DEFAULT_FILTERS();
-        loadNotices();
-      });
+    function toast(msg) {
+      const el = $('#toast'); if (!el) return;
+      clearTimeout(toastTimer);
+      el.textContent = String(msg == null ? '' : msg);
+      el.classList.add('open');
+      toastTimer = setTimeout(() => el.classList.remove('open'), 2200);
     }
 
-    /* ===================== 取数 ===================== */
+    const drawer = $('#drawer');
+    function openDrawer(title, content) {
+      clearTimeout(closing); drawer.classList.remove('leaving');
+      $('#drawerHeading').textContent = title;
+      $('#detail').innerHTML = content;
+      if (!drawer.open) drawer.showModal();
+      drawer.scrollTop = 0;
+    }
+    function closeDrawer() {
+      if (!drawer.open || drawer.classList.contains('leaving')) return;
+      const finish = () => { drawer.close(); drawer.classList.remove('leaving'); };
+      if (!animated) { finish(); return; }
+      drawer.classList.add('leaving');
+      closing = setTimeout(finish, 205);
+    }
+    drawer.addEventListener('cancel', (e) => { e.preventDefault(); closeDrawer(); });
+    drawer.addEventListener('click', (e) => {
+      if (e.target === drawer && e.clientX < drawer.getBoundingClientRect().left) closeDrawer();
+    });
+
+    function motion(enabled) {
+      animated = enabled;
+      document.documentElement.dataset.motion = enabled ? 'on' : 'off';
+      $('#motion').setAttribute('aria-checked', String(enabled));
+      if (!enabled) document.getAnimations().forEach((a) => a.cancel());
+      try { localStorage.setItem('moxi.motion', enabled ? 'on' : 'off'); } catch (e) {}
+    }
+
+    /* ---------- 顶栏抽屉：待发消息 / 我的门店 ---------- */
+    function messagesDrawer() {
+      api('/admin/dashboard?days=7').then((d) => {
+        const list = (d && d.pendingNotices) || [];
+        const total = d && d.today ? Number(d.today.pendingNoticeCount || 0) : list.length;
+        const rows = list.map((n) => {
+          const nt = NOTICE_TYPE[n.noticeType] || [n.noticeType || '消息', 'message'];
+          return '<a class="mail" href="/notices.html" style="text-decoration:none;color:inherit">'
+            + '<span class="mail-icon">' + icon(nt[1]) + '</span>'
+            + '<strong>' + esc(n.title || nt[0]) + '</strong>'
+            + '<small>' + esc(nt[0]) + ' · ' + esc(maskPhone(n.memberPhone)) + '</small>'
+            + icon('right') + '</a>';
+        }).join('');
+        openDrawer('待发消息 · ' + num(total) + ' 条',
+          (list.length ? rows : '<p class="empty-note">没有待发消息。</p>')
+          + (total > list.length ? '<p>仅列出最近 ' + list.length + ' 条，完整清单见消息中心。</p>' : '')
+          + '<a class="button" href="/notices.html">查看全部消息</a>');
+      }).catch((e) => toast(e.message));
+    }
+
+    function profileDrawer() {
+      let role = '店长';
+      try { role = ROLE_LABEL[sessionStorage.getItem('moxi.cashier.role')] || '店长'; } catch (e) {}
+      openDrawer('我的门店',
+        '<div class="info"><span>当前门店</span><strong>艾灸养生店</strong></div>'
+        + '<div class="info"><span>当前身份</span><strong>' + esc(role) + '</strong></div>'
+        + '<div class="info"><span>数据来源</span><strong>实时数据</strong></div>'
+        + '<a class="button" href="/store.html">门店资料</a>'
+        + '<button class="button" data-action="logout">退出登录</button>');
+    }
+
+    /* ---------- 统计与列表 ---------- */
+    function statCell(cls, ico, label, valueHtml, sub) {
+      return '<div class="stat-cell ' + cls + '"><span class="stat-label">' + icon(ico) + esc(label) + '</span>'
+        + '<span class="stat-value">' + valueHtml + '</span>'
+        + '<span class="stat-sub">' + esc(sub) + '</span></div>';
+    }
+
+    function renderStats(s) {
+      const el = $('#noticeSummary'); if (!el) return;
+      const byType = (Array.isArray(s.byType) ? s.byType : [])
+        .map((t) => typeLabel(t.noticeType) + ' ' + num(t.count)).join(' · ');
+      const failedNote = num(s.failed) > 0 ? (canEdit() ? '可重新排队再试' : '等待前台处理') : '没有失败的消息';
+      el.innerHTML = statCell('c0', 'message', '待发送', num(s.pending) + '<small>条</small>', byType || '队列里没有积压')
+        + statCell('c1', 'check', '已发送', num(s.sent) + '<small>条</small>', '含会员已读的')
+        + statCell('c2', 'bell', '发送失败', num(s.failed) + '<small>条</small>', failedNote)
+        + statCell('c3', 'clock', '今日新增', num(s.todayCreated) + '<small>条</small>', '今天入队的提醒');
+    }
+
     async function loadStats() {
       try {
-        const s = await api('/admin/notices/stats') || {};
-        const types = (s.byType || []).map(t => typeLabel(t.noticeType) + ' ' + num(t.count)).join(' · ');
-        const el = $('#noticeSummary');
-        if (!el) return;
-        el.innerHTML = summary([
-          ['待发送', num(s.pending) + '<small>条</small>', types || '队列里没有积压', 'message'],
-          ['已发送', num(s.sent) + '<small>条</small>', '含会员已读的', 'check'],
-          ['发送失败', num(s.failed) + '<small>条</small>',
-            num(s.failed) > 0 ? (canEdit() ? '可点「重新排队」再试' : '等待前台处理') : '没有失败的消息', 'bell'],
-          ['今日新增', num(s.todayCreated) + '<small>条</small>', '今天入队的提醒', 'clock']
-        ]);
+        const s = await api('/admin/notices/stats');
+        renderStats(s || {});
       } catch (e) {
-        toast(e.message);
+        const el = $('#noticeSummary'); if (el) el.innerHTML = '<div class="stat-empty">统计暂不可用</div>';
       }
+    }
+
+    function loadingHtml() {
+      return '<div class="loading"><b>正在读取…</b><small>读取消息队列</small></div>';
+    }
+
+    function emptyHtml(title, text) {
+      return '<div class="empty-state">' + icon('empty') + '<b>' + esc(title) + '</b><p>' + esc(text) + '</p></div>';
+    }
+
+    function hasFilter() {
+      const f = state.filters;
+      return !!(f.phone || f.noticeType || f.channel || f.sendStatus !== '');
     }
 
     async function loadNotices(append) {
+      const box = $('#noticeList'); const more = $('#moreRow');
       if (state.loading) return;
       state.loading = true;
-      const reload = $('[data-action="refresh"]');
-      if (reload) reload.disabled = true;
-
-      const f = state.filters;
-      const qs = [];
-      if (f.phone) qs.push('phone=' + encodeURIComponent(f.phone));
-      if (f.noticeType) qs.push('noticeType=' + encodeURIComponent(f.noticeType));
-      if (f.sendStatus) qs.push('sendStatus=' + encodeURIComponent(f.sendStatus));
-      if (f.channel) qs.push('channel=' + encodeURIComponent(f.channel));
-
-      const offset = append ? state.notices.length : 0;
-      qs.push('limit=' + PAGE_SIZE, 'offset=' + offset);
-
+      if (more) more.hidden = true;
+      if (!append && box) box.innerHTML = loadingHtml();
       try {
-        const rows = await api('/admin/notices' + (qs.length ? '?' + qs.join('&') : '')) || [];
-        state.notices = append ? state.notices.concat(rows) : rows;
-        state.hasMore = rows.length >= PAGE_SIZE;
-        renderList();
-        const shown = state.notices.length;
-        const filtered = f.phone || f.noticeType || f.sendStatus || f.channel;
-        const countEl = $('#countLabel');
-        if (countEl) countEl.innerHTML = filtered
-          ? '筛出 <b>' + shown + '</b> 条'
-          : '已列出 <b>' + shown + '</b> 条';
-        const noteEl = $('#listNote');
-        if (noteEl) noteEl.textContent = shown ? '点「详情」看全文' : '';
-        const moreEl = $('#moreRow');
-        if (moreEl) moreEl.hidden = !state.hasMore;
-      } catch (e) {
-        toast(e.message);
-        const box = $('#noticeList');
-        if (box) box.innerHTML = '<div class="empty">' + icon('empty') + '<b>加载失败</b><p>' + esc(e.message) + '</p>'
-          + '<button class="btn" data-action="refresh">' + icon('refresh') + '重试</button></div>';
-      } finally {
-        state.loading = false;
-        if (reload) reload.disabled = false;
-      }
-    }
-
-    function refresh() {
-      loadStats();
-      loadNotices();
-    }
-
-    /* ===================== 渲染 ===================== */
-    function renderList() {
-      const rows = state.notices;
-      const box = $('#noticeList');
-      if (!box) return;
-      if (!rows.length) {
         const f = state.filters;
-        const filtered = f.phone || f.noticeType || f.sendStatus || f.channel;
-        box.innerHTML = filtered
-          ? '<div class="empty">' + icon('empty') + '<b>没有匹配的消息</b><p>换个状态或清空筛选再试</p></div>'
-          : '<div class="empty">' + icon('empty') + '<b>队列是空的</b><p>点右上角「生成提醒」扫描明天的预约与快到期的次卡</p></div>';
-        return;
-      }
-
-      box.innerHTML = rows.map(n => {
-        const status = num(n.sendStatus);
-        const plan = n.planTime ? dateTimeStr(n.planTime) : '不定时';
-        return '<article class="item-card">'
-          + '<div class="item-head">'
-          + '<span class="avatar notice-avatar" aria-hidden="true">信</span>'
-          + '<span class="item-title">' + esc(n.memberPhone ? maskPhone(n.memberPhone) : '会员已删除') + '</span>'
-          + '<span class="item-meta">' + esc(n.title || '') + '</span>'
-          + '<span class="spacer"></span>'
-          + '<span class="item-meta">' + esc(plan) + '</span>'
-          + '</div>'
-          + '<div class="item-grid">'
-          + '<div class="cell"><small>类型</small><b>' + esc(typeLabel(n.noticeType)) + '</b></div>'
-          + '<div class="cell"><small>通道</small><b>' + esc(channelLabel(n.channel)) + '</b></div>'
-          + '<div class="cell"><small>关联单号</small><b>' + esc(n.bizNo || '—') + '</b></div>'
-          + '</div>'
-          + '<div class="item-foot">'
-          + statusTag(status)
-          + '<span class="spacer"></span>'
-          + (status === 2 && canEdit()
-            ? '<button class="btn sm quiet" data-action="requeue" data-id="' + esc(n.id) + '">重新排队</button>'
-            : '')
-          + '<button class="btn sm quiet" data-action="detail" data-id="' + esc(n.id) + '">详情</button>'
-          + '</div>'
-          + '</article>';
-      }).join('');
-    }
-
-    /* ===================== 详情 ===================== */
-    function openDetail(id) {
-      const n = state.notices.find(x => String(x.id) === String(id));
-      if (!n) return;
-      const html = '<dl class="kv">'
-        + '<dt>接收会员</dt><dd>' + esc(n.memberPhone || '会员已删除') + '</dd>'
-        + '<dt>类型</dt><dd>' + esc(typeLabel(n.noticeType)) + '</dd>'
-        + '<dt>状态</dt><dd>' + statusTag(n.sendStatus) + '</dd>'
-        + '<dt>通道</dt><dd>' + esc(channelLabel(n.channel)) + '</dd>'
-        + '<dt>关联单号</dt><dd>' + esc(n.bizNo || '—') + '</dd>'
-        + '<dt>计划发送</dt><dd>' + esc(n.planTime ? dateTimeStr(n.planTime) : '不定时') + '</dd>'
-        + '<dt>实际发送</dt><dd>' + esc(n.sendTime ? dateTimeStr(n.sendTime) : '未发送') + '</dd>'
-        + '<dt>入队时间</dt><dd>' + esc(dateTimeStr(n.createTime)) + '</dd>'
-        + (n.failReason ? '<dt>失败原因</dt><dd class="bad-text">' + esc(n.failReason) + '</dd>' : '')
-        + '</dl>'
-        + '<div class="detail-head" style="display:flex;align-items:center;justify-content:space-between;padding:8px 0">'
-        + '<h3>消息内容</h3></div>'
-        + '<p class="msg-title">' + esc(n.title || '') + '</p>'
-        + '<p class="msg-body">' + esc(n.content || '') + '</p>';
-      showModal('消息详情', html, true);
-    }
-
-    /* ===================== 操作 ===================== */
-    async function requeue(id, btn) {
-      btn.disabled = true;
-      btn.textContent = '处理中…';
-      try {
-        await api('/admin/notices/' + encodeURIComponent(id) + '/requeue', { method: 'POST' });
-        toast('已重新排队，下次推送会再试');
-        refresh();
+        const params = new URLSearchParams();
+        if (f.phone) params.set('phone', f.phone);
+        if (f.noticeType) params.set('noticeType', f.noticeType);
+        if (f.sendStatus !== '') params.set('sendStatus', f.sendStatus);
+        if (f.channel) params.set('channel', f.channel);
+        params.set('limit', PAGE_SIZE);
+        params.set('offset', append ? state.notices.length : 0);
+        const rows = await api('/admin/notices?' + params.toString());
+        const list = Array.isArray(rows) ? rows : [];
+        state.notices = append ? state.notices.concat(list) : list;
+        state.hasMore = list.length >= PAGE_SIZE;
+        if (!append && !state.notices.some((n) => String(n.id) === String(state.selected))) {
+          state.selected = state.notices.length ? state.notices[0].id : null;
+        }
+        state.loading = false;
+        renderList();
+        renderDetail();
+        updateCount();
       } catch (e) {
+        state.loading = false;
         toast(e.message);
-        if (btn.isConnected) {
-          btn.disabled = false;
-          btn.textContent = '重新排队';
+        if (append) {
+          if (more) more.hidden = !state.hasMore;
+        } else {
+          if (box) {
+            box.innerHTML = '<div class="empty-state">' + icon('empty') + '<b>加载失败</b><p>' + esc(e.message)
+              + '</p><button type="button" class="button" data-action="refresh">' + icon('refresh') + '重试</button></div>';
+          }
+          const countEl = $('#countLabel'); if (countEl) countEl.textContent = '—';
+          const note = $('#listNote'); if (note) note.textContent = '';
         }
       }
     }
 
-    async function generate() {
-      const btn = $('[data-action="generate"]');
+    function updateCount() {
+      const countEl = $('#countLabel');
+      if (countEl) {
+        countEl.innerHTML = hasFilter()
+          ? '筛出 <b>' + state.notices.length + '</b> 条'
+          : '已列出 <b>' + state.notices.length + '</b> 条';
+      }
+      const note = $('#listNote');
+      if (note) note.textContent = state.notices.length ? '点消息查看全文' : '';
+      const more = $('#moreRow');
+      if (more) more.hidden = !state.hasMore || state.loading;
+    }
+
+    function rowHtml(n) {
+      const status = num(n.sendStatus);
+      const plan = n.planTime ? dateTimeStr(n.planTime) : '不定时';
+      const selected = state.selected != null && String(n.id) === String(state.selected);
+      const style = TYPE_STYLE[n.noticeType] || '';
+      return '<button type="button" class="mail-row' + (selected ? ' selected' : '') + '" data-action="select" data-id="' + esc(n.id) + '" aria-pressed="' + selected + '">'
+        + '<span class="mr-head">'
+        + '<span class="mr-ico ' + style + '">' + icon(TYPE_ICON[n.noticeType] || 'message') + '</span>'
+        + '<span class="mr-who"><b>' + esc(n.memberPhone ? maskPhone(n.memberPhone) : '会员已删除') + '</b>'
+        + '<small>' + esc(typeLabel(n.noticeType)) + ' · ' + esc(channelLabel(n.channel)) + '</small></span>'
+        + statusTag(status)
+        + '</span>'
+        + '<span class="mr-title">' + esc(n.title || '（无标题）') + '</span>'
+        + (n.content ? '<span class="mr-preview">' + esc(n.content) + '</span>' : '')
+        + '<span class="mr-foot"><span>' + esc(plan) + '</span><span>' + esc(n.bizNo || '—') + '</span></span>'
+        + '</button>';
+    }
+
+    function renderList() {
+      const box = $('#noticeList'); if (!box) return;
+      if (!state.notices.length) {
+        box.innerHTML = hasFilter()
+          ? emptyHtml('没有匹配的消息', '换个状态或清空筛选再试')
+          : emptyHtml('队列是空的', '点右上角「发送与生成」里的「生成提醒」扫描明天的预约与快到期的次卡');
+        return;
+      }
+      box.innerHTML = state.notices.map(rowHtml).join('');
+    }
+
+    const selectedNotice = () => state.notices.find((n) => String(n.id) === String(state.selected)) || null;
+
+    function fact(label, valueHtml) {
+      return '<div><small>' + esc(label) + '</small><b>' + valueHtml + '</b></div>';
+    }
+
+    function renderDetail() {
+      const el = $('#reader'); if (!el) return;
+      const n = selectedNotice();
+      if (!n) {
+        el.innerHTML = '<div class="reader-empty">' + icon('message')
+          + '<b>选择一条消息</b><p>消息全文、计划发送时间与失败原因会显示在这里。</p></div>';
+        return;
+      }
+      const status = num(n.sendStatus);
+      el.innerHTML = '<div class="reader-head">'
+        + '<span class="mr-ico ' + (TYPE_STYLE[n.noticeType] || '') + '">' + icon(TYPE_ICON[n.noticeType] || 'message') + '</span>'
+        + '<div class="reader-title"><h3>' + esc(n.title || '（无标题）') + '</h3>'
+        + '<div class="reader-pills">' + statusTag(status)
+        + '<span class="pill type">' + esc(typeLabel(n.noticeType)) + '</span>'
+        + '<span class="pill">' + esc(channelLabel(n.channel)) + '</span></div></div></div>'
+        + '<div class="reader-facts">'
+        + fact('接收会员', esc(n.memberPhone || '会员已删除'))
+        + fact('类型', esc(typeLabel(n.noticeType)))
+        + fact('状态', statusTag(status))
+        + fact('通道', esc(channelLabel(n.channel)))
+        + fact('关联单号', esc(n.bizNo || '—'))
+        + fact('计划发送', esc(n.planTime ? dateTimeStr(n.planTime) : '不定时'))
+        + fact('实际发送', esc(n.sendTime ? dateTimeStr(n.sendTime) : '未发送'))
+        + fact('入队时间', esc(dateTimeStr(n.createTime)))
+        + '</div>'
+        + (n.failReason ? '<div class="reader-facts"><div class="wide"><small>失败原因</small><b class="bad-text">' + esc(n.failReason) + '</b></div></div>' : '')
+        + '<div class="msg-block"><small>' + icon('message') + '消息内容</small>'
+        + '<p class="msg-title">' + esc(n.title || '') + '</p>'
+        + '<p class="msg-body">' + esc(n.content || '') + '</p></div>'
+        + (status === 2 && canEdit()
+          ? '<div class="reader-ops"><button type="button" class="button" data-action="requeue" data-id="' + esc(n.id) + '">'
+            + icon('refresh') + '重新排队</button></div>'
+          : '');
+    }
+
+    function selectNotice(id) {
+      state.selected = id;
+      renderList();
+      renderDetail();
+      if (narrow()) {
+        const r = $('#reader');
+        if (r) r.scrollIntoView({ behavior: animated ? 'smooth' : 'auto', block: 'start' });
+      }
+    }
+
+    /* ---------- 筛选与页签 ---------- */
+    function syncTabs() {
+      $$('#statusTabs [data-action="tab"]').forEach((b) => {
+        b.setAttribute('aria-pressed', String((b.dataset.status || '') === state.filters.sendStatus));
+      });
+    }
+
+    function applyFilters(status) {
+      const phone = $('#filterPhone'); const type = $('#filterType'); const channel = $('#filterChannel');
+      state.filters = {
+        phone: phone ? phone.value.trim() : '',
+        noticeType: type ? type.value : '',
+        sendStatus: status == null ? state.filters.sendStatus : status,
+        channel: channel ? channel.value : ''
+      };
+      syncTabs();
+      loadNotices();
+    }
+
+    function resetFilters() {
+      const phone = $('#filterPhone'); if (phone) phone.value = '';
+      const type = $('#filterType'); if (type) type.value = '';
+      const channel = $('#filterChannel'); if (channel) channel.value = '';
+      state.filters = { phone: '', noticeType: '', sendStatus: '', channel: '' };
+      syncTabs();
+      loadNotices();
+    }
+
+    function bindFilters() {
+      const form = $('#filters');
+      if (form) form.addEventListener('submit', (e) => { e.preventDefault(); applyFilters(state.filters.sendStatus); });
+    }
+
+    /* ---------- 发送与生成 ---------- */
+    function sendPanelHtml() {
+      return '<p class="drawer-lead">「生成提醒」扫描明天的预约、七天内到期的次卡，以及次数/余额已用完的卡并写入待发队列；「立即推送」把到点的消息发出去，平时由定时任务自动跑。</p>'
+        + '<div class="send-action"><div class="send-action-head"><span class="mr-ico">' + icon('spark') + '</span><h3>生成提醒</h3></div>'
+        + '<p>扫描明天的预约与快到期的次卡，写入待发队列。</p>'
+        + '<button type="button" class="button" data-action="generate">' + icon('plus') + '生成提醒</button></div>'
+        + '<div class="send-action"><div class="send-action-head"><span class="mr-ico t-send">' + icon('arrow') + '</span><h3>立即推送</h3></div>'
+        + '<p>把已到点、且尚未发出的消息推送出去。</p>'
+        + '<button type="button" class="button primary" data-action="dispatch">' + icon('arrow') + '立即推送</button></div>'
+        + '<p class="send-result" id="sendResult" role="status" aria-live="polite"></p>';
+    }
+
+    function openSendPanel() {
+      if (!canEdit()) return;
+      openDrawer('发送与生成', sendPanelHtml());
+    }
+
+    function showSendResult(msg) {
+      const el = $('#sendResult');
+      if (el) el.textContent = msg;
+    }
+
+    async function generate(btn) {
       if (btn) { btn.disabled = true; btn.textContent = '生成中…'; }
       try {
         const r = await api('/admin/notices/generate', { method: 'POST' });
-        const a = num(r && r.appointmentRemind);
-        const c = num(r && r.cardExpire);
-        const e = num(r && r.cardExhaust);
-        toast(a + c + e === 0
+        const a = num(r && r.appointmentRemind), c = num(r && r.cardExpire), e = num(r && r.cardExhaust);
+        const msg = a + c + e === 0
           ? '没有需要提醒的预约或次卡'
-          : '新增 ' + a + ' 条预约提醒、' + c + ' 条到期提醒、' + e + ' 条次数用尽提醒');
-        refresh();
+          : '新增 ' + a + ' 条预约提醒、' + c + ' 条到期提醒、' + e + ' 条次数用尽提醒';
+        toast(msg);
+        showSendResult(msg);
+        await refresh();
       } catch (e) {
         toast(e.message);
+        showSendResult(e.message);
       } finally {
-        if (btn) { btn.disabled = false; btn.innerHTML = icon('plus') + '生成提醒'; }
+        if (btn && btn.isConnected) { btn.disabled = false; btn.innerHTML = icon('plus') + '生成提醒'; }
       }
     }
 
-    async function dispatch() {
-      const btn = $('[data-action="dispatch"]');
+    async function dispatch(btn) {
       if (btn) { btn.disabled = true; btn.textContent = '推送中…'; }
       try {
         const r = await api('/admin/notices/dispatch', { method: 'POST' });
-        toast('已推送 ' + num(r && r.sent) + ' 条');
-        refresh();
+        const msg = '已推送 ' + num(r && r.sent) + ' 条';
+        toast(msg);
+        showSendResult(msg);
+        await refresh();
       } catch (e) {
         toast(e.message);
+        showSendResult(e.message);
       } finally {
-        if (btn) { btn.disabled = false; btn.innerHTML = icon('arrow') + '立即推送'; }
+        if (btn && btn.isConnected) { btn.disabled = false; btn.innerHTML = icon('arrow') + '立即推送'; }
       }
     }
 
-    /* ===================== 事件 ===================== */
-    document.addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-action]'); if (!btn) return;
+    async function requeue(id, btn) {
+      if (btn) { btn.disabled = true; btn.textContent = '处理中…'; }
+      try {
+        await api('/admin/notices/' + encodeURIComponent(id) + '/requeue', { method: 'POST' });
+        toast('已重新排队，下次推送会再试');
+        await refresh();
+      } catch (e) {
+        toast(e.message);
+        if (btn && btn.isConnected) { btn.disabled = false; btn.innerHTML = icon('refresh') + '重新排队'; }
+      }
+    }
+
+    async function refresh() {
+      await Promise.all([loadStats(), loadNotices()]);
+    }
+
+    /* ---------- 交互 ---------- */
+    document.addEventListener('click', (event) => {
+      if (document.body.classList.contains('menu-open')
+          && !event.target.closest('.sidebar') && !event.target.closest('#collapse')) {
+        document.body.classList.remove('menu-open');
+      }
+      const btn = event.target.closest('[data-action]'); if (!btn) return;
       const action = btn.dataset.action;
-      if (action === 'refresh') { refresh(); }
-      else if (action === 'more') { loadNotices(true); }
-      else if (action === 'detail') { openDetail(btn.dataset.id); }
-      else if (action === 'requeue') { requeue(btn.dataset.id, btn); }
-      else if (action === 'generate') { generate(); }
-      else if (action === 'dispatch') { dispatch(); }
+
+      if (action === 'collapse') {
+        if (window.matchMedia('(max-width: 980px)').matches) {
+          const open = document.body.classList.toggle('menu-open');
+          btn.setAttribute('aria-expanded', String(open));
+        } else {
+          const slim = document.body.classList.toggle('narrow');
+          btn.title = slim ? '展开菜单' : '收起菜单';
+          btn.setAttribute('aria-label', btn.title);
+          btn.setAttribute('aria-expanded', String(!slim));
+          MOXA.syncNavTitles();
+          try { localStorage.setItem('moxi.nav.narrow', slim ? '1' : '0'); } catch (e) {}
+        }
+      } else if (action === 'motion') motion(!animated);
+      else if (action === 'messages') messagesDrawer();
+      else if (action === 'profile') profileDrawer();
+      else if (action === 'close') closeDrawer();
+      else if (action === 'logout') logout();
+      else if (action === 'refresh') refresh();
+      else if (action === 'tab') applyFilters(btn.dataset.status || '');
+      else if (action === 'reset') resetFilters();
+      else if (action === 'more') { if (state.hasMore && !state.loading) loadNotices(true); }
+      else if (action === 'select') selectNotice(btn.dataset.id);
+      else if (action === 'open-send') openSendPanel();
+      else if (action === 'generate') generate(btn);
+      else if (action === 'dispatch') dispatch(btn);
+      else if (action === 'requeue') requeue(btn.dataset.id, btn);
     });
+
+    prefs.addEventListener('change', () => motion(!prefs.matches));
+
+    /* ---------- 启动 ---------- */
+    try {
+      if (localStorage.getItem('moxi.nav.narrow') === '1') {
+        document.body.classList.add('narrow');
+        MOXA.syncNavTitles();
+        const collapseBtn = $('#collapse');
+        collapseBtn.title = '展开菜单';
+        collapseBtn.setAttribute('aria-label', '展开菜单');
+        collapseBtn.setAttribute('aria-expanded', 'false');
+      }
+      const savedMotion = localStorage.getItem('moxi.motion');
+      if (savedMotion === 'on') animated = true;
+      else if (savedMotion === 'off') animated = false;
+    } catch (e) {}
+
+    motion(animated);
+    bindFilters();
+    { const sendBtn = $('#sendBtn'); if (sendBtn) sendBtn.hidden = !canEdit(); }
 
     MOXA.initShell({ active: ACTIVE }).then(() => {
       if (window.MOXI_ROLE && !MOXI_ROLE.pageAllowed(ACTIVE)) return;
-      renderShell();
+      try {
+        const name = sessionStorage.getItem('moxi.cashier.name');
+        if (name) $('#ownerName').textContent = name;
+      } catch (e) {}
+      const sendBtn = $('#sendBtn');
+      if (sendBtn) sendBtn.hidden = !canEdit();
       refresh();
     });
+
+    api('/admin/dashboard?days=7').then((d) => {
+      if (d && d.today && Number(d.today.pendingNoticeCount || 0) > 0) { const b = $('#bell'); if (b) b.classList.add('notice'); }
+    }).catch(() => {});
   })();
   </script>
 </body>

@@ -44,13 +44,16 @@ public interface MemberLevelService {
      */
     MemberLevel upgradeIfHigher(Long memberId, BigDecimal cumulativeAmount);
 
+    /** 新增等级档位，同店档位序号不可重复。 */
     MemberLevel create(MemberLevel level);
 
+    /** 修改等级档位，同店档位序号不可与其他档重复。 */
     MemberLevel update(Long id, MemberLevel level);
 
     /** 删除等级。还有会员挂着这个等级时不允许删。 */
     void delete(Long id);
 
+    /** 启用/停用等级（1 启用 / 0 停用）；停用后该档会员按普通会员处理。 */
     MemberLevel setStatus(Long id, Integer status);
 
     /** 等级概览：档数、启用数、最高折扣档名。 */

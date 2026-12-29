@@ -9,6 +9,8 @@ import com.moxi.order.dto.CreateOrderRequest;
 import com.moxi.order.dto.OrderView;
 import com.moxi.order.entity.Order;
 import com.moxi.order.service.OrderService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
@@ -28,6 +30,7 @@ import java.util.Map;
 public class AppOrderController {
 
     private static final Long DEFAULT_STORE = 1L;
+    private static final Logger log = LoggerFactory.getLogger(AppOrderController.class);
 
     private final OrderService orderService;
     private final MemberCardService memberCardService;
@@ -120,6 +123,8 @@ public class AppOrderController {
         try {
             advanced = orderService.markPaid(id, amount, "BALANCE");
         } catch (RuntimeException e) {
+            log.error("余额已扣但订单状态更新失败 memberId={} orderId={} orderNo={} amount={}",
+                    memberId, id, order.getOrderNo(), amount, e);
             // 余额已扣但订单没推进，必须把单号告诉顾客，否则这笔钱查不到
             throw new BusinessException(ErrorCode.INTERNAL,
                     "余额已扣 " + amount.toPlainString() + " 元，但订单状态未更新（单号 "

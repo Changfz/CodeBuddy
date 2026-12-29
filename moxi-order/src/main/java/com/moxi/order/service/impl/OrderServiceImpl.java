@@ -34,6 +34,11 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 
+/**
+ * 订单核心服务：下单、支付推进、取消与退款。
+ * 收款成功后的开卡、提成、积分、商品出库统一挂在 markPaid 上，
+ * 依赖订单状态机条件更新保证重复回调不重复执行。
+ */
 @Service
 public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements OrderService {
 
@@ -75,6 +80,7 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         this.stockService = stockService;
     }
 
+    /** 创建待支付订单：校验库存并按服务端价格计算明细与应付金额。 */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Order createOrder(CreateOrderRequest request) {
@@ -118,6 +124,9 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         order.setPayAmount(payable);
         this.updateById(order);
 
+        log.info("下单成功 orderNo={} orderType={} memberId={} totalAmount={} payAmount={}",
+                order.getOrderNo(), order.getOrderType(), order.getMemberId(),
+                order.getTotalAmount(), order.getPayAmount());
         return order;
     }
 
@@ -133,6 +142,9 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         BigDecimal need = BigDecimal.valueOf(item.getQuantity() == null ? 1 : item.getQuantity());
         BigDecimal available = stockService.availableQuantity(storeId, item.getItemId());
         if (available.compareTo(need) < 0) {
+            log.warn("下单库存不足 itemName={} itemId={} storeId={} available={} need={}",
+                    item.getItemName(), item.getItemId(), storeId,
+                    available.toPlainString(), need.toPlainString());
             throw new BusinessException(ErrorCode.PARAM_ERROR,
                     "「" + item.getItemName() + "」库存不足，当前可用 "
                             + available.toPlainString() + "，需要 " + need.toPlainString());
@@ -207,6 +219,7 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
                 .eq(Order::getDeleted, 0));
     }
 
+    /** 标记订单已支付并触发收款后的开卡、提成、积分与商品出库；重复推进返回 false。 */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean markPaid(Long orderId, BigDecimal paidAmount, String payType) {
@@ -215,6 +228,7 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
             // 状态已推进过（重复回调或并发），不再重复计提
             return false;
         }
+        log.info("订单支付推进成功 orderId={} paidAmount={} payType={}", orderId, amount, payType);
         openCards(orderId);
         accrueCommission(orderId);
         grantPoints(orderId);
@@ -345,11 +359,19 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         }
     }
 
+    /** 取消待支付订单；只有仍处于待支付状态的订单会成功。 */
     @Override
     public boolean cancel(Long orderId) {
-        return getBaseMapper().cancel(orderId) > 0;
+        boolean cancelled = getBaseMapper().cancel(orderId) > 0;
+        if (cancelled) {
+            log.info("订单已取消 orderId={}", orderId);
+        } else {
+            log.warn("订单取消失败，订单不是待支付状态或不存在 orderId={}", orderId);
+        }
+        return cancelled;
     }
 
+    /** 订单退款：累加退款金额；全额退完时作废提成、会员卡、积分并退回商品库存。 */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Order refund(Long orderId, BigDecimal amount, String remark) {
@@ -363,10 +385,15 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         if (order.getStatus() == null
                 || (order.getStatus() != OrderStatus.PAID.getCode()
                 && order.getStatus() != OrderStatus.PARTIAL_REFUNDED.getCode())) {
+            log.warn("订单退款被拒绝，当前状态不支持退款 orderId={} orderNo={} status={}",
+                    orderId, order.getOrderNo(), order.getStatus());
             throw new BusinessException(ErrorCode.PARAM_ERROR, "订单当前状态不支持退款");
         }
         BigDecimal refunded = order.getRefundAmount() == null ? BigDecimal.ZERO : order.getRefundAmount();
         if (refunded.add(amount).compareTo(order.getPaidAmount()) > 0) {
+            log.warn("订单退款被拒绝，金额超出可退上限 orderNo={} amount={} refunded={} paid={}",
+                    order.getOrderNo(), amount, refunded.toPlainString(),
+                    order.getPaidAmount().toPlainString());
             throw new BusinessException(ErrorCode.PARAM_ERROR,
                     "退款金额超出可退上限，已退 " + refunded.toPlainString()
                             + "，实付 " + order.getPaidAmount().toPlainString());
@@ -402,6 +429,9 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
             // 商品退回库存，与作废会员卡同一层：全额退款才退
             restoreGoods(updated);
         }
+        log.info("订单退款成功 orderNo={} amount={} refundedAmount={} status={} payType={}",
+                updated.getOrderNo(), amount, updated.getRefundAmount(),
+                updated.getStatus(), updated.getPayType());
         return updated;
     }
 

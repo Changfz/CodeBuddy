@@ -7,6 +7,7 @@ import com.moxi.order.entity.Order;
 import java.math.BigDecimal;
 import java.util.List;
 
+/** 订单服务：下单、支付推进、取消退款与查询。 */
 public interface OrderService {
 
     /**
@@ -15,8 +16,10 @@ public interface OrderService {
      */
     Order createOrder(CreateOrderRequest request);
 
+    /** 按订单号查询未删除订单。 */
     Order findByNo(String orderNo);
 
+    /** 按主键查询未删除订单。 */
     Order findById(Long id);
 
     /**

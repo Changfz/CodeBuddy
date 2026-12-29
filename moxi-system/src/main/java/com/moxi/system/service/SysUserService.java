@@ -8,6 +8,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
+/** 员工账号服务：认证、资料维护、密码重置与账号启停。 */
 public interface SysUserService extends UserDetailsService {
 
     /** 在岗技师列表，排班与可预约时段都以此为准。 */
@@ -34,6 +35,7 @@ public interface SysUserService extends UserDetailsService {
     /** 角色字典，页面下拉用。 */
     List<SysRole> listRoles();
 
+    /** 创建员工账号，校验账号唯一与角色存在，密码加密后保存。 */
     SysUser createStaff(StaffRequest request);
 
     /** 改资料。password 留空表示不动密码。 */

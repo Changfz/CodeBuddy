@@ -26,6 +26,10 @@ import java.time.format.DateTimeFormatter;
 import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 
+/**
+ * 支付单与支付回调服务：创建支付单、发起扫码支付、处理回调与主动查单补偿。
+ * 幂等由支付单状态条件更新与回调日志唯一索引共同保证。
+ */
 @Service
 public class PaymentServiceImpl extends ServiceImpl<PaymentMapper, Payment>
         implements PaymentService {
@@ -44,6 +48,7 @@ public class PaymentServiceImpl extends ServiceImpl<PaymentMapper, Payment>
         this.alipayGateway = alipayGateway;
     }
 
+    /** 创建待支付支付单；同一订单已有待支付单时直接复用，避免重复扣款。 */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Payment createPayment(Long orderId, String payType, BigDecimal amount) {
@@ -80,6 +85,8 @@ public class PaymentServiceImpl extends ServiceImpl<PaymentMapper, Payment>
         payment.setAmount(payAmount);
         payment.setStatus(PaymentStatus.PENDING.getCode());
         this.save(payment);
+        log.info("支付单创建成功 payNo={} orderId={} orderNo={} payType={} amount={}",
+                payment.getPayNo(), order.getId(), order.getOrderNo(), payType, payAmount);
         return payment;
     }
 
@@ -88,6 +95,7 @@ public class PaymentServiceImpl extends ServiceImpl<PaymentMapper, Payment>
         return this.getOne(new LambdaQueryWrapper<Payment>().eq(Payment::getPayNo, payNo));
     }
 
+    /** 支付宝扫码预下单，返回二维码内容与备用收银台链接。 */
     @Override
     // 故意不加 @Transactional：precreate 是一次外部 HTTP 调用，不该占着数据库连接等网络；
     // 而且下单失败时保留 PENDING 支付单正好让顾客重扫时复用，比回滚掉更合理。
@@ -120,6 +128,8 @@ public class PaymentServiceImpl extends ServiceImpl<PaymentMapper, Payment>
         String subject = "订单 " + payment.getOrderNo();
         String qrCode = alipayGateway.precreate(payment.getPayNo(), payment.getAmount(), subject);
         view.setQrCode(qrCode);
+        log.info("扫码支付预下单成功 payNo={} orderId={} amount={}",
+                payment.getPayNo(), payment.getOrderId(), payment.getAmount());
 
         // 收银台链接生成失败不该拖垮扫码：二维码仍是主路径，链接只是 iOS 的备用入口
         try {
@@ -130,6 +140,7 @@ public class PaymentServiceImpl extends ServiceImpl<PaymentMapper, Payment>
         return view;
     }
 
+    /** 生成手机网站收银台链接；支付单已成功时返回 null。 */
     @Override
     public String checkoutUrl(String payNo, String returnUrl) {
         Payment payment = findByNo(payNo);
@@ -147,6 +158,7 @@ public class PaymentServiceImpl extends ServiceImpl<PaymentMapper, Payment>
                 "订单 " + payment.getOrderNo(), returnUrl);
     }
 
+    /** 支付宝异步通知：验签、金额核对后推进支付单与订单。 */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public String handleAlipayNotify(Map<String, String> params) {
@@ -178,6 +190,7 @@ public class PaymentServiceImpl extends ServiceImpl<PaymentMapper, Payment>
         return "success";
     }
 
+    /** 主动查单并推进状态，用于本地联调或回调丢失补偿。 */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean syncFromAlipay(String payNo) {
@@ -204,6 +217,7 @@ public class PaymentServiceImpl extends ServiceImpl<PaymentMapper, Payment>
         return handleCallback("ALIPAY", payNo, "QUERY-" + payNo, "queried status=" + status);
     }
 
+    /** 处理支付成功回调：回调日志去重、支付单幂等推进并同步推进订单。 */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean handleCallback(String payType, String payNo, String transactionId, String rawBody) {
@@ -227,6 +241,8 @@ public class PaymentServiceImpl extends ServiceImpl<PaymentMapper, Payment>
 
         Payment payment = findByNo(payNo);
         if (payment == null) {
+            log.warn("支付回调找不到支付单 payType={} payNo={} transactionId={}",
+                    payType, payNo, transactionId);
             markCallbackFailed(callbackLog.getId(), "支付单不存在 payNo=" + payNo);
             throw new BusinessException(ErrorCode.NOT_FOUND, "支付单不存在，payNo=" + payNo);
         }
@@ -242,6 +258,8 @@ public class PaymentServiceImpl extends ServiceImpl<PaymentMapper, Payment>
         // 推进订单状态；订单已支付时 markPaid 返回 false，不视为错误
         orderService.markPaid(payment.getOrderId(), payment.getAmount(), payment.getPayType());
         markCallbackProcessed(callbackLog.getId());
+        log.info("支付回调处理成功 payType={} payNo={} transactionId={} orderId={} amount={}",
+                payType, payNo, transactionId, payment.getOrderId(), payment.getAmount());
         return true;
     }
 

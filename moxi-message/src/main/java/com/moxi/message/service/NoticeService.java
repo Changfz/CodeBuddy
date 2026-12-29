@@ -7,6 +7,7 @@ import com.moxi.message.entity.Notice;
 
 import java.util.List;
 
+/** 消息服务：消息入队、我的消息查询与到期投递。 */
 public interface NoticeService extends IService<Notice> {
 
     /** 写入一条待发消息；同类型同业务同会员重复写入会被唯一键拦下，返回 null。 */

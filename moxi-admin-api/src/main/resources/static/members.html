@@ -3,31 +3,214 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#103e35">
+  <meta name="theme-color" content="#f4f6f8">
   <title>会员管理 · 艾灸养生店</title>
   <link rel="icon" href="/assets/mark.svg">
-  <link rel="stylesheet" href="/moxa.css">
   <script src="/role-guard.js"></script>
+  <link rel="stylesheet" href="/moxa-sun.css">
+  <style>
+    /* ===== 会员管理 · 名册版式：汇总台账 + 筛选条 + 会员卡片名册 + 分页，区别于首页指标横幅与排班周表 ===== */
+    .page-top {min-width:0}
+    .page-actions {display:flex;align-items:center;gap:8px}
+
+    /* 汇总台账：三格并排的台账数字，不用首页的插画横幅 */
+    .ledger {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));min-width:0;padding:15px 10px;background:#fff;border:1px solid #e6ecf0;border-radius:16px;box-shadow:0 3px 12px #2f425604,0 1px 2px #2f425604}
+    .ledger:empty {display:none}
+    .sum-cell {position:relative;display:grid;grid-template-columns:38px minmax(0,1fr);column-gap:12px;align-items:center;padding:3px 20px 3px 22px;min-width:0}
+    .sum-cell + .sum-cell:before {content:"";position:absolute;left:0;top:5px;bottom:5px;width:1px;background:linear-gradient(transparent,#a8b6c380 18%,#a8b6c380 82%,transparent)}
+    .sum-ico {grid-column:1;grid-row:1/4;width:38px;height:38px;border-radius:11px;display:grid;place-items:center}
+    .sum-ico .ico {width:19px;height:19px}
+    .sum-cell.s0 .sum-ico {background:#eaf2f9;color:#416f97}
+    .sum-cell.s1 .sum-ico {background:#e9f4f0;color:#3f7458}
+    .sum-cell.s2 .sum-ico {background:#fbf3e6;color:#a06b33}
+    .sum-label {grid-column:2;font-size:12.5px;color:var(--muted);letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .sum-value {grid-column:2;font-size:clamp(21px,1.9vw,26px);font-weight:620;letter-spacing:-.2px;line-height:1.28;white-space:nowrap;font-variant-numeric:tabular-nums}
+    .sum-value small {font-size:.6em;font-weight:500;letter-spacing:0;margin-left:1px}
+    .sum-value .cents {margin-left:0}
+    .sum-sub {grid-column:2;font-size:12px;color:var(--subtle);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+    /* 名册面板与筛选条 */
+    .roster-panel {min-width:0;padding-bottom:20px}
+    .roster-tip {margin-left:auto;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .toolbar {display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0 14px}
+    .search-box {flex:1 1 240px;min-width:0;display:flex;align-items:center;gap:8px;height:38px;padding:0 12px;border:1px solid #dce4ea;border-radius:9px;background:#fff;color:#7d93a5;transition:border-color .16s,box-shadow .16s}
+    .search-box:focus-within {border-color:#7ea2bf;box-shadow:0 0 0 3px #4e7faa26}
+    .search-box .ico {width:16px;height:16px;flex:none}
+    .search-box input {flex:1;min-width:0;height:100%;border:0;outline:0;background:none;font:inherit;color:var(--ink);font-size:13.5px}
+    .search-box input::placeholder {color:#8a9aa8}
+    .select {display:inline-flex;align-items:center;gap:6px;min-width:0;height:38px;padding:0 10px 0 11px;border:1px solid #dce4ea;border-radius:9px;background:#fff;color:#7d93a5;transition:border-color .16s,box-shadow .16s}
+    .select:focus-within {border-color:#7ea2bf;box-shadow:0 0 0 3px #4e7faa26}
+    .select .ico {width:15px;height:15px;color:#6c8ba6;flex:none}
+    .select select {appearance:none;-webkit-appearance:none;flex:none;min-width:0;height:100%;padding:0;border:0;outline:0;background:none;font:inherit;font-size:13px;color:var(--ink);cursor:pointer}
+
+    /* 会员卡片名册 */
+    .roster {min-width:0}
+    .roster-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(292px,1fr));gap:12px}
+    .mcard {display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:12px;width:100%;padding:14px 15px 12px;border:1px solid #e6ecf0;border-radius:14px;background:#fff;color:var(--ink);text-align:left;white-space:normal;box-shadow:0 1px 2px #2f425604;transition:border-color .16s,box-shadow .22s,transform .22s var(--ease)}
+    .mcard:hover {border-color:#b9cbdc;color:var(--ink);box-shadow:0 6px 18px #2f42560f;transform:translateY(-1px)}
+    .mcard:active {transform:scale(.99)}
+    .mcard-head {display:flex;align-items:center;gap:10px;width:100%;min-width:0}
+    .avatar {flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:11px;font-weight:600;font-size:15px;line-height:1;font-variant-numeric:tabular-nums}
+    .avatar.big {width:46px;height:46px;border-radius:13px;font-size:17px}
+    .avatar.color-0 {background:#e8f1f9;color:#3a658c}
+    .avatar.color-1 {background:#e9f4f0;color:#3f7458}
+    .avatar.color-2 {background:#fbf3e6;color:#95622e}
+    .avatar.color-3 {background:#f1eef8;color:#6c5a92}
+    .avatar.color-4 {background:#fbeceb;color:#a1574a}
+    .avatar.color-5 {background:#e8f3f5;color:#3d7279}
+    .mcard-who {flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+    .mcard-who b {font-size:15px;font-weight:600;letter-spacing:.3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .mcard-who small {font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+    .mcard-head .badge {flex:none;gap:4px}
+    .badge .ico {width:12px;height:12px;stroke-width:2}
+    .badge.level-0 {background:#eef3f7;color:#5a6d7e}
+    .badge.level-1 {background:#eaf2f9;color:#3f6383}
+    .badge.level-2 {background:#fbf3e6;color:#93602c}
+    .badge.level-3 {background:#f6e7d2;color:#8a4f1d}
+    .mcard-metrics {display:grid;grid-template-columns:1.25fr 1fr .9fr;gap:8px;width:100%;padding:10px 12px;border-radius:10px;background:#f7f9fb}
+    .mm {display:flex;flex-direction:column;gap:1px;min-width:0}
+    .mm small {font-size:11px;color:var(--muted);white-space:nowrap}
+    .mm b {font-size:13.5px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .mm:first-child b {color:var(--deep)}
+    .mcard-foot {display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;font-size:12px;color:var(--muted)}
+    .mcard-foot .filed {display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+    .mcard-foot .ico {width:13px;height:13px}
+    .mcard-foot .look {display:inline-flex;align-items:center;gap:2px;color:var(--accent);font-weight:500;white-space:nowrap}
+    .mcard-foot .look .ico {width:13px;height:13px;transition:transform .22s var(--ease)}
+    .mcard:hover .look .ico {transform:translateX(2px)}
+
+    /* 空态 / 加载 / 失败 */
+    .roster-empty {display:flex;flex-direction:column;align-items:center;gap:6px;padding:46px 16px;text-align:center;color:var(--muted)}
+    .roster-empty .ico {width:36px;height:36px;color:#b9c7d2;stroke-width:1.3;margin-bottom:2px}
+    .roster-empty b {color:var(--ink);font-weight:550;font-size:14px}
+    .roster-empty p {font-size:13px;line-height:1.7}
+    .roster-empty .button {margin-top:10px}
+    /* 首屏占位高度与名册一致，数据回来不推挤页面 */
+    .roster-empty.loading {min-height:576px}
+
+    /* 分页 */
+    .pager {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px solid var(--hair);font-size:13px;color:var(--muted)}
+    .pager-info b {color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+    .pager-btns {display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-left:auto}
+    .pager-btns button {min-width:32px;height:32px;padding:0 8px;border:1px solid #e3eaf0;border-radius:8px;background:#fff;color:#516679;font-size:13px;font-variant-numeric:tabular-nums}
+    .pager-btns button:hover {border-color:#b9cbdc;color:var(--accent);background:#f7fafc}
+    .pager-btns button[aria-current="page"] {background:linear-gradient(110deg,#3b6283,#4e7799);border-color:transparent;color:#fff;font-weight:600;box-shadow:0 3px 8px #30577a1f}
+    .pager-btns button .ico {width:14px;height:14px}
+    .pager-btns .ellipsis {width:20px;text-align:center;color:var(--muted)}
+
+    /* 详情抽屉 */
+    .m-title {display:flex;align-items:center;gap:12px;padding:2px 0 14px;min-width:0}
+    .m-who {flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+    .m-who b {font-size:17px;font-weight:620;letter-spacing:.3px;overflow-wrap:anywhere}
+    .m-who small {font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+    .m-title .badge {flex:none;gap:4px}
+    .m-facts {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 14px}
+    .m-fact {display:flex;flex-direction:column;gap:3px;min-width:0;padding:11px 13px;border:1px solid #eaf0f4;border-radius:11px;background:#f6f9fb}
+    .m-fact.balance {background:#f2f8fd;border-color:#e2eef8}
+    .m-fact.points {background:#fbf7ef;border-color:#f3ead9}
+    .m-fact span {font-size:12px;color:var(--muted)}
+    .m-fact b {font-size:19px;font-weight:620;letter-spacing:-.2px;line-height:1.3;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .kv {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px 14px;padding:2px 0 4px}
+    .kv>div {display:flex;flex-direction:column;gap:2px;min-width:0}
+    .kv small {font-size:11.5px;color:var(--muted);letter-spacing:.3px}
+    .kv b {font-size:13.5px;font-weight:550;color:var(--ink);line-height:1.5;overflow-wrap:anywhere}
+    .tabs {display:flex;gap:3px;padding:3px;margin:18px 0 2px;background:#f1f4f7;border-radius:10px}
+    .tabs button {flex:1;height:32px;border-radius:8px;font-size:13px;color:#5d6f7f}
+    .tabs button:hover {color:var(--accent)}
+    .tabs button[aria-pressed="true"] {background:#fff;color:#2f5b80;font-weight:600;box-shadow:0 1px 4px #32456419}
+    .rec {display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid #eff2f5}
+    .rec:first-child {border-top:0}
+    .rec-main {display:flex;flex-direction:column;gap:2px;min-width:0}
+    .rec-main b {font-size:13.5px;font-weight:550;color:var(--ink)}
+    .rec-main small {font-size:12px;color:var(--muted);line-height:1.6;overflow-wrap:anywhere}
+    .rec-val {flex:none;font-size:13.5px;font-weight:600;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums;padding-top:1px}
+    .rec-val.neg {color:#b04a35}
+    .rec.muted .rec-main b {color:var(--muted);font-weight:500}
+
+    /* 抽屉表单 */
+    .field {display:flex;flex-direction:column;gap:6px;margin-bottom:13px}
+    .field > span {font-size:13px;color:var(--muted);font-weight:500}
+    .field .req {font-style:normal;color:#b04a35;margin-left:2px}
+    .field input,.field select,.field textarea {width:100%;height:40px;border:1px solid #dce4ea;border-radius:9px;background:#fff;padding:0 12px;font:inherit;color:var(--ink);outline:none;transition:border-color .16s,box-shadow .16s}
+    .field input:focus,.field select:focus,.field textarea:focus {border-color:#7ea2bf;box-shadow:0 0 0 3px #4e7faa26}
+    #detail .form-hint {margin:0 0 14px;font-size:12.5px;color:var(--muted);line-height:1.7}
+    #detail .form-error {min-height:18px;margin:6px 0 0;font-size:13px;color:#b04a35;line-height:1.6}
+    .dialog-ops {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:16px}
+    #detail .dialog-ops .button {width:auto;flex:1 1 auto;min-width:84px;margin-top:0;height:40px;padding:0 12px}
+
+    @media (max-width:980px) {
+      .page-actions {width:100%;justify-content:flex-end;flex-wrap:wrap}
+      .roster-tip {display:none}
+    }
+    @media (max-width:760px) {
+      .roster-empty.loading {min-height:1276px}
+      .ledger {grid-template-columns:1fr;padding:6px}
+      .sum-cell {padding:12px}
+      .sum-cell + .sum-cell:before {display:none}
+      .sum-cell + .sum-cell {border-top:1px solid var(--hair)}
+    }
+    @media (max-width:560px) {
+      .search-box {flex:1 1 100%}
+      .select {flex:1 1 0}
+      .select select {flex:1;text-overflow:ellipsis}
+      #detail {padding:16px 18px 22px}
+      .drawer-header {padding:14px 14px 14px 18px}
+      header .store {display:none}
+    }
+  </style>
 </head>
 <body>
-  <aside id="sidebar" aria-label="门店管理导航">
-    <div class="brand"><img src="/assets/mark.svg" alt="" width="44" height="44"><div>艾灸养生<small>MOXA WELLNESS</small></div></div>
+  <aside class="sidebar" aria-label="门店管理导航">
+    <div class="brand"><img src="/assets/mark.svg" width="41" height="41" alt=""><div>艾灸养生<small>MOXA WELLNESS</small></div></div>
     <nav id="navigation" aria-label="主导航"></nav>
   </aside>
-  <button class="veil" data-action="menu" aria-label="收起导航"></button>
-  <div class="workspace">
-    <header class="bar">
-      <button class="icon-button" id="menu" data-action="menu" aria-label="切换导航" aria-controls="sidebar" aria-expanded="true" data-icon="menu"></button>
-      <div class="store"><span data-icon="store"></span>艾灸养生店</div>
-      <div class="demo"><i></i>实时数据</div>
-      <button class="bell icon-button" data-action="notifications" aria-label="待办提醒" data-icon="bell"></button>
-      <button class="user" data-action="account" aria-label="账号菜单" aria-haspopup="true" aria-expanded="false"><span class="userpic" data-icon="user"></span><b id="userName">店长</b><span data-icon="down"></span></button>
-      <div class="popover" id="popover" hidden></div>
+  <div class="shell">
+    <header>
+      <button class="square" id="collapse" data-action="collapse" title="收起菜单" aria-label="收起菜单" aria-expanded="true"><i data-icon="menu"></i></button>
+      <span class="divider"></span>
+      <span class="store"><i data-icon="store"></i>艾灸养生店</span><span class="demo">实时数据</span>
+      <div class="spacer"></div>
+      <button class="motion" id="motion" data-action="motion" role="switch" aria-checked="true">动效<span></span></button>
+      <button id="bell" data-action="messages" class="square" aria-label="待发消息" title="待发消息"><i data-icon="bell"></i></button>
+      <span class="divider"></span>
+      <button class="owner" data-action="profile" aria-label="我的门店"><img src="/assets/manager.svg" alt="" width="34" height="34"><b id="ownerName">店长</b><i data-icon="down"></i></button>
     </header>
-    <main id="view"></main>
-    <div class="mobile-tabs"><a href="/index.html" data-icon="dashboard">今日概览</a><a href="/members.html" data-icon="users">会员管理</a></div>
+    <main id="view">
+      <div class="page-top">
+        <h1>会员管理</h1>
+        <div class="spacer"></div>
+        <div class="page-actions">
+          <button class="square" data-action="refresh" title="刷新会员名单" aria-label="刷新会员名单"><i data-icon="refresh"></i></button>
+          <button class="button primary" id="addBtn" data-action="add" hidden><i data-icon="plus"></i>新增会员</button>
+        </div>
+      </div>
+      <section class="ledger" id="memberSummary" aria-label="会员汇总">
+        <div class="sum-cell s0"><span class="sum-ico"><i data-icon="users"></i></span><span class="sum-label">会员总数</span><span class="sum-value">—<small>人</small></span><span class="sum-sub">今日新增 — 人</span></div>
+        <div class="sum-cell s1"><span class="sum-ico"><i data-icon="wallet"></i></span><span class="sum-label">卡内余额合计</span><span class="sum-value">—</span><span class="sum-sub">持有余额 — 人</span></div>
+        <div class="sum-cell s2"><span class="sum-ico"><i data-icon="star"></i></span><span class="sum-label">积分合计</span><span class="sum-value">—<small>分</small></span><span class="sum-sub">可用于兑换</span></div>
+      </section>
+      <section class="panel roster-panel">
+        <div class="panel-title">
+          <h2>会员名册</h2>
+          <span class="roster-tip">点开卡片查看档案、持卡与流水</span>
+        </div>
+        <div class="toolbar">
+          <label class="search-box"><i data-icon="search"></i>
+            <input type="search" id="searchInput" aria-label="搜索会员" placeholder="搜索手机号或会员号" autocomplete="off">
+          </label>
+          <label class="select"><select aria-label="会员等级" id="levelFilter"></select><i data-icon="down"></i></label>
+          <label class="select"><i data-icon="sort"></i><select aria-label="排序方式" id="orderFilter">
+            <option value="new">最新建档</option><option value="balance">余额从高到低</option><option value="points">积分从高到低</option>
+          </select><i data-icon="down"></i></label>
+        </div>
+        <div id="roster" class="roster"><div class="roster-empty loading"><b>正在读取会员名册…</b></div></div>
+      </section>
+    </main>
   </div>
-  <dialog id="modal" aria-labelledby="modalTitle"></dialog>
+  <dialog id="drawer" aria-labelledby="drawerHeading">
+    <div class="drawer-header"><h2 id="drawerHeading"></h2><button class="square" data-action="close" aria-label="关闭"><i data-icon="close"></i></button></div>
+    <div id="detail"></div>
+  </dialog>
   <div id="toast" role="status" aria-live="polite"></div>
   <script src="/moxa-icons.js"></script>
   <script src="/moxa.js"></script>
@@ -35,10 +218,7 @@
   'use strict';
   (() => {
     const { $, $$, api, esc, num, fmt, plainMoney, money, currency, dateOnly, dateTimeStr,
-      maskPhone, shortId, discountText, debounce, toast, showModal, closeModal,
-      pageHeader, actionBtn, iconBtn, summary } = MOXA;
-    const view = $('#view');
-    const narrow = () => window.matchMedia('(max-width: 980px)').matches;
+      maskPhone, shortId, discountText, debounce } = MOXA;
 
     const CARD_STATUS = { 1: ['生效', 'arrived'], 2: ['已用完', 'done'], 3: ['已过期', 'pending'], 4: ['已退款', 'done'] };
     const CARD_TYPE = { STORED: '储值卡', TIMES: '次卡', PACKAGE: '套餐' };
@@ -49,6 +229,12 @@
     const BIZ_TYPE = {
       CARD_CONSUME: '扣次', DEPOSIT: '充值', CONSUME_BALANCE: '余额消费', REFUND: '退款', ADJUST: '人工调整'
     };
+    const ROLE_LABEL = { ADMIN: '店长', STORE_MANAGER: '店长', CASHIER: '收银员', THERAPIST: '技师' };
+    const NOTICE_TYPE = {
+      APPOINT_REMIND: ['预约提醒', 'clock'],
+      CARD_EXPIRE: ['次卡到期', 'calendar'],
+      CARD_EXHAUST: ['次数用尽', 'card']
+    };
 
     const state = {
       query: '', level: -1, order: 'new', page: 1, limit: 7,
@@ -56,19 +242,90 @@
       detail: null
     };
 
+    const narrow = () => window.matchMedia('(max-width: 980px)').matches;
     const canManage = () => !window.MOXI_ROLE || MOXI_ROLE.can('member.manage');
     const canAdjust = () => !window.MOXI_ROLE || MOXI_ROLE.can('points.adjust');
 
     const levelOf = (levelId) => state.levels.find(l => String(l.id) === String(levelId));
-    const levelIndex = (levelId) => {
-      const l = levelOf(levelId);
-      return l ? state.levels.indexOf(l) : 0;
-    };
     const levelName = (levelId, fallback) => {
       const l = levelOf(levelId);
       return (l && l.name) || fallback || '普通会员';
     };
 
+    /* ---------- 提示 / 抽屉（清养版外壳的本地实现） ---------- */
+    const prefs = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let animated = !prefs.matches;
+    let toastTimer = null;
+    let closing = null;
+
+    function toast(msg) {
+      const el = $('#toast'); if (!el) return;
+      clearTimeout(toastTimer);
+      el.textContent = String(msg == null ? '' : msg);
+      el.classList.add('open');
+      toastTimer = setTimeout(() => el.classList.remove('open'), 2200);
+    }
+
+    const drawer = $('#drawer');
+    function openDrawer(title, content) {
+      clearTimeout(closing); drawer.classList.remove('leaving');
+      $('#drawerHeading').textContent = title;
+      $('#detail').innerHTML = content;
+      if (!drawer.open) drawer.showModal();
+      drawer.scrollTop = 0;
+    }
+    function closeDrawer() {
+      if (!drawer.open || drawer.classList.contains('leaving')) return;
+      const finish = () => { drawer.close(); drawer.classList.remove('leaving'); };
+      if (!animated) { finish(); return; }
+      drawer.classList.add('leaving');
+      closing = setTimeout(finish, 205);
+    }
+    drawer.addEventListener('cancel', (e) => { e.preventDefault(); closeDrawer(); });
+    drawer.addEventListener('click', (e) => {
+      if (e.target === drawer && e.clientX < drawer.getBoundingClientRect().left) closeDrawer();
+    });
+
+    function motion(enabled) {
+      animated = enabled;
+      document.documentElement.dataset.motion = enabled ? 'on' : 'off';
+      $('#motion').setAttribute('aria-checked', String(enabled));
+      if (!enabled) document.getAnimations().forEach((a) => a.cancel());
+      try { localStorage.setItem('moxi.motion', enabled ? 'on' : 'off'); } catch (e) {}
+    }
+
+    /* ---------- 顶栏抽屉：待发消息 / 我的门店 ---------- */
+    function messagesDrawer() {
+      api('/admin/dashboard?days=7').then((d) => {
+        const list = (d && d.pendingNotices) || [];
+        const total = d && d.today ? Number(d.today.pendingNoticeCount || 0) : list.length;
+        const rows = list.map((n) => {
+          const nt = NOTICE_TYPE[n.noticeType] || [n.noticeType || '消息', 'message'];
+          return '<a class="mail" href="/notices.html" style="text-decoration:none;color:inherit">'
+            + '<span class="mail-icon">' + icon(nt[1]) + '</span>'
+            + '<strong>' + esc(n.title || nt[0]) + '</strong>'
+            + '<small>' + esc(nt[0]) + ' · ' + esc(maskPhone(n.memberPhone)) + '</small>'
+            + icon('right') + '</a>';
+        }).join('');
+        openDrawer('待发消息 · ' + num(total) + ' 条',
+          (list.length ? rows : '<p class="empty-note">没有待发消息。</p>')
+          + (total > list.length ? '<p>仅列出最近 ' + list.length + ' 条，完整清单见消息中心。</p>' : '')
+          + '<a class="button" href="/notices.html">查看全部消息</a>');
+      }).catch((e) => toast(e.message));
+    }
+
+    function profileDrawer() {
+      let role = '店长';
+      try { role = ROLE_LABEL[sessionStorage.getItem('moxi.cashier.role')] || '店长'; } catch (e) {}
+      openDrawer('我的门店',
+        '<div class="info"><span>当前门店</span><strong>艾灸养生店</strong></div>'
+        + '<div class="info"><span>当前身份</span><strong>' + esc(role) + '</strong></div>'
+        + '<div class="info"><span>数据来源</span><strong>实时数据</strong></div>'
+        + '<a class="button" href="/store.html">门店资料</a>'
+        + '<button class="button" data-action="logout">退出登录</button>');
+    }
+
+    /* ---------- 名册 ---------- */
     function badge(idx, name) {
       return '<span class="badge level-' + (idx % 4) + '">' + (idx > 0 ? icon('crown') : '') + esc(name) + '</span>';
     }
@@ -84,41 +341,40 @@
       return out;
     }
 
-    function renderShell() {
-      const addBtn = canManage() ? actionBtn('add', '新增会员', 'plus', 'btn primary') : '';
-      view.innerHTML = pageHeader('会员管理', iconBtn('refresh', 'refresh', '刷新会员名单') + addBtn)
-        + '<div id="memberSummary"></div>'
-        + '<section class="panel directory"><div class="panel-head"><h2>会员名单</h2><div class="filters">'
-        + '<label class="search-box">' + icon('search')
-        + '<input type="search" id="searchInput" aria-label="搜索会员" placeholder="搜索手机号或会员号" autocomplete="off" value="' + esc(state.query) + '"></label>'
-        + '<label class="select"><select aria-label="会员等级" id="levelFilter"></select>' + icon('down') + '</label>'
-        + '<label class="select sort-control">' + icon('sort')
-        + '<select aria-label="排序方式" id="orderFilter">'
-        + '<option value="new">最新建档</option><option value="balance">余额从高到低</option><option value="points">积分从高到低</option>'
-        + '</select>' + icon('down') + '</label>'
-        + '</div></div><div id="roster"></div></section>';
-
-      $('#searchInput').addEventListener('input', debounce((e) => {
+    function initControls() {
+      const add = $('#addBtn'); if (add) add.hidden = !canManage();
+      const search = $('#searchInput');
+      if (search) search.addEventListener('input', debounce((e) => {
         state.query = e.target.value.trim(); state.page = 1; loadPage();
       }, 300));
-      $('#levelFilter').addEventListener('change', (e) => {
+      const levelSel = $('#levelFilter');
+      if (levelSel) levelSel.addEventListener('change', (e) => {
         state.level = Number(e.target.value); state.page = 1; loadPage();
       });
       const orderSel = $('#orderFilter');
-      orderSel.value = state.order;
-      orderSel.addEventListener('change', (e) => {
-        state.order = e.target.value; state.page = 1; loadPage();
-      });
+      if (orderSel) {
+        orderSel.value = state.order;
+        orderSel.addEventListener('change', (e) => {
+          state.order = e.target.value; state.page = 1; loadPage();
+        });
+      }
     }
 
     function renderSummary() {
       const el = $('#memberSummary'); if (!el) return;
       const s = state.stats || {};
-      el.innerHTML = summary([
-        ['会员总数', num(s.memberCount) + '<small>人</small>', '今日新增 ' + num(s.todayNew) + ' 人', 'users'],
-        ['卡内余额合计', currency(s.totalBalance), '持有余额 ' + num(s.balanceHolders) + ' 人', 'wallet'],
-        ['积分合计', fmt(s.totalPoints) + '<small>分</small>', '可用于兑换', 'star'],
-      ], 'member-summary');
+      el.innerHTML = '<div class="sum-cell s0"><span class="sum-ico">' + icon('users') + '</span>'
+        + '<span class="sum-label">会员总数</span>'
+        + '<span class="sum-value">' + num(s.memberCount) + '<small>人</small></span>'
+        + '<span class="sum-sub">今日新增 ' + num(s.todayNew) + ' 人</span></div>'
+        + '<div class="sum-cell s1"><span class="sum-ico">' + icon('wallet') + '</span>'
+        + '<span class="sum-label">卡内余额合计</span>'
+        + '<span class="sum-value">' + currency(s.totalBalance) + '</span>'
+        + '<span class="sum-sub">持有余额 ' + num(s.balanceHolders) + ' 人</span></div>'
+        + '<div class="sum-cell s2"><span class="sum-ico">' + icon('star') + '</span>'
+        + '<span class="sum-label">积分合计</span>'
+        + '<span class="sum-value">' + fmt(s.totalPoints) + '<small>分</small></span>'
+        + '<span class="sum-sub">可用于兑换</span></div>';
     }
 
     function renderFilters() {
@@ -128,49 +384,52 @@
       sel.value = String(state.level);
     }
 
+    function memberCard(m) {
+      const lv = levelOf(m.levelId);
+      const lvIdx = lv ? state.levels.indexOf(lv) : 0;
+      const lvName = levelName(m.levelId);
+      const rate = lv ? num(lv.discountRate) : 1;
+      const phone = m.phone || '';
+      const initial = phone ? phone.slice(-1) : '会';
+      const color = Number(String(m.id).slice(-1)) % 6;
+      return '<button type="button" class="mcard" data-action="detail" data-id="' + esc(m.id) + '">'
+        + '<span class="mcard-head">'
+        + '<span class="avatar color-' + color + '">' + esc(initial) + '</span>'
+        + '<span class="mcard-who"><b>' + (phone ? esc(phone) : '未绑手机') + '</b><small>#' + esc(shortId(m.id)) + '</small></span>'
+        + badge(lvIdx, lvName)
+        + '</span>'
+        + '<span class="mcard-metrics">'
+        + '<span class="mm"><small>卡内余额</small><b>' + money(m.cardBalance) + '</b></span>'
+        + '<span class="mm"><small>积分</small><b>' + fmt(m.points) + '</b></span>'
+        + '<span class="mm"><small>整单折扣</small><b>' + esc(discountText(rate)) + '</b></span>'
+        + '</span>'
+        + '<span class="mcard-foot"><span class="filed">' + icon('calendar') + '建档 ' + (m.createTime ? esc(dateOnly(m.createTime)) : '—') + '</span>'
+        + '<span class="look">详情' + icon('right') + '</span></span>'
+        + '</button>';
+    }
+
     function renderList() {
       const roster = $('#roster'); if (!roster) return;
       const filtered = state.query || state.level >= 0;
       if (!state.rows.length) {
-        roster.innerHTML = '<div class="empty">' + icon('search') + '<b>'
+        roster.innerHTML = '<div class="roster-empty">' + icon(filtered ? 'search' : 'users') + '<b>'
           + (filtered ? '未找到匹配的会员' : '还没有会员建档') + '</b><p>'
           + (filtered ? '试试手机号后四位，或切换会员等级。' : '点右上角「新增会员」用手机号先建一份。') + '</p>'
-          + (filtered ? '<button class="btn" data-action="clear">清空筛选</button>' : '') + '</div>';
+          + (filtered ? '<button type="button" class="button" data-action="clear">清空筛选</button>' : '') + '</div>';
         return;
       }
-      const body = state.rows.map(m => {
-        const lv = levelOf(m.levelId);
-        const lvIdx = lv ? state.levels.indexOf(lv) : 0;
-        const lvName = levelName(m.levelId);
-        const rate = lv ? num(lv.discountRate) : 1;
-        const phone = m.phone || '';
-        const initial = phone ? phone.slice(-1) : '会';
-        const color = Number(String(m.id).slice(-1)) % 6;
-        return '<tr>'
-          + '<td><button class="identity" data-action="detail" data-id="' + esc(m.id) + '">'
-          + '<span class="avatar color-' + color + '">' + esc(initial) + '</span>'
-          + '<span class="member-name"><b>' + (phone ? esc(phone) : '未绑手机') + '</b><small>#' + esc(shortId(m.id)) + '</small></span></button></td>'
-          + '<td class="phone ' + (phone ? '' : 'muted') + '">' + (phone ? esc(maskPhone(phone)) : '未绑手机') + '</td>'
-          + '<td>' + badge(lvIdx, lvName) + '</td>'
-          + '<td class="numeric balance">' + money(m.cardBalance) + '</td>'
-          + '<td class="numeric points">' + fmt(m.points) + '</td>'
-          + '<td class="discount">' + esc(discountText(rate)) + '</td>'
-          + '<td class="filed">' + (m.createTime ? esc(dateOnly(m.createTime)) : '—') + '</td>'
-          + '<td><button class="detail-link" data-action="detail" data-id="' + esc(m.id) + '">详情' + icon('right') + '</button></td>'
-          + '</tr>';
-      }).join('');
+      const cards = state.rows.map(memberCard).join('');
       const pages = Math.max(1, Math.ceil(state.total / state.limit));
       const nums = pageNumbers(state.page, pages);
       const pageHtml = nums.map(p => p === '…'
         ? '<span class="ellipsis">…</span>'
-        : '<button data-action="page" data-index="' + p + '"' + (state.page === p ? ' aria-current="page"' : '') + '>' + p + '</button>').join('');
-      roster.innerHTML = '<table><thead><tr><th>会员信息</th><th>手机号</th><th>会员等级</th>'
-        + '<th class="numeric">卡内余额</th><th class="numeric">积分</th><th class="discount">整单折扣</th>'
-        + '<th class="filed">建档日期</th><th>操作</th></tr></thead><tbody>' + body + '</tbody></table>'
-        + '<div class="pagination"><span>' + (filtered ? '筛出' : '共') + ' ' + state.total + ' 位会员</span><div>'
-        + '<button aria-label="上一页" data-action="page" data-index="' + (state.page - 1) + '"' + (state.page <= 1 ? ' disabled' : '') + '>' + icon('left') + '</button>'
+        : '<button type="button" data-action="page" data-index="' + p + '"' + (state.page === p ? ' aria-current="page"' : '') + '>' + p + '</button>').join('');
+      roster.innerHTML = '<div class="roster-grid">' + cards + '</div>'
+        + '<div class="pager"><span class="pager-info">' + (filtered ? '筛出' : '共') + ' <b>' + num(state.total) + '</b> 位会员</span>'
+        + '<div class="pager-btns">'
+        + '<button type="button" aria-label="上一页" data-action="page" data-index="' + (state.page - 1) + '"' + (state.page <= 1 ? ' disabled' : '') + '>' + icon('left') + '</button>'
         + pageHtml
-        + '<button aria-label="下一页" data-action="page" data-index="' + (state.page + 1) + '"' + (state.page >= pages ? ' disabled' : '') + '>' + icon('right') + '</button>'
+        + '<button type="button" aria-label="下一页" data-action="page" data-index="' + (state.page + 1) + '"' + (state.page >= pages ? ' disabled' : '') + '>' + icon('right') + '</button>'
         + '</div></div>';
     }
 
@@ -201,29 +460,29 @@
         renderList();
       } catch (e) {
         const roster = $('#roster');
-        if (roster) roster.innerHTML = '<div class="empty">' + icon('empty') + '<b>加载失败</b><p>' + esc(e.message) + '</p>'
-          + '<button class="btn" data-action="refresh">' + icon('refresh') + '重试</button></div>';
+        if (roster) roster.innerHTML = '<div class="roster-empty">' + icon('empty') + '<b>加载失败</b><p>' + esc(e.message) + '</p>'
+          + '<button type="button" class="button" data-action="refresh">' + icon('refresh') + '重试</button></div>';
       } finally {
         state.loading = false;
       }
     }
 
-    /* ===================== 会员详情 ===================== */
+    /* ---------- 会员详情 ---------- */
     function recordsHtml(d) {
       if (d.tab === 0) {
-        if (!d.cards.length) return '<div class="record"><span><b>暂无持卡</b><small>可点击下方「开卡」为会员开一张卡</small></span></div>';
+        if (!d.cards.length) return '<div class="rec muted"><span class="rec-main"><b>暂无持卡</b><small>可点击下方「开卡」为会员开一张卡</small></span></div>';
         return d.cards.map(c => {
           const st = CARD_STATUS[c.status] || ['未知', 'done'];
           const isTimes = c.cardType === 'TIMES' || c.cardType === 'PACKAGE';
           const value = isTimes ? (num(c.remainingTimes) + ' / ' + num(c.totalTimes) + ' 次') : money(c.balance);
           const caption = (CARD_TYPE[c.cardType] || c.cardType || '卡项') + ' · ' + st[0]
             + (c.expireTime ? ' · 到期 ' + dateOnly(c.expireTime) : ' · 永久有效');
-          return '<div class="record"><span><b>' + esc(c.cardName) + '</b><small>' + esc(caption)
-            + '</small></span><b>' + esc(value) + '</b></div>';
+          return '<div class="rec"><span class="rec-main"><b>' + esc(c.cardName) + '</b><small>' + esc(caption)
+            + '</small></span><b class="rec-val">' + esc(value) + '</b></div>';
         }).join('');
       }
       if (d.tab === 1) {
-        if (!d.txs.length) return '<div class="record"><span><b>暂无流水</b></span></div>';
+        if (!d.txs.length) return '<div class="rec muted"><span class="rec-main"><b>暂无流水</b></span></div>';
         return d.txs.map(t => {
           const times = num(t.changeTimes), amount = num(t.changeAmount);
           let delta = '—', neg = false;
@@ -234,25 +493,25 @@
           if (t.operator) parts.push(t.operator);
           if (t.remark) parts.push(t.remark);
           const caption = (t.cardName ? t.cardName + ' · ' : '') + parts.join(' · ');
-          return '<div class="record"><span><b>' + esc(BIZ_TYPE[t.bizType] || t.bizType || '流水')
-            + '</b><small>' + esc(caption || '—') + '</small></span><b class="' + (neg ? 'neg' : '') + '">'
+          return '<div class="rec"><span class="rec-main"><b>' + esc(BIZ_TYPE[t.bizType] || t.bizType || '流水')
+            + '</b><small>' + esc(caption || '—') + '</small></span><b class="rec-val' + (neg ? ' neg' : '') + '">'
             + esc(delta) + '</b></div>';
         }).join('');
       }
-      if (!d.pts.length) return '<div class="record"><span><b>暂无积分记录</b></span></div>';
+      if (!d.pts.length) return '<div class="rec muted"><span class="rec-main"><b>暂无积分记录</b></span></div>';
       return d.pts.map(p => {
         const delta = num(p.changePoints);
         const caption = [p.createTime ? dateTimeStr(p.createTime) : '', p.remark || '', '结余 ' + num(p.afterPoints)]
           .filter(Boolean).join(' · ');
-        return '<div class="record"><span><b>' + esc(POINTS_TYPE[p.bizType] || p.bizType || '积分')
-          + '</b><small>' + esc(caption) + '</small></span><b class="' + (delta < 0 ? 'neg' : '') + '">'
+        return '<div class="rec"><span class="rec-main"><b>' + esc(POINTS_TYPE[p.bizType] || p.bizType || '积分')
+          + '</b><small>' + esc(caption) + '</small></span><b class="rec-val' + (delta < 0 ? ' neg' : '') + '">'
           + esc((delta > 0 ? '+' : '') + delta) + '</b></div>';
       }).join('');
     }
 
     function renderRecords() {
       const d = state.detail; if (!d) return;
-      $$('[data-action="tab"]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.tab) === d.tab)));
+      $$('[data-action="tab"]', drawer).forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.tab) === d.tab)));
       const box = $('#records'); if (box) box.innerHTML = recordsHtml(d);
     }
 
@@ -265,31 +524,32 @@
       const phone = a.phone || '';
       const initial = phone ? phone.slice(-1) : '会';
       const color = Number(String(a.id).slice(-1)) % 6;
-      const html = '<div class="member-title">'
-        + '<span class="avatar color-' + color + '">' + esc(initial) + '</span>'
-        + '<span class="member-name"><b>' + (phone ? esc(phone) : '未绑手机') + '</b><small>#' + esc(shortId(a.id)) + '</small></span>'
+      openDrawer('会员详情',
+        '<div class="m-title">'
+        + '<span class="avatar big color-' + color + '">' + esc(initial) + '</span>'
+        + '<span class="m-who"><b>' + (phone ? esc(phone) : '未绑手机') + '</b><small>#' + esc(shortId(a.id)) + '</small></span>'
         + badge(lvIdx, lvName) + '</div>'
-        + '<div class="member-facts"><div>卡内余额<b>' + money(a.cardBalance) + '</b></div>'
-        + '<div>可用积分<b>' + fmt(a.points) + '</b></div></div>'
-        + '<dl><dt>手机号</dt><dd>' + (phone ? esc(phone) : '未绑手机') + '</dd>'
-        + '<dt>会员等级</dt><dd>' + esc(lvName) + '</dd>'
-        + '<dt>整单折扣</dt><dd>' + esc(discountText(a.discountRate)) + '</dd>'
-        + '<dt>建档日期</dt><dd>' + esc(a.createTime ? dateOnly(a.createTime) : '—') + '</dd>'
-        + '<dt>持卡</dt><dd>' + num(a.activeCards) + ' 张生效 / 共 ' + num(a.cardCount) + ' 张</dd>'
-        + '<dt>剩余次数</dt><dd>' + num(a.remainTimes) + ' 次</dd></dl>'
-        + '<div class="drawer-tabs">' + ['持卡', '最近流水', '积分记录'].map((t, i) =>
-          '<button data-action="tab" data-tab="' + i + '" aria-pressed="' + (d.tab === i) + '">' + t + '</button>').join('') + '</div>'
+        + '<div class="m-facts"><div class="m-fact balance"><span>卡内余额</span><b>' + money(a.cardBalance) + '</b></div>'
+        + '<div class="m-fact points"><span>可用积分</span><b>' + fmt(a.points) + '</b></div></div>'
+        + '<div class="kv">'
+        + '<div><small>手机号</small><b>' + (phone ? esc(phone) : '未绑手机') + '</b></div>'
+        + '<div><small>会员等级</small><b>' + esc(lvName) + '</b></div>'
+        + '<div><small>整单折扣</small><b>' + esc(discountText(a.discountRate)) + '</b></div>'
+        + '<div><small>建档日期</small><b>' + esc(a.createTime ? dateOnly(a.createTime) : '—') + '</b></div>'
+        + '<div><small>持卡</small><b>' + num(a.activeCards) + ' 张生效 / 共 ' + num(a.cardCount) + ' 张</b></div>'
+        + '<div><small>剩余次数</small><b>' + num(a.remainTimes) + ' 次</b></div></div>'
+        + '<div class="tabs" role="group" aria-label="会员记录">' + ['持卡', '最近流水', '积分记录'].map((t, i) =>
+          '<button type="button" data-action="tab" data-tab="' + i + '" aria-pressed="' + (d.tab === i) + '">' + t + '</button>').join('') + '</div>'
         + '<div id="records">' + recordsHtml(d) + '</div>'
-        + '<div class="drawer-ops">'
-        + (canManage() ? '<button class="btn" data-action="edit">' + icon('edit') + '改档案</button>'
-          + '<button class="btn" data-action="open-card">' + icon('card') + '开卡</button>' : '')
-        + (canAdjust() ? '<button class="btn" data-action="adjust">' + icon('edit') + '调积分</button>' : '')
-        + '<button class="btn primary" data-action="close">完成</button></div>';
-      showModal('会员详情', html, true);
+        + '<div class="dialog-ops">'
+        + (canManage() ? '<button type="button" class="button" data-action="edit">' + icon('edit') + '改档案</button>'
+          + '<button type="button" class="button" data-action="open-card">' + icon('card') + '开卡</button>' : '')
+        + (canAdjust() ? '<button type="button" class="button" data-action="adjust">' + icon('star') + '调积分</button>' : '')
+        + '<button type="button" class="button primary" data-action="close">完成</button></div>');
     }
 
     async function openDetail(id) {
-      showModal('会员详情', '<div class="record"><span><b>正在读取…</b><small>档案、持卡与流水</small></span></div>', true);
+      openDrawer('会员详情', '<div class="rec muted"><span class="rec-main"><b>正在读取…</b><small>档案、持卡与流水</small></span></div>');
       try {
         const [archive, cards, txs, pts] = await Promise.all([
           api('/admin/member-archive/' + encodeURIComponent(id)),
@@ -300,11 +560,11 @@
         state.detail = { archive: archive, cards: cards || [], txs: txs || [], pts: pts || [], tab: 0 };
         renderDetail();
       } catch (e) {
-        showModal('会员详情', '<div class="empty">' + icon('empty') + '<b>读取失败</b><p>' + esc(e.message) + '</p></div>', true);
+        openDrawer('会员详情', '<div class="roster-empty">' + icon('empty') + '<b>读取失败</b><p>' + esc(e.message) + '</p></div>');
       }
     }
 
-    /* ===================== 建档 / 改档 / 开卡 / 调积分 ===================== */
+    /* ---------- 建档 / 改档 / 开卡 / 调积分 ---------- */
     function levelOptions(selectedId) {
       const opts = [];
       if (!state.levels.some(l => num(l.levelNo) === 1)) {
@@ -323,14 +583,13 @@
     }
 
     function openCreateMember() {
-      const html = '<form id="member-form" autocomplete="off">'
+      openDrawer('新增会员', '<form id="member-form" autocomplete="off">'
         + '<p class="form-hint">会员靠手机号认人，同一手机号只能建档一次。</p>'
-        + '<label>手机号 <span class="required">*</span><input name="phone" type="tel" inputmode="numeric" required placeholder="请输入 11 位手机号" maxlength="11"></label>'
-        + '<label>初始等级<select name="levelId">' + levelOptions(defaultLevelId()) + '</select></label>'
+        + '<label class="field"><span>手机号<span class="req">*</span></span><input name="phone" type="tel" inputmode="numeric" required placeholder="请输入 11 位手机号" maxlength="11"></label>'
+        + '<label class="field"><span>初始等级</span><select name="levelId">' + levelOptions(defaultLevelId()) + '</select></label>'
         + '<p class="form-error" role="alert"></p>'
-        + '<div class="drawer-ops"><button type="button" class="btn" data-action="close">取消</button>'
-        + '<button class="btn primary">建档</button></div></form>';
-      showModal('新增会员', html, true);
+        + '<div class="dialog-ops"><button type="button" class="button" data-action="close">取消</button>'
+        + '<button type="submit" class="button primary">建档</button></div></form>');
       const form = $('#member-form');
       const phoneInput = form.elements.phone;
       phoneInput.focus();
@@ -341,11 +600,11 @@
         const err = form.querySelector('.form-error');
         err.textContent = '';
         if (!/^1[3-9]\d{9}$/.test(phone)) { err.textContent = '请填写 11 位手机号'; phoneInput.focus(); return; }
-        const btn = form.querySelector('button.btn.primary');
+        const btn = form.querySelector('button.primary');
         if (btn) { btn.disabled = true; btn.textContent = '建档中…'; }
         try {
           const created = await api('/admin/members', { method: 'POST', body: JSON.stringify({ phone, levelId }) });
-          closeModal();
+          closeDrawer();
           toast('已建档' + (created && created.id ? '，会员号 #' + shortId(created.id) : ''));
           await loadPage();
           if (created && created.id) openDetail(created.id);
@@ -357,15 +616,14 @@
     }
 
     function openEditMember(a) {
-      const html = '<form id="member-form" autocomplete="off">'
+      openDrawer('改档案', '<form id="member-form" autocomplete="off">'
         + '<p class="form-hint">手机号改错一次顾客就失联，改前请核对。</p>'
-        + '<label>手机号 <span class="required">*</span><input name="phone" type="tel" inputmode="numeric" maxlength="11" value="'
+        + '<label class="field"><span>手机号<span class="req">*</span></span><input name="phone" type="tel" inputmode="numeric" maxlength="11" value="'
         + esc(a.phone || '') + '" placeholder="11 位手机号"></label>'
-        + '<label>等级<select name="levelId">' + levelOptions(a.levelId) + '</select></label>'
+        + '<label class="field"><span>等级</span><select name="levelId">' + levelOptions(a.levelId) + '</select></label>'
         + '<p class="form-error" role="alert"></p>'
-        + '<div class="drawer-ops"><button type="button" class="btn" data-action="close">取消</button>'
-        + '<button class="btn primary">保存</button></div></form>';
-      showModal('改档案', html, true);
+        + '<div class="dialog-ops"><button type="button" class="button" data-action="close">取消</button>'
+        + '<button type="submit" class="button primary">保存</button></div></form>');
       const form = $('#member-form');
       form.onsubmit = async (e) => {
         e.preventDefault();
@@ -377,11 +635,11 @@
         if (!phone && !a.phone) { err.textContent = '手机号不能为空'; return; }
         const body = { levelId: levelId };
         if (phone && phone !== a.phone) body.phone = phone;
-        const btn = form.querySelector('button.btn.primary');
+        const btn = form.querySelector('button.primary');
         if (btn) { btn.disabled = true; btn.textContent = '保存中…'; }
         try {
           await api('/admin/members/' + encodeURIComponent(a.id), { method: 'PUT', body: JSON.stringify(body) });
-          closeModal();
+          closeDrawer();
           toast('档案已更新');
           await loadPage();
           openDetail(a.id);
@@ -400,17 +658,16 @@
       const isTimes = (c) => c.cardType === 'TIMES' || c.cardType === 'PACKAGE';
       const priceOf = (c) => (isTimes(c) ? num(c.price) : num(c.faceValue));
 
-      const html = '<form id="member-form" autocomplete="off">'
+      openDrawer('开卡', '<form id="member-form" autocomplete="off">'
         + '<p class="form-hint">只列在售卡项；下架的卡开不出来。</p>'
-        + '<label>卡项<select name="cardId">' + cards.map(c => '<option value="' + esc(c.id) + '">'
+        + '<label class="field"><span>卡项</span><select name="cardId">' + cards.map(c => '<option value="' + esc(c.id) + '">'
           + esc(c.name) + ' · ' + (c.cardType === 'STORED' ? '储值 ¥' + plainMoney(c.faceValue) : '次卡 ' + num(c.times) + ' 次')
           + ' · 售价 ¥' + plainMoney(c.price) + '</option>').join('') + '</select></label>'
-        + '<label>实收金额<input name="paidAmount" type="number" min="0" step="0.01" placeholder="按实际收款填"></label>'
+        + '<label class="field"><span>实收金额</span><input name="paidAmount" type="number" min="0" step="0.01" placeholder="按实际收款填"></label>'
         + '<p class="form-hint" id="paidHint"></p>'
         + '<p class="form-error" role="alert"></p>'
-        + '<div class="drawer-ops"><button type="button" class="btn" data-action="close">取消</button>'
-        + '<button class="btn primary">确认开卡</button></div></form>';
-      showModal('开卡', html, true);
+        + '<div class="dialog-ops"><button type="button" class="button" data-action="close">取消</button>'
+        + '<button type="submit" class="button primary">确认开卡</button></div></form>');
       const form = $('#member-form');
       const syncPaid = () => {
         const c = cards.find(x => String(x.id) === String(form.elements.cardId.value));
@@ -430,12 +687,12 @@
         const err = form.querySelector('.form-error');
         err.textContent = '';
         if (raw === '' || !(paid >= 0)) { err.textContent = '请填写实收金额'; return; }
-        const btn = form.querySelector('button.btn.primary');
+        const btn = form.querySelector('button.primary');
         if (btn) { btn.disabled = true; btn.textContent = '开卡中…'; }
         try {
           await api('/admin/member-cards/members/' + encodeURIComponent(memberId) + '/open?cardId='
             + encodeURIComponent(cardId) + '&paidAmount=' + encodeURIComponent(paid), { method: 'POST' });
-          closeModal();
+          closeDrawer();
           toast('已开卡');
           await loadPage();
           openDetail(memberId);
@@ -447,14 +704,13 @@
     }
 
     function openAdjustPoints(memberId, currentPoints) {
-      const html = '<form id="member-form" autocomplete="off">'
+      openDrawer('调整积分', '<form id="member-form" autocomplete="off">'
         + '<p class="form-hint">当前 ' + esc(num(currentPoints)) + ' 分；扣成负数会被拒绝。</p>'
-        + '<label>调整分数<input name="delta" type="number" step="1" placeholder="加 100 填 100，扣 50 填 -50"></label>'
-        + '<label>原因<input name="remark" type="text" maxlength="60" placeholder="例如 活动补发 / 前台登记错误修正"></label>'
+        + '<label class="field"><span>调整分数</span><input name="delta" type="number" step="1" placeholder="加 100 填 100，扣 50 填 -50"></label>'
+        + '<label class="field"><span>原因</span><input name="remark" type="text" maxlength="60" placeholder="例如 活动补发 / 前台登记错误修正"></label>'
         + '<p class="form-error" role="alert"></p>'
-        + '<div class="drawer-ops"><button type="button" class="btn" data-action="close">取消</button>'
-        + '<button class="btn primary">确认调整</button></div></form>';
-      showModal('调整积分', html, true);
+        + '<div class="dialog-ops"><button type="button" class="button" data-action="close">取消</button>'
+        + '<button type="submit" class="button primary">确认调整</button></div></form>');
       const form = $('#member-form');
       form.onsubmit = async (e) => {
         e.preventDefault();
@@ -464,13 +720,13 @@
         err.textContent = '';
         if (!Number.isInteger(delta) || delta === 0) { err.textContent = '请填写非 0 的整数分数'; return; }
         if (!remark) { err.textContent = '请填写调整原因'; return; }
-        const btn = form.querySelector('button.btn.primary');
+        const btn = form.querySelector('button.primary');
         if (btn) { btn.disabled = true; btn.textContent = '提交中…'; }
         try {
           await api('/admin/points/' + encodeURIComponent(memberId) + '/adjust', {
             method: 'POST', body: JSON.stringify({ delta: delta, remark: remark })
           });
-          closeModal();
+          closeDrawer();
           toast('已' + (delta > 0 ? '加' : '扣') + Math.abs(delta) + ' 分');
           await loadPage();
           openDetail(memberId);
@@ -481,37 +737,84 @@
       };
     }
 
-    /* ===================== 事件 ===================== */
-    document.addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-action]'); if (!btn) return;
+    /* ---------- 事件 ---------- */
+    document.addEventListener('click', (event) => {
+      if (document.body.classList.contains('menu-open')
+          && !event.target.closest('.sidebar') && !event.target.closest('#collapse')) {
+        document.body.classList.remove('menu-open');
+      }
+      const btn = event.target.closest('[data-action]'); if (!btn) return;
       const action = btn.dataset.action;
-      if (action === 'add') openCreateMember();
+
+      if (action === 'collapse') {
+        if (window.matchMedia('(max-width: 980px)').matches) {
+          const open = document.body.classList.toggle('menu-open');
+          btn.setAttribute('aria-expanded', String(open));
+        } else {
+          const slim = document.body.classList.toggle('narrow');
+          btn.title = slim ? '展开菜单' : '收起菜单';
+          btn.setAttribute('aria-label', btn.title);
+          btn.setAttribute('aria-expanded', String(!slim));
+          MOXA.syncNavTitles();
+          try { localStorage.setItem('moxi.nav.narrow', slim ? '1' : '0'); } catch (e) {}
+        }
+      } else if (action === 'motion') motion(!animated);
+      else if (action === 'messages') messagesDrawer();
+      else if (action === 'profile') profileDrawer();
+      else if (action === 'add') openCreateMember();
       else if (action === 'refresh') loadPage().then(() => toast('已刷新'));
       else if (action === 'detail') openDetail(btn.dataset.id);
       else if (action === 'page') {
         const idx = Number(btn.dataset.index);
         if (idx < 1) return;
         state.page = idx; loadPage();
-        if (narrow()) { const d = $('.directory'); if (d) d.scrollIntoView({ block: 'start' }); }
-      }
-      else if (action === 'clear') {
+        if (narrow()) { const d = $('.roster-panel'); if (d) d.scrollIntoView({ block: 'start' }); }
+      } else if (action === 'clear') {
         state.query = ''; state.level = -1; state.page = 1;
         const s = $('#searchInput'); if (s) s.value = '';
         const l = $('#levelFilter'); if (l) l.value = '-1';
         loadPage();
-      }
-      else if (action === 'tab') {
+      } else if (action === 'tab') {
         if (state.detail) { state.detail.tab = Number(btn.dataset.tab); renderRecords(); }
-      }
-      else if (action === 'edit') { if (state.detail) openEditMember(state.detail.archive); }
+      } else if (action === 'edit') { if (state.detail) openEditMember(state.detail.archive); }
       else if (action === 'open-card') { if (state.detail) openCard(state.detail.archive.id); }
       else if (action === 'adjust') { if (state.detail) openAdjustPoints(state.detail.archive.id, state.detail.archive.points); }
+      else if (action === 'close') closeDrawer();
     });
 
+    prefs.addEventListener('change', () => motion(!prefs.matches));
+
+    /* ---------- 启动 ---------- */
+    try {
+      if (localStorage.getItem('moxi.nav.narrow') === '1') {
+        document.body.classList.add('narrow');
+        MOXA.syncNavTitles();
+        const collapseBtn = $('#collapse');
+        collapseBtn.title = '展开菜单';
+        collapseBtn.setAttribute('aria-label', '展开菜单');
+        collapseBtn.setAttribute('aria-expanded', 'false');
+      }
+      const savedMotion = localStorage.getItem('moxi.motion');
+      if (savedMotion === 'on') animated = true;
+      else if (savedMotion === 'off') animated = false;
+    } catch (e) {}
+
+    motion(animated);
+
+    { const add = $('#addBtn'); if (add) add.hidden = !canManage(); }
+
     MOXA.initShell({ active: '/members.html' }).then(() => {
-      renderShell();
+      try {
+        const name = sessionStorage.getItem('moxi.cashier.name');
+        if (name) $('#ownerName').textContent = name;
+      } catch (e) {}
+      initControls();
       loadPage();
     });
+
+    api('/admin/dashboard?days=7').then((d) => {
+      if (d && d.today && Number(d.today.pendingNoticeCount || 0) > 0) $('#bell').classList.add('notice');
+    }).catch(() => {});
   })();
   </script>
 </body>

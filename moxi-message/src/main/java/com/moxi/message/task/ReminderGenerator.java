@@ -42,6 +42,7 @@ public class ReminderGenerator {
         this.noticeService = noticeService;
     }
 
+    /** 生成次日预约的到店提醒，返回新增条数（已生成过的会被唯一键跳过）。 */
     public int generateAppointmentReminders() {
         LocalDate tomorrow = LocalDate.now().plusDays(1);
         // 只提醒还没到店也没取消的单子：0 待确认 / 1 已确认
@@ -69,6 +70,7 @@ public class ReminderGenerator {
         return created;
     }
 
+    /** 生成 7 天内到期的次卡提醒，返回新增条数。 */
     public int generateCardExpireReminders() {
         LocalDateTime deadline = LocalDate.now().plusDays(EXPIRE_AHEAD_DAYS).atTime(LocalTime.MAX);
         List<MemberCard> cards = memberCardMapper.selectList(

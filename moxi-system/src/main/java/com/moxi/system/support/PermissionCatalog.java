@@ -115,6 +115,7 @@ public final class PermissionCatalog {
     private PermissionCatalog() {
     }
 
+    /** 全部权限清单，按页面展示顺序返回。 */
     public static List<Permission> all() {
         return ALL;
     }
@@ -124,6 +125,7 @@ public final class PermissionCatalog {
         return ALL.stream().anyMatch(p -> p.code().equals(code));
     }
 
+    /** 按权限码取权限定义，不存在返回 null。 */
     public static Permission of(String code) {
         return ALL.stream().filter(p -> p.code().equals(code)).findFirst().orElse(null);
     }
