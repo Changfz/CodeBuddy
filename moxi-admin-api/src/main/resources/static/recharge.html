@@ -1,0 +1,739 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4f6f8">
+  <title>会员充值 · 艾灸养生店</title>
+  <link rel="icon" href="/assets/mark.svg">
+  <script src="/role-guard.js"></script>
+  <link rel="stylesheet" href="/moxa-sun.css">
+  <style>
+    /* ===== 会员充值 · 充值台版式：左侧登记表单（会员号 + 金额 + 规则匹配），右侧充值统计与充值记录 ===== */
+    .page-top {min-width:0}
+    .page-actions {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .page-hint {display:inline-flex;align-items:center;gap:6px;margin-left:6px;font-size:13px;color:var(--muted);white-space:nowrap}
+    .page-hint .ico {width:15px;height:15px;color:#7b93a8}
+
+    .topup-grid {display:grid;grid-template-columns:minmax(0,370px) minmax(0,1fr);gap:var(--gap);align-items:start;min-width:0}
+    .topup-panel {min-width:0;padding-bottom:20px}
+    .topup-rule-tip {margin-left:auto;display:inline-flex;align-items:center;gap:5px;min-width:0;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .topup-rule-tip .ico {width:14px;height:14px;flex:none;color:#a06b33}
+    .topup-lead {margin:2px 0 0;font-size:13px;line-height:1.75;color:var(--muted)}
+    .topup-tip {display:flex;align-items:flex-start;gap:7px;margin:16px 0 0;padding:10px 12px;border:1px dashed #dbe4ec;border-radius:10px;background:#f8fafc;font-size:12.5px;line-height:1.75;color:var(--muted)}
+    .topup-tip .ico {width:15px;height:15px;flex:none;margin-top:3px;color:#7b93a8}
+    .topup-tip a {color:var(--deep);font-weight:550;text-decoration:none;border-bottom:1px solid #b7cde0}
+    .topup-tip a:hover {color:var(--accent)}
+
+    /* 表单字段（登记台与抽屉内作废原因共用） */
+    .field {display:flex;flex-direction:column;gap:5px;margin-top:13px;min-width:0}
+    .field > span {display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);letter-spacing:.2px}
+    .field input, .field select, .field textarea {width:100%;height:40px;padding:0 12px;border:1px solid #dce4ea;border-radius:9px;background:#fff;font:inherit;font-size:13.5px;color:var(--ink);outline:none;transition:border-color .16s,box-shadow .16s}
+    .field textarea {height:auto;min-height:96px;padding:10px 12px;line-height:1.65;resize:vertical}
+    .field input:focus, .field select:focus, .field textarea:focus {border-color:#7ea2bf;box-shadow:0 0 0 3px #4e7faa26}
+    .field input::placeholder, .field textarea::placeholder {color:#8a9aa8}
+    .field input[type=number]::-webkit-inner-spin-button {margin-right:2px}
+    .input-wrap {position:relative;min-width:0}
+    .input-wrap .ico {position:absolute;left:11px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:#8b9caa;pointer-events:none}
+    .input-wrap > input {padding-left:33px}
+    .input-wrap.money > input {padding-left:28px;font-variant-numeric:tabular-nums;font-weight:600}
+    .money-mark {position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:13.5px;font-weight:600;color:#6f8396;pointer-events:none}
+    .select-field {position:relative;min-width:0}
+    .select-field select {appearance:none;-webkit-appearance:none;padding-right:30px;cursor:pointer}
+    .select-field .ico {position:absolute;right:10px;top:50%;transform:translateY(-50%);width:13px;height:13px;color:#8b9caa;pointer-events:none}
+    .field-row {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;min-width:0}
+    .field-hint {margin:6px 0 0;font-size:12px;line-height:1.7;color:var(--subtle)}
+    .field-hint a {color:var(--deep);font-weight:550;text-decoration:none;border-bottom:1px solid #b7cde0}
+    .quick-amounts {display:flex;gap:7px;flex-wrap:wrap;margin-top:8px;min-width:0}
+    .chip {height:30px;padding:0 11px;border:1px solid #dce4ea;border-radius:8px;background:#fff;font-size:12.5px;font-variant-numeric:tabular-nums;color:#4c6377;white-space:nowrap;transition:border-color .16s,color .16s,background .16s}
+    .chip:hover {border-color:#9dbdd6;color:var(--deep);background:#f4f9fd}
+    .rule-box {display:flex;align-items:flex-start;gap:10px;margin-top:13px;padding:11px 12px;border:1px solid #e9eff4;border-radius:11px;background:#f8fafc;min-width:0;transition:border-color .2s,background .2s}
+    .rule-box.matched {border-color:#cfe3d8;background:#f4faf6}
+    .rule-ico {flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:#fbf3e6;color:#a06b33}
+    .rule-box.matched .rule-ico {background:#e7f3ec;color:#3d7157}
+    .rule-ico .ico {width:16px;height:16px}
+    .rule-text {min-width:0}
+    .rule-text b {display:block;font-size:12.5px;font-weight:600;color:var(--ink);line-height:1.5}
+    .rule-text p {margin:2px 0 0;font-size:12.5px;line-height:1.65;color:var(--muted);overflow-wrap:anywhere}
+    .topup-submit {width:100%;height:44px;margin-top:18px;font-size:14px;font-weight:600}
+    .form-hint {margin:9px 0 0;font-size:12px;line-height:1.7;color:var(--subtle)}
+    #detail .form-hint {margin:10px 0 0;font-size:12px;line-height:1.7;color:var(--subtle)}
+
+    /* 右列：统计 + 记录 */
+    .recharge-side {display:flex;flex-direction:column;gap:var(--gap);min-width:0}
+    .recharge-stats {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;min-width:0}
+    .stat-cell {display:flex;flex-direction:column;gap:2px;min-width:0;padding:13px 15px;background:#fff;border:1px solid #e6ecf0;border-radius:14px;box-shadow:0 3px 12px #2f425604,0 1px 2px #2f425604}
+    .stat-label {display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .stat-label .ico {width:14px;height:14px;flex:none}
+    .stat-cell.c0 .stat-label .ico {color:#416f97}
+    .stat-cell.c1 .stat-label .ico {color:#3f7458}
+    .stat-cell.c2 .stat-label .ico {color:#a06b33}
+    .stat-cell.c3 .stat-label .ico {color:#77589a}
+    .stat-value {font-size:clamp(19px,1.8vw,24px);font-weight:620;letter-spacing:-.2px;line-height:1.28;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+    .stat-value small {font-size:.55em;font-weight:500;margin-left:1px}
+    .stat-sub {font-size:11.5px;color:var(--subtle);line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .stat-empty {grid-column:1/-1;padding:14px;text-align:center;font-size:12.5px;color:var(--muted);background:#fff;border:1px solid #e6ecf0;border-radius:14px}
+
+    .records-panel {min-width:0;padding-bottom:18px}
+    .list-count {font-size:13px;color:var(--muted);white-space:nowrap}
+    .list-count b {color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+    .list-note {margin-left:auto;font-size:12.5px;color:#8a99a6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+
+    .filters {display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:11px 0 4px;padding:10px 11px;border:1px solid #e9eff3;border-radius:12px;background:#f7fafc;min-width:0}
+    .search-box {position:relative;flex:1 1 170px;min-width:0}
+    .search-box .ico {position:absolute;left:10px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:#8b9caa;pointer-events:none}
+    .search-box input {width:100%;height:36px;padding:0 11px 0 31px;border:1px solid #dce4ea;border-radius:9px;background:#fff;font:inherit;font-size:13px;color:var(--ink);outline:none;transition:border-color .16s,box-shadow .16s}
+    .search-box input:focus {border-color:#7ea2bf;box-shadow:0 0 0 3px #4e7faa26}
+    .select-box {position:relative;flex:0 1 112px;min-width:0}
+    .select-box select {appearance:none;-webkit-appearance:none;width:100%;height:36px;padding:0 27px 0 10px;border:1px solid #dce4ea;border-radius:9px;background:#fff;font:inherit;font-size:13px;color:var(--ink);outline:none;cursor:pointer}
+    .select-box select:focus {border-color:#7ea2bf;box-shadow:0 0 0 3px #4e7faa26}
+    .select-box .ico {position:absolute;right:8px;top:50%;transform:translateY(-50%);width:13px;height:13px;color:#8b9caa;pointer-events:none}
+    .range-box {display:inline-flex;align-items:center;gap:6px;min-width:0}
+    .range-box input[type=date] {height:36px;width:134px;min-width:0;padding:0 9px;border:1px solid #dce4ea;border-radius:9px;background:#fff;font:inherit;font-size:12.5px;color:var(--ink);outline:none}
+    .range-box input[type=date]:focus {border-color:#7ea2bf;box-shadow:0 0 0 3px #4e7faa26}
+    .range-dash {font-size:12px;color:#9aa9b6}
+    .filter-ops {display:flex;align-items:center;gap:7px;margin-left:auto}
+    .filters .button {height:36px;padding:0 14px}
+
+    /* 充值记录卡 */
+    .record-list {display:flex;flex-direction:column;gap:9px;margin-top:12px;min-width:0}
+    .rec-card {min-width:0;padding:12px 14px;border:1px solid #e8eef2;border-radius:13px;background:#fff;transition:border-color .16s,box-shadow .2s var(--ease)}
+    .rec-card:hover {border-color:#d3e0ea;box-shadow:0 6px 18px #2f42560c}
+    .rec-top {display:flex;align-items:center;gap:10px;min-width:0}
+    .rec-avatar {flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#eaf2f9;color:#3f6383;font-size:13px;font-weight:600}
+    .rec-who {flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+    .rec-who b {font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .rec-who small {font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .rec-amounts {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px;padding:10px 12px;border-radius:10px;background:#f8fafc;min-width:0}
+    .rec-amounts > div {display:flex;flex-direction:column;gap:1px;min-width:0}
+    .rec-amounts small {font-size:11.5px;color:var(--muted)}
+    .rec-amounts b {font-size:14px;font-weight:620;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+    .rec-amounts b small {font-size:.72em;font-weight:500;color:var(--muted)}
+    .rec-foot {display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:10px}
+    .rec-spacer {flex:1}
+    .pill {display:inline-flex;align-items:center;height:21px;padding:0 7px;border-radius:6px;background:#f1f5f8;color:#5d7286;font-size:11.5px;font-weight:500;white-space:nowrap}
+    .button.sm {height:32px;padding:0 11px;font-size:12.5px;border-radius:8px}
+    .button.danger {color:#a3452f;border-color:#f0d3cc;background:#fdf6f4}
+    .button.danger:hover {border-color:#e2b6ab;color:#8f3520;background:#fbeeea}
+    .status.s5 {--dot:#c9735f;--back:#fbeeea;--text:#a3452f}
+
+    /* 加载 / 空 / 失败 */
+    .loading {display:flex;flex-direction:column;align-items:center;gap:4px;padding:44px 16px;color:var(--muted);font-size:13px}
+    .loading b {font-size:14px;font-weight:550;color:var(--ink)}
+    .loading small {font-size:12px;color:#8a99a6}
+    .empty-state {display:flex;flex-direction:column;align-items:center;gap:6px;padding:46px 16px;text-align:center;color:var(--muted)}
+    .empty-state .ico {width:38px;height:38px;color:#b9c7d2;stroke-width:1.2;margin-bottom:2px}
+    .empty-state b {font-size:14px;font-weight:550;color:var(--ink)}
+    .empty-state p {font-size:13px;line-height:1.7;max-width:330px;margin:0}
+    .empty-state .button {margin-top:8px;height:36px}
+
+    /* 抽屉：作废充值单 */
+    #detail .dialog-ops {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:16px}
+    #detail .dialog-ops .button {width:auto;flex:1 1 auto;min-width:84px;margin-top:0;height:40px;padding:0 12px}
+
+    @media (max-width:980px) {
+      .topup-grid {grid-template-columns:1fr}
+      .page-actions {width:100%;justify-content:flex-end}
+      .page-hint {display:none}
+    }
+    @media (max-width:560px) {
+      .list-note {display:none}
+      .filters {gap:7px}
+      .search-box {flex:1 1 100%}
+      .select-box {flex:1 1 0}
+      .range-box {flex:1 1 100%}
+      .range-box input[type=date] {flex:1 1 0;width:auto}
+      .filter-ops {margin-left:0;width:100%}
+      .filter-ops .button {flex:1}
+      .rec-amounts {gap:6px;padding:9px 10px}
+      .rec-amounts b {font-size:13px}
+      #detail {padding:16px 18px 22px}
+      .drawer-header {padding:14px 14px 14px 18px}
+    }
+    @media (max-width:420px) {
+      /* 390px 视口：收紧顶栏与表单，避免横向溢出 */
+      header {padding-inline:10px;gap:6px}
+      header .store {display:none}
+      .motion {margin-right:0}
+      .owner b {max-width:3em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      #toast {max-width:calc(100vw - 24px);text-align:center}
+      .stat-value {font-size:18px}
+      .field-row {grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar" aria-label="门店管理导航">
+    <div class="brand"><img src="/assets/mark.svg" width="41" height="41" alt=""><div>艾灸养生<small>MOXA WELLNESS</small></div></div>
+    <nav id="navigation" aria-label="主导航"></nav>
+  </aside>
+  <div class="shell">
+    <header>
+      <button class="square" id="collapse" data-action="collapse" title="收起菜单" aria-label="收起菜单" aria-expanded="true"><i data-icon="menu"></i></button>
+      <span class="divider"></span>
+      <span class="store"><i data-icon="store"></i>艾灸养生店</span><span class="demo">实时数据</span>
+      <div class="spacer"></div>
+      <button class="motion" id="motion" data-action="motion" role="switch" aria-checked="true">动效<span></span></button>
+      <button id="bell" data-action="messages" class="square" aria-label="待发消息" title="待发消息"><i data-icon="bell"></i></button>
+      <span class="divider"></span>
+      <button class="owner" data-action="profile" aria-label="我的门店"><img src="/assets/manager.svg" alt="" width="34" height="34"><b id="ownerName">店长</b><i data-icon="down"></i></button>
+    </header>
+    <main id="view">
+      <div class="page-top">
+        <h1>会员充值</h1>
+        <span class="page-hint"><i data-icon="wallet"></i>左侧登记充值，右侧查看记录</span>
+        <div class="spacer"></div>
+        <div class="page-actions">
+          <a class="button" href="/recharge-rules.html"><i data-icon="gear"></i>充值规则</a>
+          <button class="square" data-action="refresh" title="刷新充值记录" aria-label="刷新充值记录"><i data-icon="refresh"></i></button>
+        </div>
+      </div>
+
+      <div class="topup-grid">
+        <section class="panel topup-panel" aria-label="充值台">
+          <div class="panel-title">
+            <h2>充值台</h2>
+            <span class="topup-rule-tip"><i data-icon="spark"></i>赠送金额按充值规则实时匹配</span>
+          </div>
+          <p class="topup-lead">填会员手机号与充值金额，命中规则会自动带出赠送金额，可手工改后再登记。</p>
+          <form id="topupForm" novalidate autocomplete="off">
+            <label class="field">
+              <span>客户手机号</span>
+              <div class="input-wrap"><i data-icon="user"></i><input id="cPhone" type="tel" inputmode="numeric" maxlength="11" placeholder="11 位手机号，须已建档"></div>
+            </label>
+            <p class="field-hint">还没建档？去 <a href="/members.html">会员管理</a> 先建一份。</p>
+            <label class="field">
+              <span>充值金额（元）</span>
+              <div class="input-wrap money"><span class="money-mark">¥</span><input id="cAmount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="例如 2000"></div>
+            </label>
+            <div class="quick-amounts" aria-label="常用金额">
+              <button type="button" class="chip" data-action="amount" data-amount="500">¥500</button>
+              <button type="button" class="chip" data-action="amount" data-amount="1000">¥1,000</button>
+              <button type="button" class="chip" data-action="amount" data-amount="2000">¥2,000</button>
+              <button type="button" class="chip" data-action="amount" data-amount="5000">¥5,000</button>
+            </div>
+            <div class="rule-box" id="ruleBox">
+              <span class="rule-ico"><i data-icon="gift"></i></span>
+              <div class="rule-text">
+                <b>规则匹配</b>
+                <p id="giftHint">输入充值金额后，自动试算赠送金额。</p>
+              </div>
+            </div>
+            <label class="field">
+              <span>赠送金额（元）</span>
+              <div class="input-wrap money"><span class="money-mark">¥</span><input id="cGift" type="number" min="0" step="0.01" inputmode="decimal" placeholder="按规则自动带出，可改"></div>
+            </label>
+            <div class="field-row">
+              <label class="field">
+                <span>付款方式</span>
+                <div class="select-field"><select id="cMethod"><option value="扫码">扫码</option><option value="手动">手动</option><option value="现金">现金</option></select><i data-icon="down"></i></div>
+              </label>
+              <label class="field">
+                <span>状态</span>
+                <div class="select-field"><select id="cStatus"><option value="已完成">已完成（当场入账）</option><option value="待确认">待确认（稍后确认再入账）</option></select><i data-icon="down"></i></div>
+              </label>
+            </div>
+            <label class="field">
+              <span>备注</span>
+              <input id="cRemark" type="text" maxlength="40" placeholder="例如 大额充值，需二次确认">
+            </label>
+            <button class="button primary topup-submit" id="createOk" type="submit"><i data-icon="plus"></i>保存并登记</button>
+            <p class="form-hint">点「保存并登记」即登记一笔充值；待确认的记录会出现在右侧列表里，确认后金额才充进储值卡。</p>
+          </form>
+          <p class="topup-tip"><i data-icon="spark"></i><span>充值规则已移出本页，在「<a href="/recharge-rules.html">充值规则</a>」中独立维护；改动后立即作用于赠送金额的计算。</span></p>
+        </section>
+
+        <div class="recharge-side">
+          <section class="recharge-stats" id="rechargeSummary" aria-label="充值统计">
+            <div class="stat-cell c0"><span class="stat-label"><i data-icon="wallet"></i>本月充值总额</span><span class="stat-value">—</span><span class="stat-sub">正在读取…</span></div>
+            <div class="stat-cell c1"><span class="stat-label"><i data-icon="orders"></i>充值笔数</span><span class="stat-value">—</span><span class="stat-sub">正在读取…</span></div>
+            <div class="stat-cell c2"><span class="stat-label"><i data-icon="coin"></i>赠送金额</span><span class="stat-value">—</span><span class="stat-sub">正在读取…</span></div>
+            <div class="stat-cell c3"><span class="stat-label"><i data-icon="card"></i>未消耗余额</span><span class="stat-value">—</span><span class="stat-sub">正在读取…</span></div>
+          </section>
+
+          <section class="panel records-panel" aria-label="充值记录">
+            <div class="panel-title">
+              <h2>充值记录</h2>
+              <span class="list-count" id="countLabel">—</span>
+              <span class="list-note" id="listNote"></span>
+            </div>
+            <form class="filters" id="filters" novalidate autocomplete="off">
+              <label class="search-box"><i data-icon="search"></i>
+                <input type="tel" id="filterPhone" aria-label="客户手机号" placeholder="输入手机号搜索" maxlength="11" inputmode="numeric">
+              </label>
+              <label class="select-box" aria-label="付款方式">
+                <select id="filterMethod">
+                  <option value="">全部方式</option><option value="扫码">扫码</option><option value="手动">手动</option><option value="现金">现金</option>
+                </select><i data-icon="down"></i>
+              </label>
+              <label class="select-box" aria-label="状态">
+                <select id="filterStatus">
+                  <option value="">全部状态</option><option value="1">已完成</option><option value="2">待确认</option><option value="3">已作废</option>
+                </select><i data-icon="down"></i>
+              </label>
+              <span class="range-box">
+                <input type="date" id="filterFrom" aria-label="开始日期">
+                <span class="range-dash" aria-hidden="true">—</span>
+                <input type="date" id="filterTo" aria-label="结束日期">
+              </span>
+              <div class="filter-ops">
+                <button class="button" type="submit"><i data-icon="search"></i>查询</button>
+                <button class="button" type="button" id="resetBtn">重置</button>
+              </div>
+            </form>
+            <div class="record-list" id="recordList">
+              <div class="loading"><b>正在读取…</b><small>读取充值记录</small></div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+  <dialog id="drawer" aria-labelledby="drawerHeading">
+    <div class="drawer-header"><h2 id="drawerHeading"></h2><button class="square" data-action="close" aria-label="关闭"><i data-icon="close"></i></button></div>
+    <div id="detail"></div>
+  </dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="/moxa.js"></script>
+  <script src="/moxa-icons.js"></script>
+  <script>
+  'use strict';
+  (() => {
+    const { $, $$, api, esc, num, fmt, plainMoney, money, currency, dateTimeStr, maskPhone, debounce, logout } = MOXA;
+    const ACTIVE = '/recharge.html';
+
+    const STATUS = { 1: ['已完成', 's1'], 2: ['待确认', 's2'], 3: ['已作废', 's5'] };
+    const ROLE_LABEL = { ADMIN: '店长', STORE_MANAGER: '店长', CASHIER: '收银员', THERAPIST: '技师' };
+    const NOTICE_TYPE = {
+      APPOINT_REMIND: ['预约提醒', 'clock'],
+      CARD_EXPIRE: ['次卡到期', 'calendar'],
+      CARD_EXHAUST: ['次数用尽', 'card']
+    };
+    const DEFAULT_FILTERS = () => ({ phone: '', payMethod: '', status: '', from: '', to: '' });
+    const state = { rows: [], filters: DEFAULT_FILTERS(), loading: false };
+
+    const narrow = () => window.matchMedia('(max-width: 980px)').matches;
+    const canMoney = () => !window.MOXI_ROLE || MOXI_ROLE.canSeeMoney();
+
+    const phoneText = (p) => {
+      const s = String(p == null ? '' : p).trim();
+      if (!s) return '未留手机';
+      return s.length >= 7 ? s.slice(0, 3) + '****' + s.slice(-4) : s;
+    };
+    const amt = (v) => { const n = num(v); return Number.isInteger(n) ? fmt(n) : plainMoney(n); };
+
+    function statusTag(status) {
+      const s = STATUS[status] || ['已完成', 's1'];
+      return '<span class="status ' + s[1] + '">' + esc(s[0]) + '</span>';
+    }
+
+    /* ---------- 提示 / 抽屉（清养版外壳的本地实现） ---------- */
+    const prefs = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let animated = !prefs.matches;
+    let toastTimer = null;
+    let closing = null;
+
+    function toast(msg) {
+      const el = $('#toast'); if (!el) return;
+      clearTimeout(toastTimer);
+      el.textContent = String(msg == null ? '' : msg);
+      el.classList.add('open');
+      toastTimer = setTimeout(() => el.classList.remove('open'), 2200);
+    }
+
+    const drawer = $('#drawer');
+    function openDrawer(title, content) {
+      clearTimeout(closing); drawer.classList.remove('leaving');
+      $('#drawerHeading').textContent = title;
+      $('#detail').innerHTML = content;
+      if (!drawer.open) drawer.showModal();
+      drawer.scrollTop = 0;
+    }
+    function closeDrawer() {
+      if (!drawer.open || drawer.classList.contains('leaving')) return;
+      const finish = () => { drawer.close(); drawer.classList.remove('leaving'); };
+      if (!animated) { finish(); return; }
+      drawer.classList.add('leaving');
+      closing = setTimeout(finish, 205);
+    }
+    drawer.addEventListener('cancel', (e) => { e.preventDefault(); closeDrawer(); });
+    drawer.addEventListener('click', (e) => {
+      if (e.target === drawer && e.clientX < drawer.getBoundingClientRect().left) closeDrawer();
+    });
+
+    function motion(enabled) {
+      animated = enabled;
+      document.documentElement.dataset.motion = enabled ? 'on' : 'off';
+      $('#motion').setAttribute('aria-checked', String(enabled));
+      if (!enabled) document.getAnimations().forEach((a) => a.cancel());
+      try { localStorage.setItem('moxi.motion', enabled ? 'on' : 'off'); } catch (e) {}
+    }
+
+    /* ---------- 顶栏抽屉：待发消息 / 我的门店 ---------- */
+    function messagesDrawer() {
+      api('/admin/dashboard?days=7').then((d) => {
+        const list = (d && d.pendingNotices) || [];
+        const total = d && d.today ? Number(d.today.pendingNoticeCount || 0) : list.length;
+        const rows = list.map((n) => {
+          const nt = NOTICE_TYPE[n.noticeType] || [n.noticeType || '消息', 'message'];
+          return '<a class="mail" href="/notices.html" style="text-decoration:none;color:inherit">'
+            + '<span class="mail-icon">' + icon(nt[1]) + '</span>'
+            + '<strong>' + esc(n.title || nt[0]) + '</strong>'
+            + '<small>' + esc(nt[0]) + ' · ' + esc(maskPhone(n.memberPhone)) + '</small>'
+            + icon('right') + '</a>';
+        }).join('');
+        openDrawer('待发消息 · ' + num(total) + ' 条',
+          (list.length ? rows : '<p class="empty-note">没有待发消息。</p>')
+          + (total > list.length ? '<p>仅列出最近 ' + list.length + ' 条，完整清单见消息中心。</p>' : '')
+          + '<a class="button" href="/notices.html">查看全部消息</a>');
+      }).catch((e) => toast(e.message));
+    }
+
+    function profileDrawer() {
+      let role = '店长';
+      try { role = ROLE_LABEL[sessionStorage.getItem('moxi.cashier.role')] || '店长'; } catch (e) {}
+      openDrawer('我的门店',
+        '<div class="info"><span>当前门店</span><strong>艾灸养生店</strong></div>'
+        + '<div class="info"><span>当前身份</span><strong>' + esc(role) + '</strong></div>'
+        + '<div class="info"><span>数据来源</span><strong>实时数据</strong></div>'
+        + '<a class="button" href="/store.html">门店资料</a>'
+        + '<button class="button" data-action="logout">退出登录</button>');
+    }
+
+    /* ---------- 统计 ---------- */
+    function statCell(cls, ico, label, valueHtml, sub) {
+      return '<div class="stat-cell ' + cls + '"><span class="stat-label">' + icon(ico) + esc(label) + '</span>'
+        + '<span class="stat-value">' + valueHtml + '</span>'
+        + '<span class="stat-sub">' + esc(sub) + '</span></div>';
+    }
+
+    function renderStats(s) {
+      const el = $('#rechargeSummary'); if (!el) return;
+      const moneyOk = canMoney();
+      el.innerHTML = statCell('c0', 'wallet', '本月充值总额', moneyOk ? currency(s.monthAmount) : '—', moneyOk ? '本月实收' : '当前账号不显示营业额')
+        + statCell('c1', 'orders', '充值笔数', num(s.monthCount) + '<small>笔</small>', '扫码 ' + num(s.scanCount) + ' · 手动 ' + num(s.manualCount))
+        + statCell('c2', 'coin', '赠送金额', moneyOk ? currency(s.monthGift) : '—', moneyOk ? '按充值规则自动计算' : '当前账号不显示营业额')
+        + statCell('c3', 'card', '未消耗余额', moneyOk ? currency(s.unconsumed) : '—', moneyOk ? '预收负债口径' : '当前账号不显示营业额');
+    }
+
+    async function loadStats() {
+      try {
+        const s = await api('/admin/recharges/stats');
+        renderStats(s || {});
+      } catch (e) {
+        const el = $('#rechargeSummary'); if (el) el.innerHTML = '<div class="stat-empty">统计暂不可用</div>';
+      }
+    }
+
+    /* ---------- 充值记录 ---------- */
+    function loadingHtml() {
+      return '<div class="loading"><b>正在读取…</b><small>读取充值记录</small></div>';
+    }
+
+    function emptyHtml(title, text) {
+      return '<div class="empty-state">' + icon('empty') + '<b>' + esc(title) + '</b><p>' + esc(text) + '</p></div>';
+    }
+
+    function hasFilter() {
+      const f = state.filters;
+      return !!(f.phone || f.payMethod || f.status !== '' || f.from || f.to);
+    }
+
+    function recordRow(r) {
+      const status = num(r.status);
+      const paid = num(r.paidAmount || r.amount);
+      return '<article class="rec-card">'
+        + '<div class="rec-top">'
+        + '<span class="rec-avatar" aria-hidden="true">储</span>'
+        + '<div class="rec-who"><b>' + esc(phoneText(r.memberPhone)) + '</b>'
+        + '<small>' + esc(r.rechargeNo || '—') + ' · ' + esc(dateTimeStr(r.createTime)) + '</small></div>'
+        + statusTag(status)
+        + '</div>'
+        + '<div class="rec-amounts">'
+        + '<div><small>充值金额</small><b>' + money(r.amount) + '</b></div>'
+        + '<div><small>赠送金额</small><b>' + money(r.giftAmount) + '</b></div>'
+        + '<div><small>实收</small><b>' + money(paid) + '</b></div>'
+        + '</div>'
+        + '<div class="rec-foot">'
+        + '<span class="pill">' + esc(r.payMethod || '手动') + '</span>'
+        + '<span class="rec-spacer"></span>'
+        + (status === 2 ? '<button type="button" class="button sm" data-action="confirm" data-id="' + esc(r.id) + '">确认到账</button>' : '')
+        + (status !== 3 ? '<button type="button" class="button sm danger" data-action="void" data-id="' + esc(r.id) + '">作废</button>' : '')
+        + '</div>'
+        + '</article>';
+    }
+
+    function renderRecords() {
+      const box = $('#recordList'); if (!box) return;
+      if (!state.rows.length) {
+        box.innerHTML = hasFilter()
+          ? emptyHtml('没有匹配的充值记录', '调整筛选条件后再试')
+          : emptyHtml('还没有充值记录', '顾客付款后在左侧「充值台」登记一笔充值');
+        return;
+      }
+      box.innerHTML = state.rows.map(recordRow).join('');
+    }
+
+    function updateCount() {
+      const countEl = $('#countLabel');
+      if (countEl) countEl.innerHTML = '共 <b>' + state.rows.length + '</b> 笔';
+      const note = $('#listNote');
+      if (note) note.textContent = state.rows.length ? '点卡片下方按钮确认或作废' : '';
+    }
+
+    async function loadRecords() {
+      const box = $('#recordList');
+      if (state.loading) return;
+      state.loading = true;
+      if (box) box.innerHTML = loadingHtml();
+      try {
+        const f = state.filters;
+        const params = new URLSearchParams();
+        if (f.phone) params.set('phone', f.phone);
+        if (f.payMethod) params.set('payMethod', f.payMethod);
+        if (f.status !== '') params.set('status', f.status);
+        if (f.from) params.set('from', f.from);
+        if (f.to) params.set('to', f.to);
+        const qs = params.toString();
+        const rows = await api('/admin/recharges' + (qs ? '?' + qs : ''));
+        state.rows = Array.isArray(rows) ? rows : [];
+        state.loading = false;
+        renderRecords();
+        updateCount();
+      } catch (e) {
+        state.loading = false;
+        toast(e.message);
+        if (box) {
+          box.innerHTML = '<div class="empty-state">' + icon('empty') + '<b>加载失败</b><p>' + esc(e.message)
+            + '</p><button type="button" class="button" data-action="refresh">' + icon('refresh') + '重试</button></div>';
+        }
+        const countEl = $('#countLabel'); if (countEl) countEl.textContent = '—';
+        const note = $('#listNote'); if (note) note.textContent = '';
+      }
+    }
+
+    async function refresh() {
+      await Promise.all([loadStats(), loadRecords()]);
+    }
+
+    /* ---------- 筛选 ---------- */
+    function readFilters() {
+      state.filters = {
+        phone: $('#filterPhone') ? $('#filterPhone').value.trim() : '',
+        payMethod: $('#filterMethod') ? $('#filterMethod').value : '',
+        status: $('#filterStatus') ? $('#filterStatus').value : '',
+        from: $('#filterFrom') ? $('#filterFrom').value : '',
+        to: $('#filterTo') ? $('#filterTo').value : ''
+      };
+    }
+
+    function resetFilters() {
+      ['#filterPhone', '#filterMethod', '#filterStatus', '#filterFrom', '#filterTo'].forEach((s) => {
+        const el = $(s); if (el) el.value = '';
+      });
+      state.filters = DEFAULT_FILTERS();
+      loadRecords();
+    }
+
+    function bindFilters() {
+      const form = $('#filters');
+      if (form) form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        readFilters();
+        loadRecords();
+      });
+      const reset = $('#resetBtn');
+      if (reset) reset.addEventListener('click', resetFilters);
+    }
+
+    /* ---------- 充值台：规则试算与登记 ---------- */
+    const GIFT_HINT_DEFAULT = '输入充值金额后，自动试算赠送金额。';
+
+    async function runLookup() {
+      const hint = $('#giftHint'); if (!hint) return;
+      const amountInput = $('#cAmount');
+      const amount = num(amountInput ? amountInput.value : 0);
+      const ruleBox = $('#ruleBox');
+      if (amount <= 0) {
+        hint.textContent = GIFT_HINT_DEFAULT;
+        if (ruleBox) ruleBox.classList.remove('matched');
+        return;
+      }
+      try {
+        const m = await api('/admin/recharge-rules/match?amount=' + encodeURIComponent(amount));
+        if (num(amountInput ? amountInput.value : 0) !== amount) return;
+        const gift = $('#cGift');
+        if (m && m.matched) {
+          if (gift) gift.value = Number(m.giftAmount || 0).toFixed(2);
+          hint.textContent = '命中规则：充 ' + amt(amount) + ' 送 ' + amt(m.giftAmount) + ' 元。';
+          if (ruleBox) ruleBox.classList.add('matched');
+        } else {
+          if (gift) gift.value = '0.00';
+          hint.textContent = '没有匹配的充值规则，赠送金额按 0 计。可在「充值规则」里新增。';
+          if (ruleBox) ruleBox.classList.remove('matched');
+        }
+      } catch (e) {
+        hint.textContent = '规则试算失败，赠送金额可手工填写。';
+        if (ruleBox) ruleBox.classList.remove('matched');
+      }
+    }
+    const lookup = debounce(runLookup, 320);
+
+    function resetForm() {
+      ['#cPhone', '#cAmount', '#cGift', '#cRemark'].forEach((s) => { const el = $(s); if (el) el.value = ''; });
+      const method = $('#cMethod'); if (method) method.value = '扫码';
+      const status = $('#cStatus'); if (status) status.value = '已完成';
+      const hint = $('#giftHint'); if (hint) hint.textContent = GIFT_HINT_DEFAULT;
+      const box = $('#ruleBox'); if (box) box.classList.remove('matched');
+    }
+
+    function pickAmount(btn) {
+      const amount = $('#cAmount'); if (!amount) return;
+      amount.value = btn.dataset.amount || '';
+      runLookup();
+    }
+
+    async function submitTopup(e) {
+      e.preventDefault();
+      const phone = $('#cPhone') ? $('#cPhone').value.trim() : '';
+      const amount = num($('#cAmount') ? $('#cAmount').value : 0);
+      if (!/^\d{11}$/.test(phone)) { toast('请填写 11 位手机号'); return; }
+      if (amount <= 0) { toast('充值金额必须大于 0'); return; }
+      const body = {
+        phone: phone,
+        amount: amount,
+        payMethod: $('#cMethod') ? $('#cMethod').value : '扫码',
+        status: $('#cStatus') ? $('#cStatus').value : '已完成',
+        remark: ($('#cRemark') && $('#cRemark').value.trim()) || null
+      };
+      const giftRaw = $('#cGift') ? $('#cGift').value.trim() : '';
+      if (giftRaw !== '') body.giftAmount = num(giftRaw);
+      const ok = $('#createOk');
+      if (ok) { ok.disabled = true; ok.textContent = '保存中…'; }
+      try {
+        await api('/admin/recharges', { method: 'POST', body: JSON.stringify(body) });
+        toast('已登记充值');
+        resetForm();
+        await refresh();
+      } catch (err) {
+        toast(err.message);
+      } finally {
+        if (ok && ok.isConnected) { ok.disabled = false; ok.innerHTML = icon('plus') + '保存并登记'; }
+      }
+    }
+
+    function bindForm() {
+      const form = $('#topupForm');
+      if (form) form.addEventListener('submit', submitTopup);
+      const amountInput = $('#cAmount');
+      if (amountInput) amountInput.addEventListener('input', lookup);
+    }
+
+    /* ---------- 确认 / 作废 ---------- */
+    async function confirmRecord(id, btn) {
+      if (!window.confirm('确认这笔充值已到账？确认后金额会立即充进顾客的储值卡。')) return;
+      if (btn) { btn.disabled = true; btn.textContent = '确认中…'; }
+      try {
+        await api('/admin/recharges/' + encodeURIComponent(id) + '/confirm', { method: 'POST' });
+        toast('已确认到账');
+        await refresh();
+      } catch (e) {
+        toast(e.message);
+        if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = '确认到账'; }
+      }
+    }
+
+    function askVoid(id) {
+      openDrawer('作废充值单',
+        '<label class="field"><span>作废原因</span>'
+        + '<textarea id="voidReason" placeholder="例如 顾客付款后反悔，原路退回"></textarea></label>'
+        + '<p class="form-hint">已到账的充值单作废时，会把充值与赠送的金额一起从储值卡扣回；卡内余额已被消费、不足以扣回时会拒绝作废。</p>'
+        + '<div class="dialog-ops">'
+        + '<button type="button" class="button" data-action="close">取消</button>'
+        + '<button type="button" class="button danger" id="voidOk">确认作废</button></div>');
+      const ok = $('#voidOk'); if (!ok) return;
+      ok.addEventListener('click', async () => {
+        const reason = $('#voidReason') ? $('#voidReason').value.trim() : '';
+        if (!reason) { toast('请填写作废原因'); return; }
+        ok.disabled = true; ok.textContent = '处理中…';
+        try {
+          await api('/admin/recharges/' + encodeURIComponent(id) + '/void', { method: 'POST', body: JSON.stringify({ reason: reason }) });
+          closeDrawer();
+          toast('已作废');
+          await refresh();
+        } catch (e) {
+          toast(e.message);
+          if (ok.isConnected) { ok.disabled = false; ok.textContent = '确认作废'; }
+        }
+      });
+    }
+
+    /* ---------- 交互 ---------- */
+    document.addEventListener('click', (event) => {
+      if (document.body.classList.contains('menu-open')
+          && !event.target.closest('.sidebar') && !event.target.closest('#collapse')) {
+        document.body.classList.remove('menu-open');
+      }
+      const btn = event.target.closest('[data-action]'); if (!btn) return;
+      const action = btn.dataset.action;
+
+      if (action === 'collapse') {
+        if (window.matchMedia('(max-width: 980px)').matches) {
+          const open = document.body.classList.toggle('menu-open');
+          btn.setAttribute('aria-expanded', String(open));
+        } else {
+          const slim = document.body.classList.toggle('narrow');
+          btn.title = slim ? '展开菜单' : '收起菜单';
+          btn.setAttribute('aria-label', btn.title);
+          btn.setAttribute('aria-expanded', String(!slim));
+          MOXA.syncNavTitles();
+          try { localStorage.setItem('moxi.nav.narrow', slim ? '1' : '0'); } catch (e) {}
+        }
+      } else if (action === 'motion') motion(!animated);
+      else if (action === 'messages') messagesDrawer();
+      else if (action === 'profile') profileDrawer();
+      else if (action === 'close') closeDrawer();
+      else if (action === 'logout') logout();
+      else if (action === 'refresh') refresh();
+      else if (action === 'amount') pickAmount(btn);
+      else if (action === 'confirm') confirmRecord(btn.dataset.id, btn);
+      else if (action === 'void') askVoid(btn.dataset.id);
+    });
+
+    prefs.addEventListener('change', () => motion(!prefs.matches));
+
+    /* ---------- 启动 ---------- */
+    try {
+      if (localStorage.getItem('moxi.nav.narrow') === '1') {
+        document.body.classList.add('narrow');
+        MOXA.syncNavTitles();
+        const collapseBtn = $('#collapse');
+        collapseBtn.title = '展开菜单';
+        collapseBtn.setAttribute('aria-label', '展开菜单');
+        collapseBtn.setAttribute('aria-expanded', 'false');
+      }
+      const savedMotion = localStorage.getItem('moxi.motion');
+      if (savedMotion === 'on') animated = true;
+      else if (savedMotion === 'off') animated = false;
+    } catch (e) {}
+
+    motion(animated);
+    bindFilters();
+    bindForm();
+
+    MOXA.initShell({ active: ACTIVE }).then(() => {
+      if (window.MOXI_ROLE && !MOXI_ROLE.pageAllowed(ACTIVE)) return;
+      try {
+        const name = sessionStorage.getItem('moxi.cashier.name');
+        if (name) $('#ownerName').textContent = name;
+      } catch (e) {}
+      refresh();
+    });
+
+    api('/admin/dashboard?days=7').then((d) => {
+      if (d && d.today && Number(d.today.pendingNoticeCount || 0) > 0) { const b = $('#bell'); if (b) b.classList.add('notice'); }
+    }).catch(() => {});
+  })();
+  </script>
+</body>
+</html>

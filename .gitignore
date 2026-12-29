@@ -1,0 +1,22 @@
+.worktrees/
+target/
+*.class
+.idea/
+.vscode/
+.DS_Store
+
+# 支付宝密钥（由 scripts/alipay-env.sh 生成，含私钥）
+.env.alipay
+*.pem
+
+# 支付宝公钥缓存（非机密）
+.alipay-pubkey.txt
+
+# 上传的图片（门店收款码等），属于运行时数据，不进版本库
+data/uploads/
+
+# 微信开发者工具个人配置（不进版本库）
+moxi-app-mini/project.private.config.json
+
+# 应用运行日志（logs/ 目录，按天滚动）
+logs/

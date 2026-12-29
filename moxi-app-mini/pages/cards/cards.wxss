@@ -1,0 +1,118 @@
+.cards-page {
+  padding-bottom: 60rpx;
+}
+
+.card-list {
+  padding-top: 8rpx;
+}
+
+.vip-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 32rpx;
+  padding: 34rpx 36rpx 30rpx;
+  margin-bottom: 26rpx;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1rpx solid var(--hair);
+  box-shadow: var(--shadow-sm);
+}
+
+.vip-stored {
+  background: var(--surface);
+}
+
+.vip-times {
+  background: var(--surface);
+}
+
+.vip-package {
+  background: var(--surface);
+}
+
+.vip-dim {
+  filter: grayscale(.55);
+  opacity: .72;
+  box-shadow: none;
+}
+
+.vip-hover {
+  transform: translateY(2rpx);
+  opacity: .94;
+}
+
+.vip-glow {
+  display: none;
+}
+
+.vip-brand {
+  font-size: 26rpx;
+  letter-spacing: .3em;
+  color: var(--gold);
+}
+
+.vip-status {
+  font-size: 21rpx;
+  padding: 4rpx 18rpx;
+  border-radius: 999rpx;
+  background: var(--accent-soft);
+  border: 1rpx solid rgba(180, 85, 47, .16);
+  color: var(--accent-deep);
+  letter-spacing: .04em;
+}
+
+.vip-name {
+  font-size: 36rpx;
+  font-weight: 600;
+  margin-top: 24rpx;
+  letter-spacing: .06em;
+}
+
+.vip-type {
+  font-size: 22rpx;
+  color: var(--muted);
+  margin-top: 6rpx;
+  letter-spacing: .04em;
+}
+
+.vip-value {
+  display: flex;
+  align-items: baseline;
+  gap: 8rpx;
+  margin-top: 28rpx;
+}
+
+.vip-unit {
+  font-size: 26rpx;
+  color: var(--ink-2);
+}
+
+.vip-num {
+  font-size: 60rpx;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--ink);
+}
+
+.vip-label {
+  font-size: 22rpx;
+  color: var(--muted);
+  margin-left: 6rpx;
+}
+
+.vip-foot {
+  margin-top: 26rpx;
+  padding-top: 20rpx;
+  border-top: 1rpx solid var(--hair);
+}
+
+.vip-expire {
+  font-size: 22rpx;
+  color: var(--muted);
+}
+
+.empty-sub {
+  font-size: 23rpx;
+  color: var(--muted);
+  margin-top: 10rpx;
+}

@@ -1,0 +1,21 @@
+<view class="tabbar">
+  <view
+    wx:for="{{list}}"
+    wx:key="pagePath"
+    class="tab-item {{selected === index ? 'on' : ''}}"
+    data-index="{{index}}"
+    bindtap="switchTab"
+  >
+    <view class="icon-wrap {{selected === index ? 'on' : ''}} {{animTick >= 0 ? 'tick-' + (animTick % 2) : ''}}">
+      <image
+        class="icon-outline"
+        src="{{selected === index ? item.iconDark : item.iconGray}}"
+        mode="aspectFit"
+      />
+      <view wx:if="{{selected === index}}" class="liquid">
+        <image class="icon-fill" src="{{item.iconFill}}" mode="aspectFit" />
+      </view>
+    </view>
+    <text class="label">{{item.text}}</text>
+  </view>
+</view>

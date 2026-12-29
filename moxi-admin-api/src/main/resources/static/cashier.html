@@ -1,0 +1,997 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4f6f8">
+  <title>收银台 · 艾灸养生店</title>
+  <link rel="icon" href="/assets/mark.svg">
+  <script src="/role-guard.js"></script>
+  <link rel="stylesheet" href="/moxa-sun.css">
+  <style>
+    /* ===== 收银台 · POS 工作台：左侧开单目录 + 结算单，右侧会员 + 收款 ===== */
+    .page-actions {display:flex;align-items:center;gap:8px}
+    .page-top .hint {display:inline-flex;align-items:center;gap:6px;margin-left:4px;font-size:13px;color:var(--muted);white-space:nowrap}
+    .page-top .hint .ico {width:15px;height:15px;color:#7b93a8}
+
+    .pos {display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,372px);gap:var(--gap);align-items:start}
+    .pos-left,.pos-right {display:flex;flex-direction:column;gap:var(--gap);min-width:0}
+    .pos-right {position:sticky;top:16px}
+
+    /* 开单目录 */
+    .catalog-panel .panel-title {flex-wrap:wrap}
+    .tabs {margin-left:auto;display:flex;gap:4px;padding:3px;border-radius:9px;background:#f1f4f7}
+    .tabs button {height:30px;padding:0 13px;border-radius:7px;font-size:13px;font-weight:450;color:#5d6f7f}
+    .tabs button[aria-pressed=true] {background:#fff;color:#345b7d;font-weight:600;box-shadow:0 1px 4px #32456419}
+    .catalog-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:12px;margin-top:12px;padding-bottom:3px;min-height:111px}
+    .catalog-item {display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:6px;min-height:108px;padding:14px 15px;border:1px solid #e4ebf1;border-radius:12px;background:#fff;text-align:left;line-height:1.45;white-space:normal;transition:border-color .16s,box-shadow .2s var(--ease),transform .2s var(--ease)}
+    .catalog-item:hover {border-color:#b9cbdc;box-shadow:0 8px 20px #2f42560f;transform:translateY(-1px);color:inherit}
+    .catalog-item:disabled {background:#f8fafc;opacity:.6;transform:none;box-shadow:none}
+    .catalog-item .cat-name {font-size:14px;font-weight:600;line-height:1.4;color:var(--ink);overflow-wrap:anywhere}
+    .catalog-item .cat-meta {display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+    .catalog-item .cat-price {margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:15px;font-weight:620;color:#315b80;font-variant-numeric:tabular-nums}
+    .catalog-item .cat-price small {font-size:12px;font-weight:450;color:#a3452f}
+    .cat-add {width:26px;height:26px;flex:none;display:grid;place-items:center;border-radius:8px;background:#eaf2f9;color:#416f97;transition:background .16s,color .16s}
+    .cat-add .ico {width:14px;height:14px}
+    .catalog-item:hover .cat-add {background:#3b6283;color:#fff}
+    .cat-pill {display:inline-flex;padding:1px 6px;border-radius:5px;font-size:11px;line-height:17px;font-weight:500;background:#f1f4f7;color:#5f7385}
+    .cat-pill.times {background:#e7f1fb;color:#366789}
+    .cat-pill.stored {background:#fbf3e6;color:#93602c}
+    .cat-pill.goods {background:#e9f5ee;color:#3a7a58}
+    .empty-state {grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:52px 20px;text-align:center;color:var(--muted)}
+    .empty-state .ico {width:40px;height:40px;margin-bottom:4px;stroke-width:1.2;color:#b9c7d2}
+    .empty-state b {font-size:14.5px;font-weight:550;color:var(--ink)}
+    .empty-state p {max-width:300px;font-size:13px;line-height:1.7}
+
+    /* 结算单 */
+    .cart-lines {display:flex;flex-direction:column;margin-top:8px}
+    .cart-line {padding:12px 0;border-bottom:1px solid #eff2f5}
+    .cart-line:last-child {border-bottom:0}
+    .cart-line-top {display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+    .cart-line-top b {min-width:0;font-size:14px;font-weight:550;line-height:1.5;overflow-wrap:anywhere}
+    .mini {flex:none;height:28px;padding:0 9px;border:1px solid transparent;border-radius:7px;font-size:12px;color:#6c7d8c}
+    .mini:hover {border-color:#f0d5cd;background:#fdf3f0;color:#a3452f}
+    .cart-line-ops {display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}
+    .cart-line-ops .unit {flex:1;min-width:80px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+    .cart-line-ops .amt {font-weight:600;color:#315b80;font-variant-numeric:tabular-nums}
+    .stepper {display:inline-flex;align-items:center;border:1px solid #dce4ea;border-radius:9px;background:#fff;overflow:hidden}
+    .stepper button {width:30px;height:30px;border-radius:0;font-size:16px;color:#3f5a70}
+    .stepper button:hover {background:#eaf3fa;color:var(--accent)}
+    .stepper span {min-width:30px;text-align:center;font-size:13px;font-variant-numeric:tabular-nums}
+    .cart-empty {display:flex;flex-direction:column;align-items:center;gap:6px;padding:34px 16px;text-align:center;font-size:13px;color:var(--muted)}
+    .cart-empty .ico {width:34px;height:34px;margin-bottom:2px;stroke-width:1.2;color:#b9c7d2}
+    .cart-empty b {display:block;font-size:14.5px;font-weight:550;color:var(--ink)}
+    .cart-foot {display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-top:14px;padding-top:14px;border-top:1px solid #e6ecf0}
+    .discount-field {display:flex;flex-direction:column;gap:5px;flex:1;min-width:150px}
+    .discount-field span {font-size:12.5px;font-weight:500;color:var(--muted)}
+    .discount-field input {width:100%;height:40px;padding:0 12px;border:1px solid #dce4ea;border-radius:9px;background:#fff;font:inherit;color:var(--ink);outline:none;transition:border-color .16s,box-shadow .16s}
+    .discount-field input:focus {border-color:#7ea2bf;box-shadow:0 0 0 3px #4e7faa26}
+    .cart-total {display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+    .cart-total span {font-size:12.5px;color:var(--muted)}
+    .cart-total b {font-size:20px;font-weight:620;color:var(--ink);font-variant-numeric:tabular-nums}
+
+    /* 会员 */
+    .member-box {display:flex;flex-direction:column;gap:12px;margin-top:10px}
+    .member-panel .panel-title .hint-sm {margin-left:auto;font-size:12.5px;font-weight:400;color:var(--muted);white-space:nowrap}
+    .member-search {display:flex;align-items:center;gap:8px}
+    .search-box {flex:1;min-width:0;display:flex;align-items:center;gap:8px;height:40px;padding:0 12px;border:1px solid #dce4ea;border-radius:9px;background:#fff;transition:border-color .16s,box-shadow .16s}
+    .search-box:focus-within {border-color:#7ea2bf;box-shadow:0 0 0 3px #4e7faa26}
+    .search-box .ico {width:16px;height:16px;flex:none;color:#8296a6}
+    .search-box input {flex:1;min-width:0;border:0;outline:0;background:transparent;font:inherit;color:var(--ink)}
+    .search-box input::placeholder {color:#93a2ac}
+    .member-search .button {flex:none;height:40px;padding:0 15px}
+    .member-hits {display:flex;flex-direction:column;gap:6px;max-height:230px;overflow:auto}
+    .member-hit-btn {display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;padding:9px 12px;border:1px solid #e4ebf1;border-radius:9px;background:#fff;font-size:13px;line-height:1.45;text-align:left;white-space:normal}
+    .member-hit-btn:hover {border-color:#b9cbdc;background:#f8fbfd;color:inherit}
+    .member-hit-btn b {font-weight:550}
+    .member-hit-btn small {font-size:12px;color:var(--muted)}
+    .member-hit {display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;border:1px solid #e6ecf0;border-radius:12px;background:#f8fafc}
+    .member-hit .avatar {width:36px;height:36px;flex:none;display:grid;place-items:center;border-radius:10px;background:#eaf2f9;color:#416f97}
+    .member-hit .member-info {flex:1 1 130px;min-width:0;display:flex;flex-direction:column;gap:2px}
+    .member-hit .member-info b {display:block;font-size:14px;font-weight:600;overflow-wrap:anywhere}
+    .member-hit .member-info small {display:block;font-size:12px;line-height:1.6;color:var(--muted);overflow-wrap:anywhere}
+    .member-empty {display:flex;align-items:center;gap:8px;padding:12px 14px;border:1px dashed #d5dfe8;border-radius:12px;background:#fafcfd;font-size:13px;color:var(--muted)}
+    .member-empty .ico {width:16px;height:16px;color:#93a2ac}
+    .member-empty b {font-weight:550;color:var(--ink)}
+
+    /* 收款 */
+    .pay-panel {border-color:#dbe8f3;box-shadow:0 3px 14px #2f425608,0 1px 2px #2f425604}
+    .pay-amount {display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:12px;padding:14px 16px;border:1px solid #dfeaf4;border-radius:12px;background:linear-gradient(110deg,#f3f8fc,#eaf3fa)}
+    .pay-amount > span {font-size:13px;font-weight:500;color:#5d7386;white-space:nowrap}
+    .pay-amount b {display:flex;align-items:baseline;justify-content:flex-end;gap:2px;flex-wrap:wrap;font-size:32px;font-weight:650;line-height:1.15;letter-spacing:-.5px;color:#2f5375;font-variant-numeric:tabular-nums}
+    .pay-amount b small {font-size:.55em;font-weight:500;letter-spacing:0}
+    .pay-amount b .cents {margin-left:-2px}
+    .pay-methods {display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+    .pay-methods button {flex:1 1 auto;min-width:56px;height:36px;padding:0 11px;border:1px solid #dce4ea;border-radius:9px;background:#fff;font-size:13px;font-weight:450;color:#4b5f70}
+    .pay-methods button:hover {border-color:#aac0d1;color:var(--accent)}
+    .pay-methods button[aria-pressed=true] {border-color:#7ea2bf;background:#e7f1fb;color:#2f5b80;font-weight:600;box-shadow:0 1px 3px #4e7faa1a}
+    .pay-note {min-height:21px;margin:10px 0 0;font-size:12.5px;line-height:1.7;color:var(--muted)}
+    .pay-actions {display:flex;flex-direction:column;gap:8px;margin-top:14px}
+    #storeQrBtn {width:100%;height:40px}
+    .pay-btn {width:100%;height:52px;border-radius:11px;font-size:16.5px;font-weight:600;letter-spacing:.5px;box-shadow:0 6px 16px #30577a2b}
+    .pay-btn:disabled {background:#dfe7ee;color:#7c8d9c;box-shadow:none;opacity:1}
+
+    /* 抽屉内：扫码 / 收款完成 / 门店收款码 */
+    .qr-box {display:grid;justify-items:center;gap:12px;padding:8px 0 4px;text-align:center}
+    .qr-box .amount {display:flex;align-items:baseline;gap:4px;font-size:30px;font-weight:650;color:var(--ink);font-variant-numeric:tabular-nums}
+    .qr-box .amount small {font-size:17px}
+    .qr-frame {width:220px;max-width:100%;height:220px;display:grid;place-items:center;padding:8px;border:1px solid #e6ecf0;border-radius:14px;background:#f8fafc;overflow:hidden}
+    .qr-frame img {width:100%;height:100%;object-fit:contain}
+    .qr-box .tip {margin:0;font-size:13px;line-height:1.7;color:var(--muted)}
+    .qr-box .tip b {font-weight:550;color:var(--ink)}
+    .qr-box .link {font-size:13px;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+    .qr-state {display:flex;align-items:center;justify-content:center;gap:8px;min-height:20px;font-size:13px;color:var(--muted)}
+    .qr-state .dot {width:7px;height:7px;flex:none;border-radius:50%;background:#c7d3cc}
+    .qr-state.ok .dot {background:#3a7a58}
+    .qr-state.bad {color:#a3452f}
+    .qr-state.bad .dot {background:#c4573f}
+    .qr-remain {min-height:18px;font-size:12px;color:var(--muted)}
+    .qr-skel {padding:20px;font-size:13px;line-height:1.7;text-align:center;color:var(--muted)}
+    .dialog-ops {display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+    #detail .dialog-ops .button {flex:1;width:auto;height:40px;margin-top:0}
+    .receipt {display:grid;justify-items:center;gap:10px;padding:14px 0 6px;text-align:center}
+    .receipt .tick {width:56px;height:56px;display:grid;place-items:center;border-radius:50%;background:#e9f5ee;color:#3a7a58}
+    .receipt .tick .ico {width:26px;height:26px;stroke-width:2.2}
+    .receipt h4 {margin:0;font-size:19px;font-weight:600}
+    .receipt .meta {font-size:13px;line-height:1.9;color:var(--muted)}
+    .receipt .meta b {font-weight:550;color:var(--ink)}
+    .store-qr {display:grid;justify-items:center;gap:10px;padding:8px 0 4px;text-align:center}
+    .store-qr .frame {width:240px;max-width:100%;height:240px;display:grid;place-items:center;padding:8px;border:1px solid #e6ecf0;border-radius:14px;background:#f8fafc;overflow:hidden}
+    .store-qr .frame img {width:100%;height:100%;object-fit:contain}
+    .store-qr .tip {margin:0;font-size:13px;line-height:1.7;color:var(--muted)}
+    .store-qr .miss {padding:20px;font-size:13px;color:var(--muted)}
+
+    @media (max-width:980px) {
+      .page-actions {width:100%;justify-content:flex-end;flex-wrap:wrap}
+      .page-top .hint {display:none}
+      .pos {grid-template-columns:1fr}
+      .pos-right {position:static}
+      .catalog-grid {grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+      .catalog-item {min-height:100px;padding:12px 13px}
+      .tabs button {height:29px;padding:0 10px;font-size:12.5px}
+      .pay-amount b {font-size:28px}
+    }
+    @media (max-width:420px) {
+      /* 390px 视口：顶栏元素较多，收紧间距避免横向溢出（姓名过长时省略） */
+      .catalog-grid {min-height:215px}
+      header {padding-inline:10px;gap:6px}
+      .motion {margin-right:0}
+      .owner b {max-width:3em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      #toast {max-width:calc(100vw - 24px);text-align:center}
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar" aria-label="门店管理导航">
+    <div class="brand"><img src="/assets/mark.svg" width="41" height="41" alt=""><div>艾灸养生<small>MOXA WELLNESS</small></div></div>
+    <nav id="navigation" aria-label="主导航"></nav>
+  </aside>
+  <div class="shell">
+    <header>
+      <button class="square" id="collapse" data-action="collapse" title="收起菜单" aria-label="收起菜单" aria-expanded="true"><i data-icon="menu"></i></button>
+      <span class="divider"></span>
+      <span class="store"><i data-icon="store"></i>艾灸养生店</span><span class="demo">实时数据</span>
+      <div class="spacer"></div>
+      <button class="motion" id="motion" data-action="motion" role="switch" aria-checked="true">动效<span></span></button>
+      <button id="bell" data-action="messages" class="square" aria-label="待发消息" title="待发消息"><i data-icon="bell"></i></button>
+      <span class="divider"></span>
+      <button class="owner" data-action="profile" aria-label="我的门店"><img src="/assets/manager.svg" alt="" width="34" height="34"><b id="ownerName">店长</b><i data-icon="down"></i></button>
+    </header>
+    <main id="view">
+      <div class="page-top">
+        <h1>收银台</h1>
+        <span class="hint"><i data-icon="cashier"></i>选项目、选会员、收款一步完成</span>
+        <div class="spacer"></div>
+        <div class="page-actions">
+          <button class="square" data-action="refresh" title="刷新可售项目" aria-label="刷新可售项目"><i data-icon="refresh"></i></button>
+          <button class="button" data-action="reset"><i data-icon="close"></i>清空当前单</button>
+        </div>
+      </div>
+      <div class="pos">
+        <div class="pos-left">
+          <section class="panel catalog-panel">
+            <div class="panel-title">
+              <h2>开单项目</h2><span class="badge" id="catalogCount" hidden></span>
+              <div class="tabs" role="group" aria-label="开单分类">
+                <button type="button" data-action="tab" data-tab="PROJECT" aria-pressed="true">项目</button>
+                <button type="button" data-action="tab" data-tab="CARD" aria-pressed="false">卡项</button>
+                <button type="button" data-action="tab" data-tab="GOODS" aria-pressed="false">商品</button>
+              </div>
+            </div>
+            <div class="catalog-grid" id="itemGrid"></div>
+          </section>
+          <section class="panel cart-panel">
+            <div class="panel-title"><h2>结算单</h2><span class="badge" id="cartCount">0 项</span></div>
+            <div class="cart-lines" id="cartLines"></div>
+            <div class="cart-foot">
+              <label class="discount-field"><span>优惠金额</span>
+                <input id="discount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00"></label>
+              <div class="cart-total"><span>合计</span><b id="sumTotal">¥0.00</b></div>
+            </div>
+          </section>
+        </div>
+        <aside class="pos-right">
+          <section class="panel member-panel">
+            <div class="panel-title"><h2>会员</h2><span class="hint-sm">输入手机号后回车查找</span></div>
+            <div class="member-box">
+              <div class="member-search">
+                <label class="search-box"><i data-icon="search"></i>
+                  <input type="search" id="memberKw" placeholder="输入手机号后回车查找" aria-label="搜索会员" autocomplete="off"></label>
+                <button type="button" class="button" data-action="search-member">查找</button>
+              </div>
+              <div class="member-hits" id="memberHits" hidden></div>
+              <div id="memberSlot"></div>
+            </div>
+          </section>
+          <section class="panel pay-panel">
+            <div class="panel-title"><h2>收款</h2><span class="badge" id="payMethodBadge">支付宝</span></div>
+            <div class="pay-amount"><span>应收</span><b id="sumPay">¥0.00</b></div>
+            <div class="pay-methods" role="group" aria-label="支付方式">
+              <button type="button" data-action="pay-type" data-pay="ALIPAY" aria-pressed="true">支付宝</button>
+              <button type="button" data-action="pay-type" data-pay="CASH" aria-pressed="false">现金</button>
+              <button type="button" data-action="pay-type" data-pay="CARD" aria-pressed="false">刷卡</button>
+              <button type="button" data-action="pay-type" data-pay="BALANCE" aria-pressed="false">余额</button>
+              <button type="button" data-action="pay-type" data-pay="QRCODE" aria-pressed="false">门店码</button>
+            </div>
+            <p class="pay-note" id="footNote"></p>
+            <div class="pay-actions">
+              <button type="button" class="button" id="storeQrBtn" data-action="store-qr" hidden><i data-icon="card"></i>查看门店收款码</button>
+              <button type="button" class="button primary pay-btn" id="checkoutBtn" data-action="checkout">收款 ¥0.00</button>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </main>
+  </div>
+  <dialog id="drawer" aria-labelledby="drawerHeading">
+    <div class="drawer-header"><h2 id="drawerHeading"></h2><button class="square" data-action="close" aria-label="关闭"><i data-icon="close"></i></button></div>
+    <div id="detail"></div>
+  </dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="/moxa-icons.js"></script>
+  <script src="/moxa.js"></script>
+  <script>
+  'use strict';
+  (() => {
+    const { $, api, esc, num, money, plainMoney, currency, token, maskPhone } = MOXA;
+
+    const STORE_ID = 1;
+    const NAME_KEY = 'moxi.cashier.name';
+    const ROLE_LABEL = { ADMIN: '店长', STORE_MANAGER: '店长', CASHIER: '收银员', THERAPIST: '技师' };
+    const NOTICE_TYPE = {
+      APPOINT_REMIND: ['预约提醒', 'clock'],
+      CARD_EXPIRE: ['次卡到期', 'calendar'],
+      CARD_EXHAUST: ['次数用尽', 'card']
+    };
+
+    const PAY_LABEL = { ALIPAY: '支付宝', CASH: '现金', CARD: '刷卡', BALANCE: '储值余额', QRCODE: '门店收款码' };
+    const PAY_NOTE = {
+      ALIPAY: '支付宝扫码由顾客手机付款，到账后自动确认',
+      CASH: '收妥现金后点收款，订单直接标记为已支付',
+      CARD: 'POS 刷卡成功后点收款，订单直接标记为已支付',
+      BALANCE: '从会员储值卡扣款，扣完再标记订单已支付',
+      QRCODE: '顾客扫柜台上的门店收款码，确认到账后再点收款'
+    };
+
+    const state = {
+      tab: 'PROJECT',
+      catalog: { PROJECT: [], CARD: [], GOODS: [] },
+      member: null,          // { id, phone, points, balance }
+      storedCards: [],       // 会员名下可用的储值卡
+      storedCardId: null,
+      cart: [],              // { itemType, itemId, name, price, quantity }
+      payType: 'ALIPAY',
+      store: { hasPayQr: false, payQrVersion: null },
+      hits: []
+    };
+
+    let pollTimer = null;
+    let countdownTimer = null;
+    let checking = false;
+
+    /* ---------- 提示 / 抽屉 / 动效 ---------- */
+    const prefs = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let animated = !prefs.matches;
+    let toastTimer = null;
+    let closing = null;
+
+    function toast(msg) {
+      const el = $('#toast'); if (!el) return;
+      clearTimeout(toastTimer);
+      el.textContent = String(msg == null ? '' : msg);
+      el.classList.add('open');
+      toastTimer = setTimeout(() => el.classList.remove('open'), 2200);
+    }
+
+    const drawer = $('#drawer');
+    function openDrawer(title, content) {
+      clearTimeout(closing); drawer.classList.remove('leaving');
+      $('#drawerHeading').textContent = title;
+      $('#detail').innerHTML = content;
+      if (!drawer.open) drawer.showModal();
+      drawer.scrollTop = 0;
+    }
+    function closeDrawer() {
+      if (!drawer.open || drawer.classList.contains('leaving')) return;
+      const finish = () => { drawer.close(); drawer.classList.remove('leaving'); };
+      if (!animated) { finish(); return; }
+      drawer.classList.add('leaving');
+      closing = setTimeout(finish, 205);
+    }
+    drawer.addEventListener('cancel', (e) => { e.preventDefault(); closeDrawer(); });
+    drawer.addEventListener('click', (e) => {
+      if (e.target === drawer && e.clientX < drawer.getBoundingClientRect().left) closeDrawer();
+    });
+    drawer.addEventListener('close', () => { clearPayTimers(); });
+
+    function motion(enabled) {
+      animated = enabled;
+      document.documentElement.dataset.motion = enabled ? 'on' : 'off';
+      $('#motion').setAttribute('aria-checked', String(enabled));
+      if (!enabled) document.getAnimations().forEach((a) => a.cancel());
+      try { localStorage.setItem('moxi.motion', enabled ? 'on' : 'off'); } catch (e) {}
+    }
+
+    /* ---------- 门店资料 ---------- */
+    /** 只是问一句「有没有配图」，失败就当没配，不打扰收银员。 */
+    async function loadStore() {
+      try {
+        const s = await api('/admin/stores/1');
+        if (s) {
+          state.store.hasPayQr = !!s.hasPayQr;
+          state.store.payQrVersion = s.payQrVersion || null;
+        }
+      } catch (e) {
+        state.store.hasPayQr = false;
+      }
+      refreshCheckout();
+    }
+
+    /* ---------- 会员 ---------- */
+    function renderMember() {
+      const slot = $('#memberSlot');
+      if (!slot) return;
+      if (!state.member) {
+        slot.innerHTML = '<div class="member-empty">' + icon('user') + '<span>未选择会员 · <b>散客开单</b></span></div>';
+        return;
+      }
+      const m = state.member;
+      const bits = [];
+      if (m.phone) bits.push(esc(m.phone));
+      bits.push('积分 ' + (m.points == null ? 0 : m.points));
+      if (state.storedCards.length) {
+        const bal = state.storedCards.reduce((s, c) => s + Number(c.balance || 0), 0);
+        bits.push('储值余额 ' + money(bal));
+      }
+      slot.innerHTML = '<div class="member-hit">'
+        + '<span class="avatar">' + icon('user') + '</span>'
+        + '<div class="member-info"><b>会员 #' + esc(m.id) + '</b><small>' + bits.join(' · ') + '</small></div>'
+        + '<button type="button" class="mini" data-action="drop-member">取消选择</button>'
+        + '</div>';
+    }
+
+    async function searchMember() {
+      const input = $('#memberKw');
+      if (!input) return;
+      const kw = input.value.trim();
+      const box = $('#memberHits');
+      try {
+        const list = await api('/admin/members?keyword=' + encodeURIComponent(kw) + '&limit=10');
+        if (!list || !list.length) {
+          if (box) { box.hidden = true; box.innerHTML = ''; }
+          toast('没找到匹配的会员，可留空按散客开单');
+          return;
+        }
+        if (list.length === 1) {
+          await selectMember(list[0]);
+          input.value = '';
+          if (box) { box.hidden = true; box.innerHTML = ''; }
+          return;
+        }
+        // 多个命中时给出候选，避免选错人
+        state.hits = list;
+        if (!box) return;
+        box.hidden = false;
+        box.innerHTML = list.map((m, i) =>
+          '<button type="button" class="member-hit-btn" data-action="pick-member" data-index="' + i + '">'
+          + '<b>#' + esc(m.id) + ' · ' + esc(m.phone || '无手机号') + '</b>'
+          + '<small>积分 ' + (m.points == null ? 0 : m.points) + ' · 余额 ' + esc(money(m.balance || 0)) + '</small>'
+          + '</button>'
+        ).join('');
+      } catch (e) {
+        toast(e.message);
+      }
+    }
+
+    async function selectMember(m) {
+      state.member = m;
+      state.storedCardId = null;
+      try {
+        const cards = await api('/admin/member-cards/members/' + encodeURIComponent(m.id));
+        state.storedCards = (cards || []).filter(
+          (c) => c.cardType === 'STORED' && c.status === 1 && Number(c.balance || 0) > 0
+        );
+        if (state.storedCards.length) state.storedCardId = state.storedCards[0].id;
+      } catch (e) {
+        state.storedCards = [];
+      }
+      renderMember();
+      refreshCheckout();
+    }
+
+    /* ---------- 目录 ---------- */
+    async function loadCatalog() {
+      try {
+        const [projects, cards, skus] = await Promise.all([
+          api('/admin/catalog/projects'),
+          api('/admin/catalog/cards'),
+          api('/admin/catalog/skus?storeId=' + STORE_ID)
+        ]);
+        state.catalog.PROJECT = (projects || []).map((p) => ({
+          itemType: 'PROJECT', id: p.id, name: p.name, price: Number(p.price || 0),
+          meta: (p.durationMin || 0) + ' 分钟', pill: null
+        }));
+        state.catalog.CARD = (cards || []).map((c) => {
+          let meta, pill;
+          if (c.cardType === 'TIMES') {
+            meta = (c.times || 0) + ' 次';
+            if (c.validDays) meta += ' · ' + c.validDays + ' 天有效';
+            pill = { text: '次卡', cls: 'times' };
+          } else if (c.cardType === 'STORED') {
+            meta = '到账 ' + money(c.faceValue || 0);
+            pill = { text: '储值卡', cls: 'stored' };
+          } else {
+            meta = '套餐';
+            pill = { text: '套餐', cls: '' };
+          }
+          return {
+            itemType: 'CARD', id: c.id, name: c.name, price: Number(c.price || 0),
+            meta: meta, pill: pill
+          };
+        });
+        state.catalog.GOODS = (skus || []).map((s) => ({
+          itemType: 'GOODS', id: s.id, name: s.skuName, price: Number(s.price || 0),
+          meta: '库存 ' + (s.available == null ? '—' : s.available),
+          pill: { text: '零售', cls: 'goods' },
+          soldOut: Number(s.available || 0) <= 0
+        }));
+        renderCatalog();
+      } catch (e) {
+        toast('目录加载失败：' + e.message);
+      }
+    }
+
+    function renderCatalog() {
+      const grid = $('#itemGrid');
+      if (!grid) return;
+      const items = state.catalog[state.tab] || [];
+      const count = $('#catalogCount');
+      if (count) {
+        count.textContent = items.length ? items.length + ' 项' : '';
+        count.hidden = !items.length;
+      }
+
+      if (!items.length) {
+        grid.innerHTML = '<div class="empty-state">' + icon('empty')
+          + '<b>暂无可售内容</b><p>这个分类下还没有可售内容，请先在后台维护</p></div>';
+        return;
+      }
+
+      grid.innerHTML = items.map((it, i) =>
+        '<button type="button" class="catalog-item" data-action="add-item" data-index="' + i + '"'
+        + ' aria-label="' + esc(it.name) + '，' + esc(money(it.price)) + (it.soldOut ? '，已无库存' : '，加入结算') + '"'
+        + (it.soldOut ? ' disabled' : '') + '>'
+        + '<span class="cat-name">' + esc(it.name) + '</span>'
+        + '<span class="cat-meta">'
+        + (it.pill ? '<span class="cat-pill ' + it.pill.cls + '">' + esc(it.pill.text) + '</span>' : '')
+        + esc(it.meta)
+        + '</span>'
+        + '<span class="cat-price"><span>' + esc(money(it.price)) + '</span>'
+        + (it.soldOut ? '<small>无货</small>' : '<span class="cat-add">' + icon('plus') + '</span>')
+        + '</span>'
+        + '</button>'
+      ).join('');
+    }
+
+    /* ---------- 购物车 ---------- */
+    function addToCart(it) {
+      const hit = state.cart.find((c) => c.itemType === it.itemType && c.itemId === it.id);
+      if (hit) hit.quantity += 1;
+      else state.cart.push({ itemType: it.itemType, itemId: it.id, name: it.name, price: it.price, quantity: 1 });
+      renderCart();
+    }
+
+    function renderCart() {
+      const box = $('#cartLines');
+      if (!box) return;
+      if (!state.cart.length) {
+        box.innerHTML = '<div class="cart-empty">' + icon('empty')
+          + '<b>还没有选择项目</b><span>点选左侧项目即可加入</span></div>';
+      } else {
+        box.innerHTML = state.cart.map((line, i) =>
+          '<div class="cart-line">'
+          + '<div class="cart-line-top"><b>' + esc(line.name) + '</b>'
+          + '<button type="button" class="mini" data-action="remove-line" data-index="' + i + '" aria-label="移除 ' + esc(line.name) + '">移除</button></div>'
+          + '<div class="cart-line-ops">'
+          + '<span class="stepper">'
+          + '<button type="button" data-action="qty-minus" data-index="' + i + '" aria-label="减少 ' + esc(line.name) + ' 数量">−</button>'
+          + '<span>' + line.quantity + '</span>'
+          + '<button type="button" data-action="qty-plus" data-index="' + i + '" aria-label="增加 ' + esc(line.name) + ' 数量">+</button>'
+          + '</span>'
+          + '<span class="unit">' + esc(money(line.price)) + ' × ' + line.quantity + '</span>'
+          + '<span class="amt">' + esc(money(line.price * line.quantity)) + '</span>'
+          + '</div></div>'
+        ).join('');
+      }
+
+      const count = state.cart.reduce((s, c) => s + c.quantity, 0);
+      const countEl = $('#cartCount');
+      if (countEl) countEl.textContent = count + ' 项';
+      refreshCheckout();
+    }
+
+    function totals() {
+      const total = state.cart.reduce((s, c) => s + c.price * c.quantity, 0);
+      const input = $('#discount');
+      let disc = input ? parseFloat(input.value) : 0;
+      if (!isFinite(disc) || disc < 0) disc = 0;
+      if (disc > total) disc = total;
+      return { total: total, discount: disc, payable: Math.max(0, total - disc) };
+    }
+
+    function refreshCheckout() {
+      const t = totals();
+      const totalEl = $('#sumTotal');
+      if (totalEl) totalEl.textContent = money(t.total);
+      const payEl = $('#sumPay');
+      if (payEl) payEl.innerHTML = currency(t.payable);
+      const noteEl = $('#footNote');
+      if (noteEl) noteEl.textContent = PAY_NOTE[state.payType] || '';
+      const methodEl = $('#payMethodBadge');
+      if (methodEl) methodEl.textContent = PAY_LABEL[state.payType] || state.payType;
+      // 只有选「门店码」且门店确实配了图才给这个按钮，
+      // 否则点开是个空框，收银员会以为系统坏了
+      const qrBtn = $('#storeQrBtn');
+      if (qrBtn) qrBtn.hidden = !(state.payType === 'QRCODE' && state.store.hasPayQr);
+
+      let block = '';
+      if (!state.cart.length) block = '先选项目';
+      else if (state.payType === 'BALANCE') {
+        if (!state.member) block = '余额支付需要先选会员';
+        else if (!state.storedCards.length) block = '该会员没有可用的储值卡';
+        else if (t.payable <= 0) block = '应收为 0';
+      }
+      const btn = $('#checkoutBtn');
+      if (!btn) return;
+      btn.disabled = !!block;
+      btn.textContent = block || ('收款 ' + money(t.payable));
+    }
+
+    /* ---------- 结算流程 ---------- */
+    function orderType() {
+      if (state.cart.some((c) => c.itemType === 'CARD')) return 'CARD';
+      if (state.cart.every((c) => c.itemType === 'GOODS')) return 'GOODS';
+      return 'PROJECT';
+    }
+
+    async function checkout(btn) {
+      const t = totals();
+      btn.disabled = true;
+      btn.textContent = '处理中…';
+      try {
+        const order = await api('/admin/cashier/orders', {
+          method: 'POST',
+          body: JSON.stringify({
+            storeId: STORE_ID,
+            memberId: state.member ? state.member.id : null,
+            orderType: orderType(),
+            cashier: sessionStorage.getItem(NAME_KEY),
+            discountAmount: t.discount,
+            items: state.cart.map((c) => ({
+              itemType: c.itemType,
+              itemId: c.itemId,
+              quantity: c.quantity,
+              price: c.price
+            }))
+          })
+        });
+
+        if (state.payType === 'ALIPAY') {
+          await startQrPayment(order, t.payable);
+        } else if (state.payType === 'BALANCE') {
+          await payWithBalance(order, t.payable);
+        } else {
+          await confirmOffline(order, state.payType, t.payable);
+        }
+      } catch (e) {
+        toast(e.message);
+      } finally {
+        refreshCheckout();
+      }
+    }
+
+    async function confirmOffline(order, payType, amount) {
+      const res = await api('/admin/cashier/orders/' + order.id + '/confirm-offline?payType=' +
+        encodeURIComponent(payType) + '&amount=' + amount, { method: 'POST' });
+      if (!res || !res.advanced) {
+        // 幂等：已经付过就不当失败处理
+        toast('该订单已是支付状态，无需重复确认');
+      }
+      showReceipt(res && res.order ? res.order : order, amount, payType);
+    }
+
+    async function payWithBalance(order, amount) {
+      const card = state.storedCards.find((c) => c.id === state.storedCardId) || state.storedCards[0];
+      if (!card) throw new Error('该会员没有可用的储值卡');
+      if (Number(card.balance || 0) < amount) {
+        throw new Error('储值余额不足，当前 ' + money(card.balance) + '，需要 ' + money(amount));
+      }
+      // 先扣余额再推进订单：bizNo 用订单号，万一后一步失败可凭单号人工对账
+      await api('/admin/member-cards/' + card.id + '/consume?amount=' + amount +
+        '&bizNo=' + encodeURIComponent(order.orderNo), { method: 'POST' });
+      try {
+        await confirmOffline(order, 'BALANCE', amount);
+      } catch (e) {
+        toast('余额已扣 ' + money(amount) + '，但订单状态未推进（单号 ' + order.orderNo +
+          '），请到订单页人工处理');
+        throw e;
+      }
+    }
+
+    /* ---------- 支付宝扫码 ---------- */
+    function clearPayTimers() {
+      clearInterval(pollTimer);
+      clearInterval(countdownTimer);
+      pollTimer = null;
+      countdownTimer = null;
+    }
+
+    function closePayDrawer() {
+      clearPayTimers();
+      closeDrawer();
+    }
+
+    async function startQrPayment(order, amount) {
+      const viewData = await api('/admin/cashier/orders/' + order.id + '/pay-qr?payType=ALIPAY&amount=' + amount,
+        { method: 'POST' });
+
+      if (!viewData) throw new Error('没有拿到支付单，请重试');
+
+      // 已成功的支付单不会再出码，直接按成功处理
+      if (!viewData.qrCode && !viewData.payUrl) {
+        showReceipt(order, amount, 'ALIPAY');
+        return;
+      }
+
+      openQrDrawer(viewData, order, amount);
+    }
+
+    function openQrDrawer(viewData, order, amount) {
+      clearPayTimers();
+      openDrawer('扫码收款',
+        '<div class="qr-box">'
+        + '<div class="amount"><small>¥</small>' + plainMoney(amount) + '</div>'
+        + '<div class="qr-frame" id="qrFrame"><img id="qrImg" alt="支付宝收款二维码" src="/pay/checkout/' + encodeURIComponent(viewData.payNo) + '/qr.png"></div>'
+        + '<p class="tip">请顾客用<b>支付宝</b>扫码付款</p>'
+        + (viewData.payUrl ? '<a class="link" href="' + esc(viewData.payUrl) + '" target="_blank" rel="noopener noreferrer">扫不了码？点此在手机上打开收银台</a>' : '')
+        + '<div class="qr-state" id="qrState"><span class="dot"></span><span id="qrStateText"></span></div>'
+        + '<div class="qr-remain" id="qrRemain"></div>'
+        + '</div>'
+        + '<div class="dialog-ops">'
+        + '<button type="button" class="button" id="qrRetry">我查一下</button>'
+        + '<button type="button" class="button" id="qrClose">关闭</button>'
+        + '</div>');
+
+      const img = $('#qrImg');
+      const frame = $('#qrFrame');
+      if (img && frame) {
+        img.addEventListener('error', () => {
+          frame.textContent = '';
+          const s = document.createElement('span');
+          s.className = 'qr-skel';
+          s.textContent = '二维码加载失败，可改用下方链接';
+          frame.append(s);
+        });
+      }
+
+      const st = $('#qrState');
+      const txt = $('#qrStateText');
+      const remain = $('#qrRemain');
+      const retry = $('#qrRetry');
+      const closeBtn = $('#qrClose');
+      if (retry) retry.addEventListener('click', () => checkOnce(viewData, order, amount, st, txt, retry));
+      if (closeBtn) closeBtn.addEventListener('click', closePayDrawer);
+
+      // 倒计时：超时后停止轮询，提示重新出码
+      let left = viewData.expireSeconds || 300;
+      const paint = () => {
+        if (!remain) return;
+        remain.textContent = left > 0 ? '二维码 ' + left + ' 秒后失效' : '二维码已过期，请关闭后重新收款';
+      };
+      paint();
+      countdownTimer = setInterval(() => {
+        left -= 1;
+        paint();
+        if (left <= 0) {
+          clearPayTimers();
+          if (st && txt) {
+            st.className = 'qr-state bad';
+            txt.textContent = '已过期 · 关闭后重新点收款可换新码';
+          }
+        }
+      }, 1000);
+
+      // 没有公网回调时靠主动查单，3 秒一次
+      pollTimer = setInterval(() => {
+        if (left > 0) checkOnce(viewData, order, amount, st, txt, retry, true);
+      }, 3000);
+    }
+
+    async function checkOnce(viewData, order, amount, st, txt, retryBtn, silent) {
+      if (checking) return;
+      checking = true;
+      if (retryBtn) retryBtn.disabled = true;
+      try {
+        const res = await api('/admin/cashier/payments/' + encodeURIComponent(viewData.payNo) + '/sync',
+          { method: 'POST' });
+        // 以订单状态为准：支付单成功但订单没推进时，收银员看到的必须还是「未到账」
+        const paid = res && (res.advanced || (res.order && res.order.status === 1));
+        if (paid) {
+          clearPayTimers();
+          showReceipt(res.order || res.payment || order, amount, 'ALIPAY');
+          return;
+        }
+        if (res && res.payment && res.payment.status === 1) {
+          // 钱到了但订单没落账，属于要人工介入的异常，不能静默
+          if (st) st.className = 'qr-state bad';
+          if (txt) txt.textContent = '已到账但订单未推进，请到后台核对';
+          return;
+        }
+        if (!silent) {
+          if (st) st.className = 'qr-state';
+          if (txt) txt.textContent = '还没查到到账，请确认顾客已完成付款';
+        }
+      } catch (e) {
+        if (!silent) {
+          if (st) st.className = 'qr-state bad';
+          if (txt) txt.textContent = '查单失败：' + e.message;
+        }
+      } finally {
+        checking = false;
+        if (retryBtn) retryBtn.disabled = false;
+      }
+    }
+
+    /* ---------- 收款成功 ---------- */
+    function showReceipt(order, amount, payType) {
+      clearPayTimers();
+      openDrawer('收款完成',
+        '<div class="receipt">'
+        + '<div class="tick" aria-hidden="true">' + icon('check') + '</div>'
+        + '<h4>已收款 ' + esc(money(amount)) + '</h4>'
+        + '<div class="meta">单号 <b>' + esc(order && order.orderNo || '—') + '</b><br>'
+        + '方式 <b>' + esc(PAY_LABEL[payType] || payType) + '</b></div>'
+        + '</div>'
+        + '<div class="dialog-ops"><button type="button" class="button primary" id="nextSale">开下一单</button></div>');
+
+      const again = $('#nextSale');
+      if (again) {
+        again.addEventListener('click', () => {
+          closeDrawer();
+          resetSale();
+        });
+      }
+    }
+
+    function resetSale() {
+      state.cart = [];
+      state.member = null;
+      state.storedCards = [];
+      state.storedCardId = null;
+      state.hits = [];
+      const disc = $('#discount'); if (disc) disc.value = '';
+      const kw = $('#memberKw'); if (kw) kw.value = '';
+      const hits = $('#memberHits'); if (hits) { hits.hidden = true; hits.innerHTML = ''; }
+      renderMember();
+      renderCart();
+    }
+
+    /* ---------- 门店静态收款码 ---------- */
+    /**
+     * 把柜台那张静态码放大给顾客扫。
+     *
+     * 不走支付宝通道：没有回调、没有有效期，顾客扫完钱进的是门店自己的
+     * 收款账户，收银员核对到账后自己点「收款」（payType=QRCODE）。
+     * 所以这里只负责把图摆出来，不轮询、不查单。
+     */
+    async function openStoreQr() {
+      clearPayTimers();
+      openDrawer('门店收款码',
+        '<div class="store-qr">'
+        + '<div class="frame" id="storeQrFrame"></div>'
+        + '<p class="tip">请顾客用微信或支付宝扫这张码，到账后关闭本窗口再点「收款」</p>'
+        + '</div>'
+        + '<div class="dialog-ops"><button type="button" class="button" data-action="close">关闭</button></div>');
+
+      const frame = $('#storeQrFrame');
+      if (!frame) return;
+      try {
+        const res = await fetch('/admin/stores/1/pay-qr/image', {
+          headers: token() ? { Authorization: 'Bearer ' + token() } : {}
+        });
+        if (!res.ok) throw new Error(res.status === 404 ? '门店还没有上传收款码' : '取图失败');
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const img = document.createElement('img');
+        img.alt = '门店收款码';
+        img.src = url;
+        // 图片解码完再释放 blob，否则 Safari 上会闪一下空白
+        img.addEventListener('load', () => URL.revokeObjectURL(url), { once: true });
+        if (!frame.isConnected) return;
+        frame.textContent = '';
+        frame.append(img);
+      } catch (e) {
+        if (!frame.isConnected) return;
+        frame.innerHTML = '<div class="miss"></div>';
+        frame.firstChild.textContent = e.message;
+      }
+    }
+
+    /* ---------- 顶栏抽屉：待发消息 / 我的门店 ---------- */
+    function messagesDrawer() {
+      api('/admin/dashboard?days=7').then((d) => {
+        const list = (d && d.pendingNotices) || [];
+        const total = d && d.today ? Number(d.today.pendingNoticeCount || 0) : list.length;
+        const rows = list.map((n) => {
+          const nt = NOTICE_TYPE[n.noticeType] || [n.noticeType || '消息', 'message'];
+          return '<a class="mail" href="/notices.html" style="text-decoration:none;color:inherit">'
+            + '<span class="mail-icon">' + icon(nt[1]) + '</span>'
+            + '<strong>' + esc(n.title || nt[0]) + '</strong>'
+            + '<small>' + esc(nt[0]) + ' · ' + esc(maskPhone(n.memberPhone)) + '</small>'
+            + icon('right') + '</a>';
+        }).join('');
+        openDrawer('待发消息 · ' + num(total) + ' 条',
+          (list.length ? rows : '<p class="empty-note">没有待发消息。</p>')
+          + (total > list.length ? '<p>仅列出最近 ' + list.length + ' 条，完整清单见消息中心。</p>' : '')
+          + '<a class="button" href="/notices.html">查看全部消息</a>');
+      }).catch((e) => toast(e.message));
+    }
+
+    function profileDrawer() {
+      let role = '店长';
+      try { role = ROLE_LABEL[sessionStorage.getItem('moxi.cashier.role')] || '店长'; } catch (e) {}
+      openDrawer('我的门店',
+        '<div class="info"><span>当前门店</span><strong>艾灸养生店</strong></div>'
+        + '<div class="info"><span>当前身份</span><strong>' + esc(role) + '</strong></div>'
+        + '<div class="info"><span>数据来源</span><strong>实时数据</strong></div>'
+        + '<a class="button" href="/store.html">门店资料</a>'
+        + '<button class="button" data-action="logout">退出登录</button>');
+    }
+
+    /* ---------- 事件 ---------- */
+    document.addEventListener('click', (event) => {
+      if (document.body.classList.contains('menu-open')
+          && !event.target.closest('.sidebar') && !event.target.closest('#collapse')) {
+        document.body.classList.remove('menu-open');
+      }
+      const btn = event.target.closest('button'); if (!btn) return;
+      const action = btn.dataset.action;
+
+      if (action === 'collapse') {
+        if (window.matchMedia('(max-width: 980px)').matches) {
+          const open = document.body.classList.toggle('menu-open');
+          btn.setAttribute('aria-expanded', String(open));
+        } else {
+          const slim = document.body.classList.toggle('narrow');
+          btn.title = slim ? '展开菜单' : '收起菜单';
+          btn.setAttribute('aria-label', btn.title);
+          btn.setAttribute('aria-expanded', String(!slim));
+          MOXA.syncNavTitles();
+          try { localStorage.setItem('moxi.nav.narrow', slim ? '1' : '0'); } catch (e) {}
+        }
+      } else if (action === 'motion') motion(!animated);
+      else if (action === 'messages') messagesDrawer();
+      else if (action === 'profile') profileDrawer();
+      else if (action === 'tab') {
+        state.tab = btn.dataset.tab;
+        document.querySelectorAll('[data-action="tab"]').forEach((b) => {
+          b.setAttribute('aria-pressed', String(b === btn));
+        });
+        renderCatalog();
+      } else if (action === 'add-item') {
+        const it = (state.catalog[state.tab] || [])[Number(btn.dataset.index)];
+        if (it && !it.soldOut) addToCart(it);
+      } else if (action === 'qty-minus') {
+        const line = state.cart[Number(btn.dataset.index)];
+        if (line && line.quantity > 1) { line.quantity -= 1; renderCart(); }
+      } else if (action === 'qty-plus') {
+        const line = state.cart[Number(btn.dataset.index)];
+        if (line) { line.quantity += 1; renderCart(); }
+      } else if (action === 'remove-line') {
+        state.cart.splice(Number(btn.dataset.index), 1);
+        renderCart();
+      } else if (action === 'pay-type') {
+        state.payType = btn.dataset.pay;
+        document.querySelectorAll('[data-action="pay-type"]').forEach((b) => {
+          b.setAttribute('aria-pressed', String(b === btn));
+        });
+        refreshCheckout();
+      } else if (action === 'search-member') {
+        searchMember();
+      } else if (action === 'pick-member') {
+        const m = state.hits[Number(btn.dataset.index)];
+        if (!m) return;
+        selectMember(m);
+        const kw = $('#memberKw'); if (kw) kw.value = '';
+        const box = $('#memberHits'); if (box) { box.hidden = true; box.innerHTML = ''; }
+      } else if (action === 'drop-member') {
+        state.member = null;
+        state.storedCards = [];
+        state.storedCardId = null;
+        renderMember();
+        refreshCheckout();
+      } else if (action === 'checkout') {
+        checkout(btn);
+      } else if (action === 'store-qr') {
+        openStoreQr();
+      } else if (action === 'refresh') {
+        loadCatalog();
+        loadStore();
+        toast('已刷新');
+      } else if (action === 'reset') {
+        resetSale();
+      } else if (action === 'close') {
+        closeDrawer();
+      }
+    });
+
+    prefs.addEventListener('change', () => motion(!prefs.matches));
+
+    /* ---------- 启动 ---------- */
+    try {
+      if (localStorage.getItem('moxi.nav.narrow') === '1') {
+        document.body.classList.add('narrow');
+        MOXA.syncNavTitles();
+        const collapseBtn = $('#collapse');
+        collapseBtn.title = '展开菜单';
+        collapseBtn.setAttribute('aria-label', '展开菜单');
+        collapseBtn.setAttribute('aria-expanded', 'false');
+      }
+      const savedMotion = localStorage.getItem('moxi.motion');
+      if (savedMotion === 'on') animated = true;
+      else if (savedMotion === 'off') animated = false;
+    } catch (e) {}
+
+    motion(animated);
+    renderMember();
+    renderCart();
+
+    const discountInput = $('#discount');
+    if (discountInput) discountInput.addEventListener('input', refreshCheckout);
+    const memberKw = $('#memberKw');
+    if (memberKw) {
+      memberKw.addEventListener('keydown', (ev) => {
+        if (ev.key !== 'Enter') return;
+        ev.preventDefault();
+        searchMember();
+      });
+    }
+
+    MOXA.initShell({ active: '/cashier.html' }).then(() => {
+      try {
+        const name = sessionStorage.getItem(NAME_KEY);
+        if (name) $('#ownerName').textContent = name;
+      } catch (e) {}
+      renderMember();
+      renderCart();
+      loadStore();
+      loadCatalog();
+    });
+
+    api('/admin/dashboard?days=7').then((d) => {
+      if (d && d.today && Number(d.today.pendingNoticeCount || 0) > 0) $('#bell').classList.add('notice');
+    }).catch(() => {});
+  })();
+  </script>
+</body>
+</html>

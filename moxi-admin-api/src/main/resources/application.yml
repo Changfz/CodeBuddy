@@ -1,0 +1,62 @@
+server:
+  port: 8081
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:mysql://127.0.0.1:3306/moxi_billing?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai}
+    username: ${DB_USER:root}
+    password: ${DB_PASSWORD:Root@2026Dev!}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  servlet:
+    multipart:
+      # 门店收款码图片上限。收银员手机拍的照片常有 2-3MB，给到 4MB 才不至于总被拒。
+      max-file-size: 4MB
+      max-request-size: 6MB
+jwt:
+  secret: ${JWT_SECRET:moxi-billing-local-development-secret-key-please-change-in-production}
+  expiration-ms: 7200000
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+moxi:
+  access-log:
+    # 接口访问日志开关：每个 /admin、/app、/pay 请求记一行（方法、路径、状态、耗时、用户）
+    enabled: ${MOXI_ACCESS_LOG_ENABLED:true}
+  upload:
+    # 门店收款码等图片的落地目录，相对进程工作目录。
+    # 备份时连同数据库一起搬，库里只存相对路径。
+    dir: ${MOXI_UPLOAD_DIR:data/uploads}
+  pay:
+    # 顾客手机要打开的对外地址。本地联调必须填本机局域网 IP，
+    # 否则二维码里是 localhost，手机扫了打不开。生产同域名时留空即可。
+    checkout:
+      base-url: ${MOXI_CHECKOUT_BASE_URL:}
+    alipay:
+      # 沙箱：enabled 设为 true 并填好三把密钥即可；正式环境把 gateway-url 换成
+      # https://openapi.alipay.com/gateway.do
+      enabled: ${MOXI_ALIPAY_ENABLED:false}
+      app-id: ${MOXI_ALIPAY_APP_ID:}
+      private-key: ${MOXI_ALIPAY_PRIVATE_KEY:}
+      alipay-public-key: ${MOXI_ALIPAY_PUBLIC_KEY:}
+      gateway-url: ${MOXI_ALIPAY_GATEWAY:https://openapi-sandbox.dl.alipaydev.com/gateway.do}
+      notify-url: ${MOXI_ALIPAY_NOTIFY_URL:}
+      sign-type: RSA2
+  message:
+    wechat:
+      # 微信订阅消息通道。开关关着时微信消息留在待发队列里，配好打开后自动补发，
+      # 所以默认关着是安全的：不会丢消息，也不会把消息打成失败。
+      enabled: ${MOXI_WECHAT_NOTICE_ENABLED:false}
+      app-id: ${WECHAT_APPID:}
+      secret: ${WECHAT_SECRET:}
+      # 点开消息跳到的小程序页面
+      page: pages/index/index
+      # formal 正式版 / trial 体验版 / developer 开发版
+      miniprogram-state: formal
+      # 模板字段名，按小程序后台所选模板的实际字段改
+      title-key: thing1
+      content-key: thing2
+      time-key: time3
+      # 消息类型 → 订阅消息模板 id。没配模板的类型会按条报错并写明原因
+      template-ids:
+        APPOINT_REMIND: ${WECHAT_TPL_APPOINT_REMIND:}
+        CARD_EXPIRE: ${WECHAT_TPL_CARD_EXPIRE:}
+        CARD_EXHAUST: ${WECHAT_TPL_CARD_EXHAUST:}

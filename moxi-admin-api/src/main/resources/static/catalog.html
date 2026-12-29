@@ -1,0 +1,1344 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4f6f8">
+  <title>项目管理 · 艾灸养生店</title>
+  <link rel="icon" href="/assets/mark.svg">
+  <script src="/role-guard.js"></script>
+  <link rel="stylesheet" href="/moxa-sun.css">
+  <style>
+    /* ===== 项目管理 · 货架目录版式：分段货架 + 筛选条 + 项目/卡项/商品/分类卡片，与首页/订单/会员版式区分 ===== */
+    .page-hint {display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);white-space:nowrap}
+    .page-hint .ico {width:15px;height:15px}
+    .page-actions {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+    /* 货架分段 */
+    .shelf {display:flex;flex-direction:column;gap:12px;min-width:0}
+    .rails {display:flex;align-self:flex-start;gap:4px;max-width:100%;min-width:0;padding:5px;background:#eef2f6;border:1px solid #e2e9ef;border-radius:13px;overflow-x:auto;scrollbar-width:none}
+    .rails::-webkit-scrollbar {display:none}
+    .rails button {flex:none;display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:0 15px;border-radius:9px;font-size:13.5px;color:#5d6f7f}
+    .rails button .ico {width:16px;height:16px;color:#7b8fa1}
+    .rails button .cnt {font-size:11.5px;font-weight:600;color:#6d8498;background:#ffffffa6;padding:0 7px;border-radius:6px;line-height:19px;min-width:22px;text-align:center;font-variant-numeric:tabular-nums}
+    .rails button[aria-pressed="true"] {background:#fff;color:#2f5b80;font-weight:600;box-shadow:0 1px 4px #32456419}
+    .rails button[aria-pressed="true"] .ico {color:var(--accent);stroke-width:2}
+    .rails button[aria-pressed="true"] .cnt {background:#eaf2f9;color:#3f6383}
+
+    /* 货架面板 */
+    .shelf-panel {min-width:0;padding:18px var(--pad) 20px;background:#fff;border:1px solid #e6ecf0;border-radius:16px;box-shadow:0 3px 12px #2f425604,0 1px 2px #2f425604}
+    .shelf-head {display:flex;align-items:baseline;gap:10px;min-width:0}
+    .shelf-head h2 {flex:none}
+    .shelf-note {min-width:0;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .toolbar {display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0 10px;min-width:0}
+    .search-box {flex:0 1 280px;min-width:0;display:flex;align-items:center;gap:8px;height:38px;padding:0 12px;border:1px solid #dce4ea;border-radius:9px;background:#fff;color:#7d93a5;transition:border-color .16s,box-shadow .16s}
+    .search-box:focus-within {border-color:#7ea2bf;box-shadow:0 0 0 3px #4e7faa26}
+    .search-box .ico {width:16px;height:16px;flex:none}
+    .search-box input {flex:1;min-width:0;height:100%;border:0;outline:0;background:none;font:inherit;color:var(--ink);font-size:13.5px}
+    .search-box input::placeholder {color:#8a9aa8}
+    .seg {display:inline-flex;gap:2px;padding:3px;background:#f1f4f7;border-radius:9px;min-width:0}
+    .seg button {height:30px;padding:0 12px;border-radius:7px;font-size:12.5px;color:#5d6f7f}
+    .seg button[aria-pressed="true"] {background:#fff;color:#2f5b80;font-weight:600;box-shadow:0 1px 3px #32456419}
+    .chips {display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;min-width:0}
+    .chips button {height:28px;padding:0 11px;border-radius:20px;border:1px solid #e1e8ee;background:#fff;font-size:12px;color:#5d6f7f}
+    .chips button:hover {border-color:#b9cbdc;color:var(--accent)}
+    .chips button[aria-pressed="true"] {border-color:#8fb0ca;background:#eaf3fa;color:#2f5b80;font-weight:600}
+
+    /* 货架卡片 */
+    .grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(268px,1fr));gap:12px;min-width:0}
+    .card {position:relative;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:11px;width:100%;min-width:0;padding:15px 15px 13px 18px;border:1px solid #e6ecf0;border-radius:14px;background:#fff;color:var(--ink);text-align:left;white-space:normal;overflow:hidden;box-shadow:0 1px 2px #2f425604;transition:border-color .16s,box-shadow .22s,transform .22s var(--ease);cursor:pointer}
+    .card:before {content:"";position:absolute;left:0;top:15px;bottom:15px;width:3px;border-radius:0 3px 3px 0;background:var(--tone,#cbd8e3);opacity:.85;transition:top .22s var(--ease),bottom .22s var(--ease),opacity .16s}
+    .card:hover {border-color:#b9cbdc;color:var(--ink);box-shadow:0 6px 18px #2f42560f;transform:translateY(-1px)}
+    .card:hover:before {top:0;bottom:0;opacity:1}
+    .card:active {transform:scale(.99)}
+    .card.tone-0 {--tone:#6b96bd;--tone-bg:#e8f1f9;--tone-ink:#3a658c}
+    .card.tone-1 {--tone:#6fa58a;--tone-bg:#e9f4f0;--tone-ink:#3f7458}
+    .card.tone-2 {--tone:#c89a5e;--tone-bg:#fbf3e6;--tone-ink:#95622e}
+    .card.tone-3 {--tone:#8b7fb5;--tone-bg:#f1eef8;--tone-ink:#6c5a92}
+    .card.tone-4 {--tone:#c08072;--tone-bg:#fbeceb;--tone-ink:#a1574a}
+    .card-head {display:flex;align-items:center;gap:10px;min-width:0;width:100%}
+    .card-ico {flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--tone-bg);color:var(--tone-ink)}
+    .card-ico .ico {width:18px;height:18px}
+    .card-title {flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+    .card-title b {font-size:14.5px;font-weight:600;letter-spacing:.2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .card-title small {font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .pill {flex:none;display:inline-flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:500;line-height:1.3;padding:4px 8px;border-radius:7px;white-space:nowrap;background:#f1f3f5;color:#64717c}
+    .pill.on {background:#e7f1fb;color:#366789}
+    .pill.warn {background:#fbf3e6;color:#93602c}
+    .pill.bad {background:#fbeceb;color:#a1574a}
+    .card-figs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;padding:10px 12px;border-radius:10px;background:#f7f9fb}
+    .card-figs.two {grid-template-columns:1.35fr 1fr}
+    .fig {display:flex;flex-direction:column;gap:1px;min-width:0}
+    .fig small {font-size:11px;color:var(--muted);white-space:nowrap}
+    .fig b {font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+    .fig:first-child b {color:var(--deep)}
+    .card-foot {display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-width:0;font-size:12px;color:var(--muted)}
+    .card-foot .meta {display:inline-flex;align-items:center;gap:5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .card-foot .meta .ico {width:13px;height:13px;flex:none}
+    .card-foot .look {flex:none;display:inline-flex;align-items:center;gap:2px;color:var(--accent);font-weight:500;white-space:nowrap}
+    .card-foot .look .ico {width:13px;height:13px;transition:transform .22s var(--ease)}
+    .card:hover .look .ico {transform:translateX(2px)}
+    .card.cat-card {cursor:default}
+    .card.cat-card:hover {border-color:#cfdbe6;box-shadow:0 4px 12px #2f42560a;transform:none}
+    .card.cat-card:active {transform:none}
+    .card .button.sm {height:30px;padding:0 10px;font-size:12px;border-radius:8px;gap:4px}
+
+    /* 空态 / 加载 / 失败 */
+    .shelf-loading {display:flex;flex-direction:column;align-items:center;gap:4px;padding:46px 16px;text-align:center;color:var(--muted)}
+    .shelf-loading b {color:var(--ink);font-weight:550;font-size:14px}
+    .shelf-loading small {font-size:12.5px}
+    .empty-state {display:flex;flex-direction:column;align-items:center;gap:6px;padding:46px 16px;text-align:center;color:var(--muted)}
+    .empty-state .ico {width:36px;height:36px;color:#b9c7d2;stroke-width:1.3;margin-bottom:2px}
+    .empty-state b {color:var(--ink);font-weight:550;font-size:14px}
+    .empty-state p {font-size:13px;line-height:1.7}
+    .empty-state .button {margin-top:10px}
+
+    /* 抽屉：事实格 / 表单 */
+    .facts {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 12px;margin:0 0 14px}
+    .fact {display:flex;flex-direction:column;gap:2px;min-width:0;padding:10px 12px;border:1px solid #eaf0f4;border-radius:10px;background:#f6f9fb}
+    .fact small {font-size:11.5px;color:var(--muted);letter-spacing:.3px}
+    .fact b {font-size:13.5px;font-weight:550;line-height:1.5;overflow-wrap:anywhere}
+    .sec-head {display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:20px 0 6px;padding-top:14px;border-top:1px solid var(--hair)}
+    .sec-head:first-child {margin-top:0;padding-top:0;border-top:0}
+    .sec-head b {font-size:13.5px;font-weight:620;letter-spacing:.3px}
+    .sec-head span {font-size:12px;color:var(--muted);text-align:right}
+    .d-hint {margin:6px 0 12px;font-size:12.5px;color:var(--muted);line-height:1.7}
+    .d-empty {display:flex;flex-direction:column;gap:2px;padding:12px 0;font-size:13px;color:var(--ink)}
+    .d-empty small {font-size:12px;color:var(--muted)}
+    .field {display:flex;flex-direction:column;gap:6px;margin-bottom:13px;min-width:0}
+    .field > span {font-size:13px;color:var(--muted);font-weight:500}
+    .field input,.field select,.field textarea {width:100%;height:40px;border:1px solid #dce4ea;border-radius:9px;background:#fff;padding:0 12px;font:inherit;color:var(--ink);outline:none;transition:border-color .16s,box-shadow .16s}
+    .field textarea {height:auto;padding:10px 12px;line-height:1.6;resize:vertical}
+    .field input:focus,.field select:focus,.field textarea:focus {border-color:#7ea2bf;box-shadow:0 0 0 3px #4e7faa26}
+    .field-row {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;min-width:0}
+    .field-row.three {grid-template-columns:repeat(3,minmax(0,1fr))}
+    .check-row {display:flex;flex-wrap:wrap;gap:8px 20px;margin:2px 0 12px}
+    .check {display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--ink);margin:0;min-width:0;white-space:normal}
+    .check input {width:16px;height:16px;margin:0;accent-color:var(--accent);flex:none}
+    .dialog-ops {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:14px}
+    #detail .dialog-ops .button {width:auto;flex:1 1 auto;min-width:84px;margin-top:0;height:40px;padding:0 12px}
+    #detail .drawer-ops {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin:18px 0 4px;padding-top:14px;border-top:1px solid var(--hair)}
+    #detail .drawer-ops .button {width:auto;flex:1 1 auto;min-width:84px;margin-top:0;height:40px;padding:0 12px}
+    .button.sm {height:31px;padding:0 10px;font-size:12px;border-radius:8px}
+    .button.sm .ico {width:13px;height:13px}
+    .button.danger {color:#a1574a;border-color:#efd9d5}
+    .button.danger:hover {color:#8e3f31;border-color:#dfb7b0;background:#fdf6f5}
+    .icon-mini {flex:none;width:28px;height:28px;border-radius:8px;color:#8a9aa8}
+    .icon-mini:hover {background:#f1f5f8;color:#b04a35}
+    .icon-mini .ico {width:14px;height:14px}
+
+    /* 耗材 / 范围 / 规格 */
+    .mat-list {min-width:0;margin-bottom:6px}
+    .mat-row {display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px dashed var(--hair);font-size:13.5px;min-width:0}
+    .mat-row:last-child {border-bottom:0}
+    .mat-name {flex:1;min-width:0;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .mat-qty {color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+    .scope-list {max-height:230px;overflow:auto;margin-bottom:6px;padding-right:2px;scrollbar-width:thin}
+    .scope-row {display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px dashed var(--hair);font-size:13.5px;min-width:0}
+    .scope-row:last-child {border-bottom:0}
+    .scope-row .check {flex:1;min-width:0;gap:7px}
+    .scope-row .check span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .scope-row .times-label {flex:none;color:var(--muted);font-size:12px;white-space:nowrap}
+    .scope-row input[type="number"] {flex:none;width:74px;height:34px;padding:0 8px;font-size:13px;border:1px solid #dce4ea;border-radius:8px;outline:none;color:var(--ink);font-family:inherit}
+    .scope-row input[type="number"]:focus {border-color:#7ea2bf;box-shadow:0 0 0 3px #4e7faa26}
+    .goods-thumb {display:block;width:100%;max-width:240px;border-radius:10px;border:1px solid var(--hair);background:#f6f9fb;margin:0 0 12px}
+    .sku-list {min-width:0}
+    .sku-row {padding:12px 0 6px;border-bottom:1px dashed var(--hair);min-width:0}
+    .sku-row:last-child {border-bottom:0}
+    .sku-foot {display:flex;align-items:center;gap:8px;margin:0 0 8px;min-width:0}
+    .sku-foot .pill {margin-right:auto}
+
+    @media (max-width:980px) {
+      .page-hint {display:none}
+      .page-actions {width:100%;justify-content:flex-end}
+      .shelf-note {display:none}
+    }
+    @media (max-width:560px) {
+      .rails button {padding:0 11px;font-size:12.5px}
+      .rails button .ico {display:none}
+      .toolbar .search-box {flex:1 1 100%}
+      .toolbar .seg {flex:1 1 100%;justify-content:space-between}
+      .toolbar .seg button {flex:1}
+      .field-row.three {grid-template-columns:1fr}
+      #detail {padding:16px 18px 22px}
+      .drawer-header {padding:14px 14px 14px 18px}
+      header .store {display:none}
+      .card-figs {padding:9px 10px}
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar" aria-label="门店管理导航">
+    <div class="brand"><img src="/assets/mark.svg" width="41" height="41" alt=""><div>艾灸养生<small>MOXA WELLNESS</small></div></div>
+    <nav id="navigation" aria-label="主导航"></nav>
+  </aside>
+  <div class="shell">
+    <header>
+      <button class="square" id="collapse" data-action="collapse" title="收起菜单" aria-label="收起菜单" aria-expanded="true"><i data-icon="menu"></i></button>
+      <span class="divider"></span>
+      <span class="store"><i data-icon="store"></i>艾灸养生店</span><span class="demo">实时数据</span>
+      <div class="spacer"></div>
+      <button class="motion" id="motion" data-action="motion" role="switch" aria-checked="true">动效<span></span></button>
+      <button id="bell" data-action="messages" class="square" aria-label="待发消息" title="待发消息"><i data-icon="bell"></i></button>
+      <span class="divider"></span>
+      <button class="owner" data-action="profile" aria-label="我的门店"><img src="/assets/manager.svg" alt="" width="34" height="34"><b id="ownerName">店长</b><i data-icon="down"></i></button>
+    </header>
+    <main id="view">
+      <div class="page-top">
+        <h1>项目管理</h1>
+        <span class="page-hint"><i data-icon="leaf"></i>服务项目、卡项与商品档案</span>
+        <div class="spacer"></div>
+        <div class="page-actions">
+          <button class="square" data-action="refresh" title="刷新项目与商品" aria-label="刷新项目与商品"><i data-icon="refresh"></i></button>
+          <button class="button primary" id="addBtn" data-action="add" hidden><i data-icon="plus"></i><span id="addLabel">新增项目</span></button>
+        </div>
+      </div>
+
+      <section class="shelf" aria-label="项目目录">
+        <div class="rails" role="tablist" aria-label="目录分类">
+          <button type="button" role="tab" data-action="tab" data-tab="projects" aria-pressed="true"><i data-icon="leaf"></i><span>服务项目</span><b class="cnt" id="cntProjects">0</b></button>
+          <button type="button" role="tab" data-action="tab" data-tab="cards" aria-pressed="false"><i data-icon="card"></i><span>卡项</span><b class="cnt" id="cntCards">0</b></button>
+          <button type="button" role="tab" data-action="tab" data-tab="goods" aria-pressed="false"><i data-icon="box"></i><span>商品</span><b class="cnt" id="cntGoods">0</b></button>
+          <button type="button" role="tab" data-action="tab" data-tab="categories" aria-pressed="false"><i data-icon="list"></i><span>商品分类</span><b class="cnt" id="cntCategories">0</b></button>
+        </div>
+
+        <div class="shelf-panel">
+          <div class="shelf-head">
+            <h2 id="shelfTitle">服务项目</h2>
+            <span class="shelf-note" id="listNote">点开卡片查看价格、时长与耗材清单</span>
+          </div>
+          <div class="toolbar" id="toolbar">
+            <label class="search-box">
+              <i data-icon="search"></i>
+              <input id="kw" type="search" aria-label="搜索名称" placeholder="搜索名称" autocomplete="off">
+            </label>
+            <div class="seg" id="statusSeg" role="group" aria-label="状态筛选">
+              <button type="button" data-action="status" data-status="" aria-pressed="true">全部</button>
+              <button type="button" data-action="status" data-status="1" aria-pressed="false">在售</button>
+              <button type="button" data-action="status" data-status="0" aria-pressed="false">已下架</button>
+            </div>
+            <span class="spacer"></span>
+            <button type="button" class="button" data-action="categories" id="catManageBtn" hidden><i data-icon="list"></i>管理分类</button>
+          </div>
+          <div class="chips" id="catChips" role="group" aria-label="分类筛选" hidden></div>
+          <div id="shelfBody">
+            <div class="shelf-loading"><b>正在读取…</b><small>项目、卡项与商品</small></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <dialog id="drawer" aria-labelledby="drawerHeading">
+    <div class="drawer-header"><h2 id="drawerHeading"></h2><button class="square" data-action="close" aria-label="关闭"><i data-icon="close"></i></button></div>
+    <div id="detail"></div>
+  </dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="/moxa-icons.js"></script>
+  <script src="/moxa.js"></script>
+  <script>
+  'use strict';
+  (() => {
+    const { $, $$, api, esc, num, money, qty, debounce } = MOXA;
+    const ACTIVE = '/catalog.html';
+    const CARD_TYPE = { TIMES: '次卡', STORED: '储值卡', PACKAGE: '套餐' };
+    const ROLE_LABEL = { ADMIN: '店长', STORE_MANAGER: '店长', CASHIER: '收银员', THERAPIST: '技师' };
+    const NOTICE_TYPE = {
+      APPOINT_REMIND: ['预约提醒', 'clock'],
+      CARD_EXPIRE: ['次卡到期', 'calendar'],
+      CARD_EXHAUST: ['次数用尽', 'card']
+    };
+    const TITLES = { projects: '服务项目', cards: '卡项', goods: '商品', categories: '商品分类' };
+    const NOTES = {
+      projects: '点开卡片查看价格、时长与耗材清单',
+      cards: '点开卡片查看可用项目范围与规则',
+      goods: '点开卡片维护规格、价格与主图',
+      categories: '分类下有商品时不能删除'
+    };
+    const ADD_LABEL = { projects: '新增项目', cards: '新增卡项', goods: '新增商品', categories: '新增分类' };
+
+    const state = {
+      tab: 'projects',
+      keyword: '',
+      status: '',
+      cat: '',
+      projects: [],
+      cards: [],
+      goods: [],
+      categories: [],
+      allProjects: [],
+      skus: [],
+      loading: false,
+      detail: null
+    };
+
+    const canEdit = () => !window.MOXI_ROLE || MOXI_ROLE.can('catalog.manage');
+
+    /* ---------- 提示 / 抽屉（清养版外壳的本地实现） ---------- */
+    const prefs = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let animated = !prefs.matches;
+    let toastTimer = null;
+    let closing = null;
+
+    function toast(msg) {
+      const el = $('#toast'); if (!el) return;
+      clearTimeout(toastTimer);
+      el.textContent = String(msg == null ? '' : msg);
+      el.classList.add('open');
+      toastTimer = setTimeout(() => el.classList.remove('open'), 2200);
+    }
+
+    const drawer = $('#drawer');
+    function openDrawer(title, content) {
+      clearTimeout(closing); drawer.classList.remove('leaving');
+      $('#drawerHeading').textContent = title;
+      $('#detail').innerHTML = content;
+      if (!drawer.open) drawer.showModal();
+      drawer.scrollTop = 0;
+    }
+    function closeDrawer() {
+      if (!drawer.open || drawer.classList.contains('leaving')) return;
+      const finish = () => { drawer.close(); drawer.classList.remove('leaving'); state.detail = null; };
+      if (!animated) { finish(); return; }
+      drawer.classList.add('leaving');
+      closing = setTimeout(finish, 205);
+    }
+    drawer.addEventListener('cancel', (e) => { e.preventDefault(); closeDrawer(); });
+    drawer.addEventListener('click', (e) => {
+      if (e.target === drawer && e.clientX < drawer.getBoundingClientRect().left) closeDrawer();
+    });
+
+    function motion(enabled) {
+      animated = enabled;
+      document.documentElement.dataset.motion = enabled ? 'on' : 'off';
+      $('#motion').setAttribute('aria-checked', String(enabled));
+      if (!enabled) document.getAnimations().forEach((a) => a.cancel());
+      try { localStorage.setItem('moxi.motion', enabled ? 'on' : 'off'); } catch (e) {}
+    }
+
+    /* ---------- 顶栏抽屉：待发消息 / 我的门店 ---------- */
+    function messagesDrawer() {
+      api('/admin/dashboard?days=7').then((d) => {
+        const list = (d && d.pendingNotices) || [];
+        const total = d && d.today ? Number(d.today.pendingNoticeCount || 0) : list.length;
+        const rows = list.map((n) => {
+          const nt = NOTICE_TYPE[n.noticeType] || [n.noticeType || '消息', 'message'];
+          return '<a class="mail" href="/notices.html" style="text-decoration:none;color:inherit">'
+            + '<span class="mail-icon">' + icon(nt[1]) + '</span>'
+            + '<strong>' + esc(n.title || nt[0]) + '</strong>'
+            + '<small>' + esc(nt[0]) + '</small>'
+            + icon('right') + '</a>';
+        }).join('');
+        openDrawer('待发消息 · ' + num(total) + ' 条',
+          (list.length ? rows : '<p class="empty-note">没有待发消息。</p>')
+          + (total > list.length ? '<p>仅列出最近 ' + list.length + ' 条，完整清单见消息中心。</p>' : '')
+          + '<a class="button" href="/notices.html">查看全部消息</a>');
+      }).catch((e) => toast(e.message));
+    }
+
+    function profileDrawer() {
+      let role = '店长';
+      try { role = ROLE_LABEL[sessionStorage.getItem('moxi.cashier.role')] || '店长'; } catch (e) {}
+      openDrawer('我的门店',
+        '<div class="info"><span>当前门店</span><strong>艾灸养生店</strong></div>'
+        + '<div class="info"><span>当前身份</span><strong>' + esc(role) + '</strong></div>'
+        + '<div class="info"><span>数据来源</span><strong>实时数据</strong></div>'
+        + '<a class="button" href="/store.html">门店资料</a>'
+        + '<button class="button" data-action="logout">退出登录</button>');
+    }
+
+    /* ---------- 片段 ---------- */
+    function emptyHtml(title, desc, action) {
+      return '<div class="empty-state">' + icon('empty') + '<b>' + esc(title) + '</b><p>' + esc(desc || '') + '</p>'
+        + (action || '') + '</div>';
+    }
+    function retryBtn() {
+      return '<button type="button" class="button" data-action="refresh">' + icon('refresh') + '重试</button>';
+    }
+    function facts(pairs) {
+      return '<div class="facts">' + pairs.map(([k, v]) =>
+        '<div class="fact"><small>' + esc(k) + '</small><b>' + v + '</b></div>').join('') + '</div>';
+    }
+    function statusTag(status) {
+      return status === 1 ? '<span class="pill on">在售</span>' : '<span class="pill">已下架</span>';
+    }
+    function refreshBtns(disabled) {
+      $$('[data-action="refresh"]').forEach((b) => { b.disabled = disabled; });
+    }
+
+    /* ===================== 取数 ===================== */
+    async function loadAll() {
+      if (state.loading) return false;
+      state.loading = true;
+      refreshBtns(true);
+
+      const qs = [];
+      if (state.keyword) qs.push('keyword=' + encodeURIComponent(state.keyword));
+      if (state.status !== '') qs.push('status=' + state.status);
+      const tail = qs.length ? '?' + qs.join('&') : '';
+
+      try {
+        const [projects, cards, goods, categories] = await Promise.all([
+          api('/admin/catalog-admin/projects' + tail),
+          api('/admin/catalog-admin/cards' + tail),
+          api('/admin/catalog-admin/goods/spus' + tail),
+          api('/admin/catalog-admin/goods/categories')
+        ]);
+        state.projects = projects || [];
+        state.cards = cards || [];
+        state.goods = goods || [];
+        state.categories = categories || [];
+        $('#cntProjects').textContent = state.projects.length;
+        $('#cntCards').textContent = state.cards.length;
+        $('#cntGoods').textContent = state.goods.length;
+        $('#cntCategories').textContent = state.categories.length;
+        render();
+        return true;
+      } catch (ex) {
+        toast(ex.message);
+        const box = $('#shelfBody');
+        if (box) box.innerHTML = emptyHtml('加载失败', ex.message, retryBtn());
+        return false;
+      } finally {
+        state.loading = false;
+        refreshBtns(false);
+      }
+    }
+
+    /* 耗材选择要商品清单，懒加载一次就够 */
+    async function ensureSkus() {
+      if (state.skus.length) return state.skus;
+      state.skus = await api('/admin/catalog-admin/skus') || [];
+      return state.skus;
+    }
+
+    /* 卡项可用项目范围要全量项目，不能跟着状态筛选走 */
+    async function ensureAllProjects() {
+      if (state.allProjects.length) return state.allProjects;
+      state.allProjects = await api('/admin/catalog-admin/projects') || [];
+      return state.allProjects;
+    }
+
+    /* ===================== 头部与分类筛选 ===================== */
+    function updateControls() {
+      const edit = canEdit();
+      const add = $('#addBtn');
+      if (add) {
+        add.hidden = !edit;
+        const label = $('#addLabel');
+        if (label) label.textContent = ADD_LABEL[state.tab] || '新增';
+      }
+      const toolbar = $('#toolbar');
+      if (toolbar) toolbar.hidden = state.tab === 'categories';
+      const statusSeg = $('#statusSeg');
+      if (statusSeg) statusSeg.hidden = state.tab === 'categories';
+      const catBtn = $('#catManageBtn');
+      if (catBtn) catBtn.hidden = !(edit && state.tab === 'goods');
+      const title = $('#shelfTitle');
+      if (title) title.textContent = TITLES[state.tab] || '';
+      const note = $('#listNote');
+      if (note) note.textContent = NOTES[state.tab] || '';
+    }
+
+    function renderChips() {
+      const el = $('#catChips'); if (!el) return;
+      let items = null;
+      if (state.tab === 'projects') {
+        const names = [];
+        state.projects.forEach((p) => {
+          const name = p.category || '未分类';
+          if (names.indexOf(name) < 0) names.push(name);
+        });
+        if (names.length > 1) items = [['', '全部']].concat(names.map((n) => [n, n]));
+      } else if (state.tab === 'goods') {
+        items = [['', '全部']].concat(state.categories.map((c) => [String(c.id), c.name]), [['0', '未分类']]);
+      }
+      if (!items || items.length < 2) {
+        el.hidden = true; el.innerHTML = ''; state.cat = '';
+        return;
+      }
+      if (!items.some((it) => it[0] === state.cat)) state.cat = '';
+      el.hidden = false;
+      el.innerHTML = items.map(([value, label]) =>
+        '<button type="button" data-action="chip" data-cat="' + esc(value) + '" aria-pressed="' + (value === state.cat) + '">' + esc(label) + '</button>').join('');
+    }
+
+    /* ===================== 列表渲染 ===================== */
+    function render() {
+      renderChips();
+      if (state.tab === 'projects') renderProjects();
+      else if (state.tab === 'cards') renderCards();
+      else if (state.tab === 'goods') renderGoods();
+      else renderCategories();
+    }
+
+    function projectCard(p, i) {
+      return '<button type="button" class="card tone-' + (i % 5) + '" data-action="open-project" data-id="' + esc(p.id) + '">'
+        + '<span class="card-head">'
+        + '<span class="card-ico">' + icon('leaf') + '</span>'
+        + '<span class="card-title"><b>' + esc(p.name) + '</b><small>' + esc(p.category || '未分类项目') + '</small></span>'
+        + '<span class="pill ' + (p.status === 1 ? 'on' : '') + '">' + (p.status === 1 ? '在售' : '已下架') + '</span>'
+        + '</span>'
+        + '<span class="card-figs">'
+        + '<span class="fig"><small>单价</small><b>' + esc(money(p.price)) + '</b></span>'
+        + '<span class="fig"><small>时长</small><b>' + esc(num(p.durationMin)) + ' 分</b></span>'
+        + '<span class="fig"><small>耗材</small><b>' + (p.materials && p.materials.length ? p.materials.length + ' 项' : '—') + '</b></span>'
+        + '</span>'
+        + '<span class="card-foot">'
+        + '<span class="meta">' + icon('coin') + '提成 ' + (p.commissionEligible === 1 ? '计' : '不计') + ' · 积分 ' + (p.pointsEligible === 1 ? '计' : '不计') + '</span>'
+        + '<span class="look">详情' + icon('right') + '</span>'
+        + '</span>'
+        + '</button>';
+    }
+
+    function renderProjects() {
+      const box = $('#shelfBody'); if (!box) return;
+      const rows = state.projects.filter((p) => !state.cat || (p.category || '未分类') === state.cat);
+      if (!rows.length) {
+        box.innerHTML = emptyHtml('没有符合条件的项目', '调整搜索或状态筛选，或新增一个服务项目');
+        return;
+      }
+      box.innerHTML = '<div class="grid">' + rows.map(projectCard).join('') + '</div>';
+    }
+
+    function cardCard(c, i) {
+      const isStored = c.cardType === 'STORED';
+      const face = isStored ? money(c.faceValue) : (num(c.times) + ' 次');
+      const valid = num(c.validDays) > 0 ? num(c.validDays) + ' 天' : '永久';
+      return '<button type="button" class="card tone-' + ((i + 2) % 5) + '" data-action="open-card" data-id="' + esc(c.id) + '">'
+        + '<span class="card-head">'
+        + '<span class="card-ico">' + icon('card') + '</span>'
+        + '<span class="card-title"><b>' + esc(c.name) + '</b><small>' + esc(CARD_TYPE[c.cardType] || c.cardType || '卡项') + '</small></span>'
+        + '<span class="pill ' + (c.status === 1 ? 'on' : '') + '">' + (c.status === 1 ? '在售' : '已下架') + '</span>'
+        + '</span>'
+        + '<span class="card-figs">'
+        + '<span class="fig"><small>售价</small><b>' + esc(money(c.price)) + '</b></span>'
+        + '<span class="fig"><small>' + (isStored ? '面值' : '次数') + '</small><b>' + esc(face) + '</b></span>'
+        + '<span class="fig"><small>有效期</small><b>' + esc(valid) + '</b></span>'
+        + '</span>'
+        + '<span class="card-foot">'
+        + '<span class="meta">' + icon('list') + (c.projects && c.projects.length ? '可用 ' + c.projects.length + ' 个项目' : '通用项目范围') + '</span>'
+        + '<span class="look">详情' + icon('right') + '</span>'
+        + '</span>'
+        + '</button>';
+    }
+
+    function renderCards() {
+      const box = $('#shelfBody'); if (!box) return;
+      if (!state.cards.length) {
+        box.innerHTML = emptyHtml('没有符合条件的卡项', '调整搜索或状态筛选，或新增一个卡项');
+        return;
+      }
+      box.innerHTML = '<div class="grid">' + state.cards.map(cardCard).join('') + '</div>';
+    }
+
+    function goodsCard(g, i) {
+      const priceText = g.minPrice == null ? '—'
+        : (g.maxPrice != null && String(g.maxPrice) !== String(g.minPrice)
+          ? money(g.minPrice) + ' ~ ' + money(g.maxPrice)
+          : money(g.minPrice));
+      return '<button type="button" class="card tone-' + ((i + 1) % 5) + '" data-action="open-goods" data-id="' + esc(g.id) + '">'
+        + '<span class="card-head">'
+        + '<span class="card-ico">' + icon('box') + '</span>'
+        + '<span class="card-title"><b>' + esc(g.name) + '</b><small>' + esc(g.subtitle || '未填写副标题') + '</small></span>'
+        + '<span class="pill ' + (g.status === 1 ? 'on' : '') + '">' + (g.status === 1 ? '在售' : '已下架') + '</span>'
+        + '</span>'
+        + '<span class="card-figs two">'
+        + '<span class="fig"><small>售价</small><b>' + esc(priceText) + '</b></span>'
+        + '<span class="fig"><small>规格</small><b>' + esc(num(g.skuCount)) + ' 个</b></span>'
+        + '</span>'
+        + '<span class="card-foot">'
+        + '<span class="meta">' + icon('list') + esc(g.categoryName || '未分类') + '</span>'
+        + '<span class="look">详情' + icon('right') + '</span>'
+        + '</span>'
+        + '</button>';
+    }
+
+    function renderGoods() {
+      const box = $('#shelfBody'); if (!box) return;
+      const rows = state.goods.filter((g) => !state.cat || String(g.categoryId || 0) === state.cat);
+      if (!rows.length) {
+        box.innerHTML = emptyHtml('没有符合条件的商品', '调整搜索或状态筛选，或新增一个商品');
+        return;
+      }
+      box.innerHTML = '<div class="grid">' + rows.map(goodsCard).join('') + '</div>';
+    }
+
+    function renderCategories() {
+      const box = $('#shelfBody'); if (!box) return;
+      const rows = state.categories;
+      if (!rows.length) {
+        box.innerHTML = emptyHtml('还没有分类', '点右上角「新增分类」添加第一个商品分类',
+          canEdit() ? '<button type="button" class="button" data-action="add">' + icon('plus') + '新增分类</button>' : '');
+        return;
+      }
+      const edit = canEdit();
+      box.innerHTML = '<div class="grid">' + rows.map((c, i) =>
+        '<div class="card cat-card tone-' + ((i + 3) % 5) + '">'
+        + '<span class="card-head">'
+        + '<span class="card-ico">' + icon('list') + '</span>'
+        + '<span class="card-title"><b>' + esc(c.name) + '</b><small>排序 ' + esc(num(c.sortNo)) + '</small></span>'
+        + '<span class="pill ' + (c.status === 1 ? 'on' : '') + '">' + (c.status === 1 ? '启用' : '停用') + '</span>'
+        + '</span>'
+        + '<span class="card-foot">'
+        + '<span class="meta">' + icon('box') + '商品分类</span>'
+        + (edit ? '<button type="button" class="button sm danger" data-action="del-category" data-id="' + esc(c.id) + '">' + icon('close') + '删除</button>' : '')
+        + '</span>'
+        + '</div>').join('') + '</div>';
+    }
+
+    /* ===================== 卡项抽屉 ===================== */
+    function scopeRowsHtml(scope, projects) {
+      const scopeMap = {};
+      (scope || []).forEach((s) => { scopeMap[String(s.projectId)] = s.times; });
+      if (!projects.length) {
+        return '<p class="d-empty">还没有服务项目<small>先在「服务项目」里新建一个</small></p>';
+      }
+      return projects.map((p) => {
+        const pid = String(p.id);
+        const on = scopeMap[pid] !== undefined;
+        return '<div class="scope-row" data-scope="' + esc(pid) + '">'
+          + '<label class="check"><input type="checkbox" data-scope-pid="' + esc(pid) + '"' + (on ? ' checked' : '') + '><span>'
+          + esc(p.name) + '</span></label>'
+          + '<span class="times-label">次数</span>'
+          + '<input type="number" min="0" step="1" data-scope-times="' + esc(pid) + '" value="'
+          + esc(on ? num(scopeMap[pid]) : 0) + '">'
+          + '</div>';
+      }).join('');
+    }
+
+    function cardBody(c) {
+      const editable = canEdit();
+      const info = facts([
+        ['类型', esc(CARD_TYPE[c.cardType] || c.cardType || '—')],
+        ['售价', esc(money(c.price))],
+        ['面值/次数', esc(c.cardType === 'STORED' ? money(c.faceValue) : num(c.times) + ' 次')],
+        ['有效期', esc(num(c.validDays) > 0 ? num(c.validDays) + ' 天' : '永久')]
+      ]);
+      if (!editable) return info;
+
+      const typeOpts = Object.keys(CARD_TYPE).map((k) =>
+        '<option value="' + k + '"' + (c.cardType === k ? ' selected' : '') + '>' + CARD_TYPE[k] + '</option>').join('');
+      return info
+        + '<form id="cardForm" autocomplete="off">'
+        + '<label class="field"><span>卡项名称</span><input name="name" type="text" value="' + esc(c.name) + '"></label>'
+        + '<div class="field-row">'
+        + '<label class="field"><span>卡项类型</span><select name="cardType">' + typeOpts + '</select></label>'
+        + '<label class="field"><span>售价（元）</span><input name="price" type="number" min="0" step="0.01" value="' + esc(num(c.price)) + '"></label>'
+        + '</div>'
+        + '<div class="field-row three">'
+        + '<label class="field"><span>面值（元）</span><input name="faceValue" type="number" min="0" step="0.01" value="' + esc(num(c.faceValue)) + '"></label>'
+        + '<label class="field"><span>次数</span><input name="times" type="number" min="0" step="1" value="' + esc(num(c.times)) + '"></label>'
+        + '<label class="field"><span>有效期（天）</span><input name="validDays" type="number" min="0" step="1" value="' + esc(num(c.validDays)) + '"></label>'
+        + '</div>'
+        + '<label class="field"><span>规则说明（JSON，可留空）</span><textarea name="rules" rows="2">' + esc(c.rules || '') + '</textarea></label>'
+        + '<div class="check-row">'
+        + '<label class="check"><input type="checkbox" name="pointsEligible"' + (c.pointsEligible === 1 ? ' checked' : '') + '><span>消费可积分</span></label>'
+        + '<label class="check"><input type="checkbox" name="commissionEligible"' + (c.commissionEligible === 1 ? ' checked' : '') + '><span>参与提成</span></label>'
+        + '</div>'
+        + '<div class="sec-head"><b>可用项目范围</b><span>勾选的项目才能用这张卡核销</span></div>'
+        + '<div id="scopeList" class="scope-list">' + scopeRowsHtml(c.projects, state.allProjects || []) + '</div>'
+        + '<div class="drawer-ops">'
+        + (c.id ? '<button type="button" class="button" data-action="toggle-card-status" data-id="' + esc(c.id) + '">' + (c.status === 1 ? '下架此卡项' : '重新上架') + '</button>' : '')
+        + '<button type="button" class="button" data-action="close">取消</button>'
+        + '<button class="button primary" type="submit">保存卡项</button>'
+        + '</div></form>';
+    }
+
+    function collectCardScope() {
+      const out = [];
+      $$('[data-scope]').forEach((row) => {
+        const pid = row.dataset.scope;
+        const cb = row.querySelector('[data-scope-pid]');
+        if (!cb || !cb.checked) return;
+        const timesEl = row.querySelector('[data-scope-times]');
+        out.push({ projectId: pid, times: timesEl ? timesEl.value : 0 });
+      });
+      return out;
+    }
+
+    function bindCardForm(c) {
+      const form = $('#cardForm');
+      if (!form) return;
+      form.onsubmit = async (ev) => {
+        ev.preventDefault();
+        const body = {
+          name: form.elements.name.value,
+          cardType: form.elements.cardType.value,
+          price: form.elements.price.value,
+          faceValue: form.elements.faceValue.value,
+          times: form.elements.times.value,
+          validDays: form.elements.validDays.value,
+          rules: form.elements.rules.value,
+          pointsEligible: form.elements.pointsEligible.checked ? 1 : 0,
+          commissionEligible: form.elements.commissionEligible.checked ? 1 : 0,
+          projects: collectCardScope()
+        };
+        const btn = form.querySelector('button.primary');
+        if (btn) { btn.disabled = true; btn.textContent = '保存中…'; }
+        try {
+          if (c.id) {
+            await api('/admin/catalog-admin/cards/' + encodeURIComponent(c.id), { method: 'POST', body: JSON.stringify(body) });
+          } else {
+            await api('/admin/catalog-admin/cards', { method: 'POST', body: JSON.stringify(body) });
+          }
+          toast('卡项已保存');
+          await loadAll();
+          closeDrawer();
+        } catch (ex) {
+          toast(ex.message);
+          if (btn) { btn.disabled = false; btn.textContent = '保存卡项'; }
+        }
+      };
+    }
+
+    async function openCard(cid) {
+      const c = state.cards.find((x) => String(x.id) === String(cid));
+      if (!c) return;
+      try { await ensureAllProjects(); } catch (ex) { toast(ex.message); return; }
+      state.detail = { kind: 'card', id: c.id };
+      openDrawer(c.name, cardBody(c));
+      bindCardForm(c);
+    }
+
+    function openNewCard() {
+      const blank = { name: '', cardType: 'TIMES', price: 0, faceValue: 0, times: 1, validDays: 0,
+        rules: '', pointsEligible: 1, commissionEligible: 1, status: 1, projects: [] };
+      ensureAllProjects().then(() => {
+        state.detail = { kind: 'card', id: null };
+        openDrawer('新增卡项', cardBody(blank));
+        bindCardForm(blank);
+      }).catch((ex) => toast(ex.message));
+    }
+
+    async function toggleCardStatus(id) {
+      const c = state.cards.find((x) => String(x.id) === String(id));
+      if (!c) return;
+      const next = c.status === 1 ? 0 : 1;
+      try {
+        await api('/admin/catalog-admin/cards/' + encodeURIComponent(c.id) + '/status?status=' + next, { method: 'POST' });
+        toast(next === 1 ? '已上架' : '已下架');
+        await loadAll();
+        closeDrawer();
+      } catch (ex) { toast(ex.message); }
+    }
+
+    /* ===================== 商品抽屉 ===================== */
+    function categoryOptions(selectedId) {
+      const sel = selectedId == null ? '' : String(selectedId);
+      return '<option value="">未分类</option>' + (state.categories || []).map((c) =>
+        '<option value="' + esc(c.id) + '"' + (sel === String(c.id) ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('');
+    }
+
+    function skuRow(s) {
+      const ro = canEdit() ? '' : ' disabled';
+      return '<div class="sku-row" data-sid="' + esc(s.id) + '">'
+        + '<div class="field-row">'
+        + '<label class="field"><span>规格名称</span><input data-f="skuName" value="' + esc(s.skuName) + '"' + ro + '></label>'
+        + '<label class="field"><span>售价</span><input data-f="price" type="number" min="0" step="0.01" value="' + esc(num(s.price)) + '"' + ro + '></label>'
+        + '</div>'
+        + '<div class="field-row">'
+        + '<label class="field"><span>成本价</span><input data-f="costPrice" type="number" min="0" step="0.01" value="' + esc(num(s.costPrice)) + '"' + ro + '></label>'
+        + '<label class="field"><span>预警库存</span><input data-f="warnStock" type="number" min="0" step="1" value="' + esc(num(s.warnStock)) + '"' + ro + '></label>'
+        + '</div>'
+        + '<div class="field-row">'
+        + '<label class="field"><span>规格描述</span><input data-f="spec" value="' + esc(s.spec || '') + '"' + ro + '></label>'
+        + '<label class="field"><span>条码</span><input data-f="barcode" value="' + esc(s.barcode || '') + '"' + ro + '></label>'
+        + '</div>'
+        + '<div class="sku-foot">'
+        + '<span class="pill ' + (s.status === 1 ? 'on' : '') + '">' + (s.status === 1 ? '在售' : '停用') + '</span>'
+        + (canEdit()
+          ? '<button type="button" class="button sm" data-action="save-sku" data-id="' + esc(s.id) + '">保存规格</button>'
+            + '<button type="button" class="button sm danger" data-action="del-sku" data-id="' + esc(s.id) + '">删除规格</button>'
+          : '')
+        + '</div>'
+        + '</div>';
+    }
+
+    function goodsBody(g) {
+      const editable = canEdit();
+      const skus = g.skus || [];
+      const info = facts([
+        ['分类', esc(g.categoryName || '未分类')],
+        ['规格', esc(num(g.skuCount)) + ' 个'],
+        ['状态', statusTag(g.status)]
+      ]);
+      if (!editable) return info + '<p class="d-hint">商品档案由店长维护</p>';
+
+      const skuHtml = skus.length
+        ? skus.map(skuRow).join('')
+        : '<p class="d-empty">还没有规格<small>先添加一个</small></p>';
+      return info
+        + '<img id="spuImg" class="goods-thumb" alt="商品主图" hidden>'
+        + '<form id="goodsForm" autocomplete="off">'
+        + '<label class="field"><span>商品主图（png / jpg / webp，4MB 内）</span><input id="spuFile" type="file" accept="image/png,image/jpeg,image/webp"></label>'
+        + '<label class="field"><span>商品名称</span><input name="name" type="text" value="' + esc(g.name) + '"></label>'
+        + '<div class="field-row">'
+        + '<label class="field"><span>分类</span><select name="categoryId">' + categoryOptions(g.categoryId) + '</select></label>'
+        + '<label class="field"><span>副标题</span><input name="subtitle" type="text" value="' + esc(g.subtitle || '') + '"></label>'
+        + '</div>'
+        + '<label class="field"><span>商品详情</span><textarea name="detail" rows="2">' + esc(g.detail || '') + '</textarea></label>'
+        + '<div class="drawer-ops">'
+        + '<button type="button" class="button" data-action="toggle-spu-status" data-id="' + esc(g.id) + '">' + (g.status === 1 ? '下架此商品' : '重新上架') + '</button>'
+        + '<button type="button" class="button danger" data-action="del-spu" data-id="' + esc(g.id) + '">删除商品</button>'
+        + '<button class="button primary" type="submit">保存商品</button>'
+        + '</div>'
+        + '</form>'
+        + '<div class="sec-head"><b>规格与价格</b><span>收银台按规格卖</span></div>'
+        + '<div id="skuList" class="sku-list">' + skuHtml + '</div>'
+        + '<div class="sec-head"><b>添加规格</b></div>'
+        + '<div class="field-row three">'
+        + '<label class="field"><span>新规格名称</span><input id="nsName" placeholder="如：10 支装"></label>'
+        + '<label class="field"><span>售价</span><input id="nsPrice" type="number" min="0" step="0.01" value="0"></label>'
+        + '<label class="field"><span>成本价</span><input id="nsCost" type="number" min="0" step="0.01" value="0"></label>'
+        + '</div>'
+        + '<div class="field-row three">'
+        + '<label class="field"><span>规格描述</span><input id="nsSpec"></label>'
+        + '<label class="field"><span>条码</span><input id="nsBarcode"></label>'
+        + '<label class="field"><span>预警库存</span><input id="nsWarn" type="number" min="0" step="1" value="0"></label>'
+        + '</div>'
+        + '<div class="dialog-ops"><button type="button" class="button" id="addSku">' + icon('plus') + '添加规格</button></div>';
+    }
+
+    async function loadSpuImage(spuId, imgEl) {
+      try {
+        const res = await fetch('/admin/catalog-admin/goods/spus/' + encodeURIComponent(spuId) + '/image?v=' + Date.now(), {
+          headers: { Authorization: 'Bearer ' + MOXA.token() }
+        });
+        if (!res.ok) return;
+        const blob = await res.blob();
+        imgEl.src = URL.createObjectURL(blob);
+        imgEl.hidden = false;
+      } catch (ex) { /* 没图就不显示，不打扰页面 */ }
+    }
+
+    async function reloadGoods(id) {
+      await loadAll();
+      const fresh = state.goods.find((x) => String(x.id) === String(id));
+      if (fresh) openGoods(fresh.id);
+    }
+
+    function bindGoodsEvents(g) {
+      if (!canEdit()) return;
+
+      const img = $('#spuImg');
+      if (img && g.mainImage) loadSpuImage(g.id, img);
+
+      const file = $('#spuFile');
+      if (file) file.onchange = async () => {
+        const f = file.files[0];
+        if (!f) return;
+        const fd = new FormData();
+        fd.append('file', f);
+        try {
+          const res = await fetch('/admin/catalog-admin/goods/spus/' + encodeURIComponent(g.id) + '/image', {
+            method: 'POST',
+            headers: { Authorization: 'Bearer ' + MOXA.token() },
+            body: fd
+          });
+          const body = await res.json();
+          if (body.code !== 0) throw new Error(body.message || '上传失败');
+          toast('主图已更新');
+          await reloadGoods(g.id);
+        } catch (ex) { toast(ex.message); }
+      };
+
+      const form = $('#goodsForm');
+      if (form) form.onsubmit = async (ev) => {
+        ev.preventDefault();
+        const btn = form.querySelector('button.primary');
+        if (btn) { btn.disabled = true; btn.textContent = '保存中…'; }
+        try {
+          await api('/admin/catalog-admin/goods/spus/' + encodeURIComponent(g.id), {
+            method: 'PUT',
+            body: JSON.stringify({
+              name: form.elements.name.value,
+              categoryId: form.elements.categoryId.value || 0,
+              subtitle: form.elements.subtitle.value,
+              detail: form.elements.detail.value
+            })
+          });
+          toast('商品已保存');
+          await reloadGoods(g.id);
+        } catch (ex) {
+          toast(ex.message);
+          if (btn) { btn.disabled = false; btn.textContent = '保存商品'; }
+        }
+      };
+
+      const addSku = $('#addSku');
+      if (addSku) addSku.onclick = async () => {
+        const name = $('#nsName').value.trim();
+        if (!name) { toast('先填规格名称'); return; }
+        try {
+          await api('/admin/catalog-admin/goods/spus/' + encodeURIComponent(g.id) + '/skus', {
+            method: 'POST',
+            body: JSON.stringify({
+              skuName: name, spec: $('#nsSpec').value, barcode: $('#nsBarcode').value,
+              price: $('#nsPrice').value, costPrice: $('#nsCost').value, warnStock: $('#nsWarn').value
+            })
+          });
+          toast('规格已添加');
+          await reloadGoods(g.id);
+        } catch (ex) { toast(ex.message); }
+      };
+    }
+
+    function openGoods(gid) {
+      const g = state.goods.find((x) => String(x.id) === String(gid));
+      if (!g) return;
+      state.detail = { kind: 'goods', id: g.id };
+      openDrawer(g.name, goodsBody(g));
+      bindGoodsEvents(g);
+    }
+
+    async function saveSku(btn) {
+      const d = state.detail;
+      if (!d || d.kind !== 'goods') return;
+      const row = btn.closest('.sku-row');
+      const val = (f) => {
+        const el = row ? row.querySelector('[data-f="' + f + '"]') : null;
+        return el ? el.value : '';
+      };
+      try {
+        await api('/admin/catalog-admin/goods/skus/' + encodeURIComponent(btn.dataset.id), {
+          method: 'PUT',
+          body: JSON.stringify({
+            skuName: val('skuName'), spec: val('spec'), barcode: val('barcode'),
+            price: val('price'), costPrice: val('costPrice'), warnStock: val('warnStock')
+          })
+        });
+        toast('规格已保存');
+        await reloadGoods(d.id);
+      } catch (ex) { toast(ex.message); }
+    }
+
+    async function deleteSku(btn) {
+      const d = state.detail;
+      if (!d || d.kind !== 'goods') return;
+      if (!confirm('删除这个规格？历史订单不受影响')) return;
+      try {
+        await api('/admin/catalog-admin/goods/skus/' + encodeURIComponent(btn.dataset.id), { method: 'DELETE' });
+        toast('规格已删除');
+        await reloadGoods(d.id);
+      } catch (ex) { toast(ex.message); }
+    }
+
+    async function toggleSpuStatus(id) {
+      const g = state.goods.find((x) => String(x.id) === String(id));
+      if (!g) return;
+      const next = g.status === 1 ? 0 : 1;
+      try {
+        await api('/admin/catalog-admin/goods/spus/' + encodeURIComponent(g.id), {
+          method: 'PUT', body: JSON.stringify({ status: next })
+        });
+        toast(next === 1 ? '已上架' : '已下架');
+        await loadAll();
+        closeDrawer();
+      } catch (ex) { toast(ex.message); }
+    }
+
+    async function deleteSpu(id) {
+      const g = state.goods.find((x) => String(x.id) === String(id));
+      if (!g) return;
+      if (!confirm('删除商品「' + g.name + '」及其全部规格？')) return;
+      try {
+        await api('/admin/catalog-admin/goods/spus/' + encodeURIComponent(g.id), { method: 'DELETE' });
+        toast('商品已删除');
+        await loadAll();
+        closeDrawer();
+      } catch (ex) { toast(ex.message); }
+    }
+
+    function openNewGoods() {
+      const html = '<form id="newGoodsForm" autocomplete="off">'
+        + '<label class="field"><span>商品名称</span><input name="name" type="text" placeholder="如：艾条"></label>'
+        + '<div class="field-row">'
+        + '<label class="field"><span>分类</span><select name="categoryId">' + categoryOptions('') + '</select></label>'
+        + '<label class="field"><span>副标题</span><input name="subtitle" type="text"></label>'
+        + '</div>'
+        + '<label class="field"><span>商品详情</span><textarea name="detail" rows="3"></textarea></label>'
+        + '<p class="d-hint">建好后在商品抽屉里继续添加规格和主图</p>'
+        + '<div class="drawer-ops"><button type="button" class="button" data-action="close">取消</button>'
+        + '<button class="button primary" type="submit">创建商品</button></div></form>';
+      state.detail = null;
+      openDrawer('新增商品', html);
+      const form = $('#newGoodsForm');
+      if (!form) return;
+      form.elements.name.focus();
+      form.onsubmit = async (ev) => {
+        ev.preventDefault();
+        const name = form.elements.name.value.trim();
+        if (!name) { toast('商品名称不能为空'); return; }
+        const btn = form.querySelector('button.primary');
+        if (btn) { btn.disabled = true; btn.textContent = '创建中…'; }
+        try {
+          const created = await api('/admin/catalog-admin/goods/spus', {
+            method: 'POST',
+            body: JSON.stringify({
+              name: name, categoryId: form.elements.categoryId.value || 0,
+              subtitle: form.elements.subtitle.value, detail: form.elements.detail.value
+            })
+          });
+          toast('商品已创建，接着添加规格与主图');
+          await loadAll();
+          if (created && created.id) openGoods(created.id);
+          else closeDrawer();
+        } catch (ex) {
+          toast(ex.message);
+          if (btn) { btn.disabled = false; btn.textContent = '创建商品'; }
+        }
+      };
+    }
+
+    /* ===================== 项目抽屉 ===================== */
+    function projectBody(p) {
+      const editable = canEdit();
+      const mats = p.materials || [];
+      const info = facts([
+        ['分类', esc(p.category || '—')],
+        ['时长', esc(num(p.durationMin)) + ' 分钟'],
+        ['提成', p.commissionEligible === 1 ? '参与技师提成' : '不参与提成'],
+        ['积分', p.pointsEligible === 1 ? '消费可积分' : '不积分'],
+        ['单价（元）', esc(num(p.price))],
+        ['耗材清单', mats.length ? mats.length + ' 项' : '未配置']
+      ]);
+
+      /* 技师只读：价格、耗材、上下架都是店里定的，改不了就别摆出能改的样子 */
+      if (!editable) {
+        return info + '<p class="d-hint">价格与耗材由店长维护</p>';
+      }
+
+      const matHtml = mats.length
+        ? mats.map((m) => '<div class="mat-row" data-sku="' + esc(m.skuId) + '">'
+            + '<span class="mat-name">' + esc(m.skuName) + '</span>'
+            + '<span class="mat-qty">× ' + esc(qty(m.quantity)) + '</span>'
+            + '<button type="button" class="icon-mini" data-action="del-material" data-id="' + esc(m.skuId)
+            + '" aria-label="移除" title="移除">' + icon('close') + '</button>'
+            + '</div>').join('')
+        : '<p class="d-empty">未配置耗材<small>核销时不扣库存</small></p>';
+
+      return info
+        + '<form id="projectForm" autocomplete="off">'
+        + '<div class="field-row">'
+        + '<label class="field"><span>单价（元）</span><input name="price" type="number" min="0" step="0.01" value="' + esc(num(p.price)) + '"></label>'
+        + '<label class="field"><span>时长（分钟）</span><input name="durationMin" type="number" min="1" step="5" value="' + esc(num(p.durationMin)) + '"></label>'
+        + '</div>'
+        + '<div class="dialog-ops"><button class="button primary" type="submit">保存价格与时长</button></div>'
+        + '</form>'
+        + '<div class="sec-head"><b>耗材清单</b><span>每核销一次消耗</span></div>'
+        + '<div id="matList" class="mat-list">' + matHtml + '</div>'
+        + '<div class="field-row">'
+        + '<label class="field"><span>添加耗材</span><select id="matSku"><option value="">选择商品…</option></select></label>'
+        + '<label class="field"><span>数量</span><input id="matQty" type="number" min="0.001" step="0.5" value="1"></label>'
+        + '</div>'
+        + '<div class="dialog-ops"><button type="button" class="button" data-action="add-mat">' + icon('plus') + '加入</button></div>'
+        + '<div class="drawer-ops">'
+        + '<button type="button" class="button" data-action="toggle-project-status" data-id="' + esc(p.id) + '">' + (p.status === 1 ? '下架此项目' : '重新上架') + '</button>'
+        + '<button type="button" class="button" data-action="close">关闭</button>'
+        + '</div>';
+    }
+
+    async function fillSkuSelect() {
+      try {
+        const skus = await ensureSkus();
+        const sel = $('#matSku');
+        if (!sel) return;
+        sel.innerHTML = '<option value="">选择商品…</option>' + skus.map((s) =>
+          '<option value="' + esc(s.id) + '">' + esc(s.skuName) + '</option>').join('');
+      } catch (ex) { toast(ex.message); }
+    }
+
+    function bindProjectForm(p) {
+      if (!canEdit()) return;
+      const form = $('#projectForm');
+      if (!form) return;
+      form.onsubmit = async (ev) => {
+        ev.preventDefault();
+        const price = form.elements.price.value;
+        const durationMin = form.elements.durationMin.value;
+        const btn = form.querySelector('button.primary');
+        if (btn) { btn.disabled = true; btn.textContent = '保存中…'; }
+        try {
+          await api('/admin/catalog-admin/projects/' + encodeURIComponent(p.id)
+            + '?price=' + encodeURIComponent(price)
+            + '&durationMin=' + encodeURIComponent(durationMin), { method: 'POST' });
+          toast('已保存');
+          await loadAll();
+          const fresh = state.projects.find((x) => String(x.id) === String(p.id));
+          if (fresh) openProject(fresh.id);
+        } catch (ex) {
+          toast(ex.message);
+          if (btn) { btn.disabled = false; btn.textContent = '保存价格与时长'; }
+        }
+      };
+    }
+
+    function openProject(pid) {
+      const p = state.projects.find((x) => String(x.id) === String(pid));
+      if (!p) return;
+      state.detail = {
+        kind: 'project', id: p.id,
+        draft: (p.materials || []).map((m) => ({ skuId: m.skuId, quantity: m.quantity, skuName: m.skuName }))
+      };
+      openDrawer(p.name, projectBody(p));
+      bindProjectForm(p);
+      fillSkuSelect();
+    }
+
+    async function commitMaterials() {
+      const d = state.detail;
+      if (!d || d.kind !== 'project') return false;
+      try {
+        await api('/admin/catalog-admin/projects/' + encodeURIComponent(d.id) + '/materials', {
+          method: 'POST',
+          body: JSON.stringify(d.draft.map((x) => ({ skuId: x.skuId, quantity: x.quantity })))
+        });
+        await loadAll();
+        const fresh = state.projects.find((x) => String(x.id) === String(d.id));
+        if (fresh) openProject(fresh.id);
+        return true;
+      } catch (ex) { toast(ex.message); return false; }
+    }
+
+    async function addMaterial() {
+      const sel = $('#matSku');
+      const qtyEl = $('#matQty');
+      const skuId = sel ? sel.value : '';
+      const quantity = qtyEl ? qtyEl.value : '';
+      if (!skuId) { toast('先选一个商品'); return; }
+      let skus = [];
+      try { skus = await ensureSkus(); } catch (ex) { toast(ex.message); return; }
+      const d = state.detail;
+      if (!d || d.kind !== 'project') return;
+      if (d.draft.some((x) => String(x.skuId) === String(skuId))) {
+        toast('该耗材已在清单里，改数量即可');
+        return;
+      }
+      const sku = skus.find((s) => String(s.id) === String(skuId));
+      d.draft.push({ skuId: skuId, quantity: quantity, skuName: sku ? sku.skuName : ('商品 ' + skuId) });
+      const ok = await commitMaterials();
+      if (ok) toast('已加入耗材清单');
+    }
+
+    async function removeMaterial(skuId) {
+      const d = state.detail;
+      if (!d || d.kind !== 'project') return;
+      d.draft = d.draft.filter((x) => String(x.skuId) !== String(skuId));
+      const ok = await commitMaterials();
+      if (ok) toast('已移除');
+    }
+
+    async function toggleProjectStatus(id) {
+      const p = state.projects.find((x) => String(x.id) === String(id));
+      if (!p) return;
+      const next = p.status === 1 ? 0 : 1;
+      try {
+        await api('/admin/catalog-admin/projects/' + encodeURIComponent(p.id) + '/status?status=' + next, { method: 'POST' });
+        toast(next === 1 ? '已上架' : '已下架');
+        await loadAll();
+        closeDrawer();
+      } catch (ex) { toast(ex.message); }
+    }
+
+    function openNewProject() {
+      const html = '<form id="newProjectForm" autocomplete="off">'
+        + '<label class="field"><span>项目名称</span><input name="name" type="text" placeholder="如：肩颈艾灸"></label>'
+        + '<div class="field-row three">'
+        + '<label class="field"><span>分类</span><input name="category" placeholder="如：艾灸"></label>'
+        + '<label class="field"><span>单价（元）</span><input name="price" type="number" min="0" step="0.01" value="0"></label>'
+        + '<label class="field"><span>时长（分钟）</span><input name="durationMin" type="number" min="1" step="5" value="60"></label>'
+        + '</div>'
+        + '<label class="field"><span>备注</span><input name="remark" type="text"></label>'
+        + '<div class="check-row">'
+        + '<label class="check"><input type="checkbox" name="pointsEligible" checked><span>消费可积分</span></label>'
+        + '<label class="check"><input type="checkbox" name="commissionEligible" checked><span>参与提成</span></label>'
+        + '</div>'
+        + '<div class="drawer-ops"><button type="button" class="button" data-action="close">取消</button>'
+        + '<button class="button primary" type="submit">创建项目</button></div></form>';
+      state.detail = null;
+      openDrawer('新增项目', html);
+      const form = $('#newProjectForm');
+      if (!form) return;
+      form.elements.name.focus();
+      form.onsubmit = async (ev) => {
+        ev.preventDefault();
+        const name = form.elements.name.value.trim();
+        if (!name) { toast('项目名称不能为空'); return; }
+        const btn = form.querySelector('button.primary');
+        if (btn) { btn.disabled = true; btn.textContent = '创建中…'; }
+        try {
+          await api('/admin/catalog-admin/projects', {
+            method: 'POST',
+            body: JSON.stringify({
+              name: name, category: form.elements.category.value, price: form.elements.price.value,
+              durationMin: form.elements.durationMin.value, remark: form.elements.remark.value,
+              pointsEligible: form.elements.pointsEligible.checked ? 1 : 0,
+              commissionEligible: form.elements.commissionEligible.checked ? 1 : 0
+            })
+          });
+          toast('项目已创建，可在详情里配置耗材');
+          await loadAll();
+          closeDrawer();
+        } catch (ex) {
+          toast(ex.message);
+          if (btn) { btn.disabled = false; btn.textContent = '创建项目'; }
+        }
+      };
+    }
+
+    /* ===================== 商品分类抽屉 ===================== */
+    function openNewCategory() {
+      if (!canEdit()) return;
+      const html = '<form id="catForm" autocomplete="off">'
+        + '<label class="field"><span>新分类名称</span><input name="name" type="text" placeholder="如：艾制品"></label>'
+        + '<div class="field-row"><label class="field"><span>排序</span><input name="sortNo" type="number" value="0" step="1"></label></div>'
+        + '<p class="d-hint">分类下有商品时删不掉，先移走商品再删除。</p>'
+        + '<div class="drawer-ops"><button type="button" class="button" data-action="close">取消</button>'
+        + '<button class="button primary" type="submit">添加分类</button></div></form>';
+      state.detail = null;
+      openDrawer('新增分类', html);
+      const form = $('#catForm');
+      if (!form) return;
+      form.elements.name.focus();
+      form.onsubmit = async (ev) => {
+        ev.preventDefault();
+        const name = form.elements.name.value.trim();
+        if (!name) { toast('分类名称不能为空'); return; }
+        const btn = form.querySelector('button.primary');
+        if (btn) { btn.disabled = true; btn.textContent = '添加中…'; }
+        try {
+          await api('/admin/catalog-admin/goods/categories', {
+            method: 'POST', body: JSON.stringify({ name: name, sortNo: form.elements.sortNo.value })
+          });
+          toast('分类已添加');
+          await loadAll();
+          closeDrawer();
+        } catch (ex) {
+          toast(ex.message);
+          if (btn) { btn.disabled = false; btn.textContent = '添加分类'; }
+        }
+      };
+    }
+
+    async function deleteCategory(id) {
+      if (!canEdit()) return;
+      const c = state.categories.find((x) => String(x.id) === String(id));
+      if (!confirm('删除分类「' + (c ? c.name : '') + '」？分类下有商品时删不掉')) return;
+      try {
+        await api('/admin/catalog-admin/goods/categories/' + encodeURIComponent(id), { method: 'DELETE' });
+        toast('分类已删除');
+        await loadAll();
+      } catch (ex) { toast(ex.message); }
+    }
+
+    /* ===================== 页面事件 ===================== */
+    function switchTab(tab) {
+      if (!TITLES[tab] || state.tab === tab) return;
+      state.tab = tab;
+      state.cat = '';
+      $$('.rails [data-tab]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tab === tab)));
+      updateControls();
+      render();
+    }
+
+    function setStatus(value) {
+      state.status = value;
+      $$('#statusSeg [data-status]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.status === value)));
+      loadAll();
+    }
+
+    function addForTab() {
+      if (!canEdit()) return;
+      if (state.tab === 'projects') openNewProject();
+      else if (state.tab === 'cards') openNewCard();
+      else if (state.tab === 'goods') openNewGoods();
+      else openNewCategory();
+    }
+
+    document.addEventListener('click', (event) => {
+      if (document.body.classList.contains('menu-open')
+          && !event.target.closest('.sidebar') && !event.target.closest('#collapse')) {
+        document.body.classList.remove('menu-open');
+      }
+      const btn = event.target.closest('[data-action]'); if (!btn) return;
+      const action = btn.dataset.action;
+
+      if (action === 'collapse') {
+        if (window.matchMedia('(max-width: 980px)').matches) {
+          const open = document.body.classList.toggle('menu-open');
+          btn.setAttribute('aria-expanded', String(open));
+        } else {
+          const slim = document.body.classList.toggle('narrow');
+          btn.title = slim ? '展开菜单' : '收起菜单';
+          btn.setAttribute('aria-label', btn.title);
+          btn.setAttribute('aria-expanded', String(!slim));
+          MOXA.syncNavTitles();
+          try { localStorage.setItem('moxi.nav.narrow', slim ? '1' : '0'); } catch (e) {}
+        }
+      } else if (action === 'motion') motion(!animated);
+      else if (action === 'messages') messagesDrawer();
+      else if (action === 'profile') profileDrawer();
+      else if (action === 'close') closeDrawer();
+      else if (action === 'refresh') loadAll().then((ok) => { if (ok) toast('已刷新'); });
+      else if (action === 'add') addForTab();
+      else if (action === 'tab') switchTab(btn.dataset.tab);
+      else if (action === 'status') setStatus(btn.dataset.status);
+      else if (action === 'chip') { state.cat = btn.dataset.cat || ''; render(); }
+      else if (action === 'categories') switchTab('categories');
+      else if (action === 'open-project') openProject(btn.dataset.id);
+      else if (action === 'open-card') openCard(btn.dataset.id);
+      else if (action === 'open-goods') openGoods(btn.dataset.id);
+      else if (action === 'del-category') deleteCategory(btn.dataset.id);
+      else if (action === 'toggle-project-status') toggleProjectStatus(btn.dataset.id);
+      else if (action === 'toggle-card-status') toggleCardStatus(btn.dataset.id);
+      else if (action === 'toggle-spu-status') toggleSpuStatus(btn.dataset.id);
+      else if (action === 'del-spu') deleteSpu(btn.dataset.id);
+      else if (action === 'save-sku') saveSku(btn);
+      else if (action === 'del-sku') deleteSku(btn);
+      else if (action === 'add-mat') addMaterial();
+      else if (action === 'del-material') removeMaterial(btn.dataset.id);
+    });
+
+    $('#kw').addEventListener('input', debounce((e) => {
+      state.keyword = e.target.value.trim();
+      loadAll();
+    }, 260));
+
+    prefs.addEventListener('change', () => motion(!prefs.matches));
+
+    /* ---------- 启动 ---------- */
+    try {
+      if (localStorage.getItem('moxi.nav.narrow') === '1') {
+        document.body.classList.add('narrow');
+        MOXA.syncNavTitles();
+        const collapseBtn = $('#collapse');
+        collapseBtn.title = '展开菜单';
+        collapseBtn.setAttribute('aria-label', '展开菜单');
+        collapseBtn.setAttribute('aria-expanded', 'false');
+      }
+      const savedMotion = localStorage.getItem('moxi.motion');
+      if (savedMotion === 'on') animated = true;
+      else if (savedMotion === 'off') animated = false;
+    } catch (e) {}
+
+    motion(animated);
+
+    updateControls();
+
+    MOXA.initShell({ active: ACTIVE }).then(() => {
+      if (window.MOXI_ROLE && !MOXI_ROLE.pageAllowed(ACTIVE)) return;
+      try {
+        const name = sessionStorage.getItem('moxi.cashier.name');
+        if (name) $('#ownerName').textContent = name;
+      } catch (e) {}
+      updateControls();
+      loadAll();
+    });
+
+    api('/admin/dashboard?days=7').then((d) => {
+      if (d && d.today && Number(d.today.pendingNoticeCount || 0) > 0) $('#bell').classList.add('notice');
+    }).catch(() => {});
+  })();
+  </script>
+</body>
+</html>

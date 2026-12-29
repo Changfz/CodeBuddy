@@ -1,0 +1,738 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4f6f8">
+  <title>经营报表 · 艾灸养生店</title>
+  <link rel="icon" href="/assets/mark.svg">
+  <script src="/role-guard.js"></script>
+  <link rel="stylesheet" href="/moxa-sun.css">
+  <style>
+    /* ===== 经营报表 · 报表工作台：区间条 + 指标卡 + 自绘趋势图 + 支付结构 + 排行与周转 ===== */
+    .page-top {min-width:0}
+    .page-actions {display:flex;align-items:center;gap:8px}
+
+    /* 区间条 */
+    .range-bar {display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0;padding:10px 12px;border:1px solid #e6ecf0;border-radius:12px;background:#fff;box-shadow:0 1px 2px #2f425604}
+    .seg {display:inline-flex;gap:2px;padding:3px;border-radius:10px;background:#f1f4f7}
+    .seg button {height:31px;padding:0 12px;border-radius:8px;font-size:13px;color:#5d6f7f}
+    .seg button:hover {color:var(--accent)}
+    .seg button[aria-pressed="true"] {background:#fff;color:#2f5b80;font-weight:600;box-shadow:0 1px 4px #32456419}
+    .date-field {display:inline-flex;align-items:center;gap:6px;height:38px;min-width:0;padding:0 9px 0 11px;border:1px solid #dce4ea;border-radius:9px;background:#fff;color:#7d93a5;transition:border-color .16s,box-shadow .16s}
+    .date-field:focus-within {border-color:#7ea2bf;box-shadow:0 0 0 3px #4e7faa26}
+    .date-field .ico {width:15px;height:15px;flex:none;color:#6c8ba6}
+    .date-field input {width:120px;min-width:0;height:100%;border:0;outline:0;background:none;font:inherit;font-size:13px;color:var(--ink)}
+    .date-sep {font-size:12px;color:var(--subtle)}
+    .range-label {font-size:13px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+    .range-label b {color:var(--ink);font-weight:600}
+    .range-bar .range-label {margin-left:4px}
+
+    /* 指标卡 */
+    .kpis {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;min-width:0}
+    .kpis:empty {display:none}
+    .kpi {position:relative;display:grid;grid-template-columns:38px minmax(0,1fr);column-gap:11px;align-items:center;min-width:0;padding:13px 15px;border:1px solid #e6ecf0;border-radius:14px;background:#fff;box-shadow:0 2px 8px #2f425604}
+    .kpi-ico {grid-column:1;grid-row:1/4;display:grid;place-items:center;width:38px;height:38px;border-radius:11px}
+    .kpi-ico .ico {width:19px;height:19px}
+    .kpi.k0 .kpi-ico {background:#eaf2f9;color:#416f97}
+    .kpi.k1 .kpi-ico {background:#e9f4f0;color:#3f7458}
+    .kpi.k2 .kpi-ico {background:#fbf3e6;color:#a06b33}
+    .kpi.k3 .kpi-ico {background:#f1eef8;color:#6c5a92}
+    .kpi-label {grid-column:2;font-size:12.5px;color:var(--muted);letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .kpi-value {grid-column:2;font-size:clamp(19px,1.75vw,24px);font-weight:620;letter-spacing:-.2px;line-height:1.3;white-space:nowrap;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis}
+    .kpi-value small {font-size:.6em;font-weight:500;letter-spacing:0;margin-left:1px}
+    .kpi-value .cents {margin-left:0}
+    .kpi-sub {grid-column:2;font-size:12px;color:var(--subtle);line-height:1.55;overflow-wrap:anywhere}
+    .delta {display:inline-flex;align-items:center;gap:2px;color:#3f7458;font-weight:600;white-space:nowrap}
+    .delta .ico {width:12px;height:12px;stroke-width:2.4}
+    .delta.down {color:#b04a35}
+    .delta.down .ico {transform:scaleY(-1)}
+
+    /* 工作台两栏 */
+    .report-grid {display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:var(--gap);align-items:start;min-width:0}
+    .report-grid.lower {grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+    .report-grid > * {min-width:0}
+    .chart-panel,.mix-panel {padding-bottom:16px}
+    .flush-panel {padding-bottom:12px}
+    .note {margin-left:auto;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .note:empty,.badge:empty {display:none}
+
+    /* 趋势图 */
+    #trendChart {min-height:232px;padding-top:8px}
+    #payMix {min-height:172px}
+    #projects {min-height:172px}
+    #stock {min-height:90px}
+    #trendChart .empty {padding:34px 12px}
+    .trend-svg {display:block;width:100%;height:auto;overflow:visible}
+    .axis-text {font-size:11px;fill:#7c8c9c;font-variant-numeric:tabular-nums}
+
+    /* 支付结构 */
+    .mix-bar {display:flex;height:28px;border-radius:9px;overflow:hidden;background:#f1f4f7;border:1px solid #e9eef3}
+    .mix-seg {height:100%;transition:filter .16s}
+    .mix-seg:hover {filter:brightness(1.08)}
+    .mix-legend {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px 18px;margin-top:15px}
+    .mix-item {display:flex;align-items:center;gap:8px;min-width:0;font-size:13px}
+    .mix-dot {flex:none;width:9px;height:9px;border-radius:3px}
+    .mix-name {flex:1;min-width:0;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .mix-amt {font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+    .mix-pct {width:48px;text-align:right;font-size:12px;color:var(--subtle);white-space:nowrap;font-variant-numeric:tabular-nums}
+
+    /* 表格 */
+    .table-scroll {overflow-x:auto;-webkit-overflow-scrolling:touch}
+    .data-table {min-width:0;margin-top:6px}
+    .data-table td,.data-table th {text-align:left;color:inherit;font-weight:inherit}
+    .data-table th {height:34px;color:#697988;font-weight:500;font-size:12px}
+    .data-table td.num,.data-table th.num {text-align:right}
+    .data-table tbody td {height:46px}
+    .data-table tfoot td {height:44px;background:#f7fafc;font-weight:600;font-size:13px;border-top:1px solid var(--hair)}
+    .data-table tfoot td:first-child {border-radius:0 0 0 8px}
+    .data-table tfoot td:last-child {border-radius:0 0 8px 0}
+    .sub {display:block;margin-top:2px;font-size:12px;color:var(--muted);line-height:1.5;white-space:normal}
+    .rank {display:inline-grid;place-items:center;width:21px;height:21px;margin-right:8px;border-radius:6px;background:#eef2f6;color:#5d7080;font-size:12px;font-weight:600;vertical-align:1px;font-variant-numeric:tabular-nums}
+    .rank.top {background:linear-gradient(135deg,#3b6283,#5580a3);color:#fff}
+    .share-cell {display:inline-flex;align-items:center;justify-content:flex-end;gap:8px}
+    .share-bar {display:inline-block;width:54px;height:6px;border-radius:3px;background:#edf1f5;overflow:hidden}
+    .share-bar i {display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#6b93b6,#3f6f96)}
+    .share-cell b {min-width:46px;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+    .tag {display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:6px;font-size:12px;font-weight:500;white-space:nowrap;line-height:1}
+    .tag.warn {background:#fbf3e6;color:#93602c}
+    .tag.bad {background:#fbeceb;color:#a1574a}
+
+    /* 提示条 */
+    .notice-box {display:flex;align-items:center;gap:8px;padding:10px 14px;border:1px solid #f0e2d2;border-radius:11px;background:#fdf8f1;color:#8a6434;font-size:13px}
+    .notice-box .ico {width:16px;height:16px;flex:none}
+    #reportNotice:empty {display:none}
+
+    /* 空态 / 加载 / 失败 */
+    .empty {display:flex;flex-direction:column;align-items:center;gap:6px;padding:40px 16px;text-align:center;color:var(--muted)}
+    .empty .ico {width:36px;height:36px;color:#b9c7d2;stroke-width:1.3;margin-bottom:2px}
+    .empty b {color:var(--ink);font-weight:550;font-size:14px}
+    .empty p {margin:0;font-size:13px;line-height:1.7}
+    .empty .button {margin-top:10px}
+
+    @media (max-width:1140px) {
+      .report-grid.lower {grid-template-columns:minmax(0,1fr)}
+    }
+    @media (max-width:980px) {
+      .page-actions {width:100%;justify-content:flex-end}
+      .report-grid {grid-template-columns:minmax(0,1fr)}
+      .kpi {padding:12px 13px}
+    }
+    @media (max-width:760px) {
+      #trendChart {min-height:204px}
+      .kpis {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+      .kpi {grid-template-columns:34px minmax(0,1fr);column-gap:9px;padding:11px 12px}
+      .kpi-ico {width:34px;height:34px;border-radius:10px}
+      .kpi-ico .ico {width:17px;height:17px}
+      .data-table {min-width:560px}
+    }
+    @media (max-width:560px) {
+      .range-bar {padding:10px}
+      .seg {flex:1 1 100%;justify-content:space-between}
+      .seg button {flex:1;padding:0 4px;font-size:12.5px}
+      .date-field {flex:1 1 140px}
+      .date-sep {display:none}
+      .range-bar .range-label {flex:1 1 100%;margin-left:0}
+      .note {display:none}
+      .mix-legend {grid-template-columns:minmax(0,1fr)}
+      header .store {display:none}
+    }
+    @media (max-width:420px) {
+      .kpi-value {font-size:18px}
+      .kpi-sub {font-size:11.5px}
+      .kpi-label {font-size:12px}
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar" aria-label="门店管理导航">
+    <div class="brand"><img src="/assets/mark.svg" width="41" height="41" alt=""><div>艾灸养生<small>MOXA WELLNESS</small></div></div>
+    <nav id="navigation" aria-label="主导航"></nav>
+  </aside>
+  <div class="shell">
+    <header>
+      <button class="square" id="collapse" data-action="collapse" title="收起菜单" aria-label="收起菜单" aria-expanded="true"><i data-icon="menu"></i></button>
+      <span class="divider"></span>
+      <span class="store"><i data-icon="store"></i>艾灸养生店</span><span class="demo">实时数据</span>
+      <div class="spacer"></div>
+      <button class="motion" id="motion" data-action="motion" role="switch" aria-checked="true">动效<span></span></button>
+      <button id="bell" data-action="messages" class="square" aria-label="待发消息" title="待发消息"><i data-icon="bell"></i></button>
+      <span class="divider"></span>
+      <button class="owner" data-action="profile" aria-label="我的门店"><img src="/assets/manager.svg" alt="" width="34" height="34"><b id="ownerName">店长</b><i data-icon="down"></i></button>
+    </header>
+    <main id="view">
+      <div class="page-top">
+        <h1>经营报表</h1>
+        <div class="spacer"></div>
+        <div class="page-actions">
+          <button class="square" data-action="refresh" title="刷新报表" aria-label="刷新报表"><i data-icon="refresh"></i></button>
+        </div>
+      </div>
+      <section class="range-bar" aria-label="统计区间">
+        <div class="seg" id="rangeSeg" role="group" aria-label="快捷统计区间">
+          <button type="button" data-action="preset" data-preset="today" aria-pressed="false">今天</button>
+          <button type="button" data-action="preset" data-preset="7d" aria-pressed="true">近 7 天</button>
+          <button type="button" data-action="preset" data-preset="30d" aria-pressed="false">近 30 天</button>
+          <button type="button" data-action="preset" data-preset="month" aria-pressed="false">本月</button>
+          <button type="button" data-action="preset" data-preset="lastMonth" aria-pressed="false">上月</button>
+        </div>
+        <label class="date-field"><i data-icon="calendar"></i><input type="date" id="startDate" aria-label="开始日期"></label>
+        <span class="date-sep">至</span>
+        <label class="date-field"><i data-icon="calendar"></i><input type="date" id="endDate" aria-label="结束日期"></label>
+        <span class="range-label" id="rangeLabel">—</span>
+      </section>
+      <div id="reportNotice" aria-live="polite"></div>
+      <section class="kpis" id="reportSummary" aria-label="经营指标">
+        <div class="kpi k0"><span class="kpi-ico"><i data-icon="wallet"></i></span><span class="kpi-label">净收入</span><span class="kpi-value">—</span><span class="kpi-sub">较昨日 —</span></div>
+        <div class="kpi k1"><span class="kpi-ico"><i data-icon="orders"></i></span><span class="kpi-label">订单数</span><span class="kpi-value">—<small>单</small></span><span class="kpi-sub">客单价 —</span></div>
+        <div class="kpi k2"><span class="kpi-ico"><i data-icon="card"></i></span><span class="kpi-label">开卡</span><span class="kpi-value">—<small>张</small></span><span class="kpi-sub">金额 —</span></div>
+        <div class="kpi k3"><span class="kpi-ico"><i data-icon="refresh"></i></span><span class="kpi-label">退款</span><span class="kpi-value">—</span><span class="kpi-sub">—</span></div>
+      </section>
+      <div class="report-grid">
+        <section class="panel chart-panel">
+          <div class="panel-title"><h2>每日净收入</h2><span class="note" id="trendNote"></span></div>
+          <div id="trendChart"><div class="empty"><b>正在读取经营数据…</b></div></div>
+        </section>
+        <section class="panel mix-panel">
+          <div class="panel-title"><h2>支付方式</h2><span class="note" id="mixNote"></span></div>
+          <div id="payMix"><div class="empty"><b>正在读取经营数据…</b></div></div>
+        </section>
+      </div>
+      <div class="report-grid lower">
+        <section class="panel flush-panel">
+          <div class="panel-title"><h2>项目销量</h2><span class="badge" id="projCount"></span><span class="note" id="projNote"></span></div>
+          <div class="table-scroll" id="projects"><div class="empty"><b>正在读取项目数据…</b></div></div>
+        </section>
+        <section class="panel flush-panel">
+          <div class="panel-title"><h2>库存周转</h2><span class="badge" id="stockCount"></span><span class="note" id="stockNote"></span></div>
+          <div class="table-scroll" id="stock"><div class="empty"><b>正在读取库存数据…</b></div></div>
+        </section>
+      </div>
+    </main>
+  </div>
+  <dialog id="drawer" aria-labelledby="drawerHeading">
+    <div class="drawer-header"><h2 id="drawerHeading"></h2><button class="square" data-action="close" aria-label="关闭"><i data-icon="close"></i></button></div>
+    <div id="detail"></div>
+  </dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="/moxa.js"></script>
+  <script src="/moxa-icons.js"></script>
+  <script>
+  'use strict';
+  (() => {
+    const { $, $$, api, esc, num, money, currency, maskPhone, debounce } = MOXA;
+    const STORE_ID = 1;
+    const canMoney = () => !window.MOXI_ROLE || MOXI_ROLE.canSeeMoney();
+
+    const MIX = [
+      { key: 'cashAmount', name: '现金', color: '#4d6a5f' },
+      { key: 'wechatAmount', name: '微信', color: '#3f8a68' },
+      { key: 'alipayAmount', name: '支付宝', color: '#3f6b8f' },
+      { key: 'balanceAmount', name: '会员余额', color: '#b0803f' },
+      { key: 'qrCodeAmount', name: '收款码', color: '#2e7d78' },
+      { key: 'cardAmount', name: '卡项', color: '#a9673a' }
+    ];
+    const PRESETS = { today: '今天', '7d': '近 7 天', '30d': '近 30 天', month: '本月', lastMonth: '上月' };
+    const ROLE_LABEL = { ADMIN: '店长', STORE_MANAGER: '店长', CASHIER: '收银员', THERAPIST: '技师' };
+    const NOTICE_TYPE = {
+      APPOINT_REMIND: ['预约提醒', 'clock'],
+      CARD_EXPIRE: ['次卡到期', 'calendar'],
+      CARD_EXHAUST: ['次数用尽', 'card']
+    };
+    const state = { preset: '7d', days: [], prevNet: null, loading: false, loaded: false };
+
+    /* ===================== 日期 ===================== */
+    const pad = (n) => String(n).padStart(2, '0');
+    const iso = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    const md = (s) => String(s || '').slice(5).replace('-', '/');
+    const addDays = (d, n) => {
+      const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+      x.setDate(x.getDate() + n);
+      return x;
+    };
+    const todayDate = () => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); };
+    const parseDay = (s) => { const p = String(s).split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); };
+    const dayCount = (start, end) => Math.round((end - start) / 86400000) + 1;
+
+    function presetRange(preset) {
+      const t = todayDate();
+      switch (preset) {
+        case 'today': return [t, t];
+        case '7d': return [addDays(t, -6), t];
+        case '30d': return [addDays(t, -29), t];
+        case 'month': return [new Date(t.getFullYear(), t.getMonth(), 1), t];
+        case 'lastMonth': return [new Date(t.getFullYear(), t.getMonth() - 1, 1), new Date(t.getFullYear(), t.getMonth(), 0)];
+        default: return [addDays(t, -6), t];
+      }
+    }
+
+    function currentRange() {
+      const a = $('#startDate'), b = $('#endDate');
+      return { start: (a && a.value) || '', end: (b && b.value) || '' };
+    }
+    function setRange(start, end) {
+      const a = $('#startDate'), b = $('#endDate');
+      if (a) a.value = start || '';
+      if (b) b.value = end || '';
+    }
+    function matchPreset(start, end) {
+      if (!start || !end) return '';
+      return Object.keys(PRESETS).find((k) => {
+        const pair = presetRange(k);
+        return iso(pair[0]) === start && iso(pair[1]) === end;
+      }) || '';
+    }
+    function syncSegs() {
+      $$('#rangeSeg [data-preset]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.preset === state.preset)));
+    }
+    function refreshBtns(disabled) {
+      $$('[data-action="refresh"]').forEach((b) => { b.disabled = disabled; });
+    }
+
+    /* ===================== 提示 / 抽屉（清养版外壳的本地实现） ===================== */
+    const prefs = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let animated = !prefs.matches;
+    let toastTimer = null;
+    let closing = null;
+
+    function toast(msg) {
+      const el = $('#toast'); if (!el) return;
+      clearTimeout(toastTimer);
+      el.textContent = String(msg == null ? '' : msg);
+      el.classList.add('open');
+      toastTimer = setTimeout(() => el.classList.remove('open'), 2200);
+    }
+
+    const drawer = $('#drawer');
+    function openDrawer(title, content) {
+      clearTimeout(closing); drawer.classList.remove('leaving');
+      $('#drawerHeading').textContent = title;
+      $('#detail').innerHTML = content;
+      if (!drawer.open) drawer.showModal();
+      drawer.scrollTop = 0;
+    }
+    function closeDrawer() {
+      if (!drawer.open || drawer.classList.contains('leaving')) return;
+      const finish = () => { drawer.close(); drawer.classList.remove('leaving'); };
+      if (!animated) { finish(); return; }
+      drawer.classList.add('leaving');
+      closing = setTimeout(finish, 205);
+    }
+    drawer.addEventListener('cancel', (e) => { e.preventDefault(); closeDrawer(); });
+    drawer.addEventListener('click', (e) => {
+      if (e.target === drawer && e.clientX < drawer.getBoundingClientRect().left) closeDrawer();
+    });
+
+    function motion(enabled) {
+      animated = enabled;
+      document.documentElement.dataset.motion = enabled ? 'on' : 'off';
+      $('#motion').setAttribute('aria-checked', String(enabled));
+      if (!enabled) document.getAnimations().forEach((a) => a.cancel());
+      try { localStorage.setItem('moxi.motion', enabled ? 'on' : 'off'); } catch (e) {}
+    }
+
+    /* ---------- 顶栏抽屉：待发消息 / 我的门店 ---------- */
+    function messagesDrawer() {
+      api('/admin/dashboard?days=7').then((d) => {
+        const list = (d && d.pendingNotices) || [];
+        const total = d && d.today ? Number(d.today.pendingNoticeCount || 0) : list.length;
+        const rows = list.map((n) => {
+          const nt = NOTICE_TYPE[n.noticeType] || [n.noticeType || '消息', 'message'];
+          return '<a class="mail" href="/notices.html" style="text-decoration:none;color:inherit">'
+            + '<span class="mail-icon">' + icon(nt[1]) + '</span>'
+            + '<strong>' + esc(n.title || nt[0]) + '</strong>'
+            + '<small>' + esc(nt[0]) + ' · ' + esc(maskPhone(n.memberPhone)) + '</small>'
+            + icon('right') + '</a>';
+        }).join('');
+        openDrawer('待发消息 · ' + num(total) + ' 条',
+          (list.length ? rows : '<p class="empty-note">没有待发消息。</p>')
+          + (total > list.length ? '<p>仅列出最近 ' + list.length + ' 条，完整清单见消息中心。</p>' : '')
+          + '<a class="button" href="/notices.html">查看全部消息</a>');
+      }).catch((e) => toast(e.message));
+    }
+
+    function profileDrawer() {
+      let role = '店长';
+      try { role = ROLE_LABEL[sessionStorage.getItem('moxi.cashier.role')] || '店长'; } catch (e) {}
+      openDrawer('我的门店',
+        '<div class="info"><span>当前门店</span><strong>艾灸养生店</strong></div>'
+        + '<div class="info"><span>当前身份</span><strong>' + esc(role) + '</strong></div>'
+        + '<div class="info"><span>数据来源</span><strong>实时数据</strong></div>'
+        + '<a class="button" href="/store.html">门店资料</a>'
+        + '<button class="button" data-action="logout">退出登录</button>');
+    }
+
+    /* ===================== 片段 ===================== */
+    function emptyHtml(title, desc, retry) {
+      return '<div class="empty">' + icon('empty') + '<b>' + esc(title) + '</b><p>' + esc(desc || '') + '</p>'
+        + (retry ? '<button type="button" class="button" data-action="refresh">' + icon('refresh') + '重试</button>' : '') + '</div>';
+    }
+
+    /* ===================== 取数 ===================== */
+    async function load() {
+      if (state.loading) return;
+      let range = currentRange();
+      if (!range.start || !range.end) {
+        const pair = presetRange(state.preset || '7d');
+        range = { start: iso(pair[0]), end: iso(pair[1]) };
+        setRange(range.start, range.end);
+      }
+      const s = range.start, e = range.end;
+      state.loading = true;
+      refreshBtns(true);
+
+      const startD = parseDay(s), endD = parseDay(e);
+      const len = Math.max(1, dayCount(startD, endD));
+      const prevEnd = addDays(startD, -1);
+      const prevStart = addDays(prevEnd, -(len - 1));
+
+      $('#rangeLabel').innerHTML = s === e
+        ? '统计 <b>' + esc(s) + '</b>'
+        : '<b>' + esc(s) + '</b> — <b>' + esc(e) + '</b> · 共 ' + len + ' 天';
+
+      try {
+        const tail = '&storeId=' + STORE_ID;
+        const sq = encodeURIComponent(s), eq = encodeURIComponent(e);
+        const [days, projects, stock, prevDays] = await Promise.all([
+          api('/admin/report/daily/range?start=' + sq + '&end=' + eq + tail) || [],
+          api('/admin/report/projects?start=' + sq + '&end=' + eq + tail) || [],
+          api('/admin/report/stock-turnover?start=' + sq + '&end=' + eq + tail) || [],
+          len > 1
+            ? api('/admin/report/daily/range?start=' + iso(prevStart) + '&end=' + iso(prevEnd) + tail) || []
+            : Promise.resolve(null)
+        ]);
+        state.days = days || [];
+        state.prevNet = prevDays ? prevDays.reduce((sum, d) => sum + num(d.netAmount), 0) : null;
+        state.loaded = true;
+        renderNotice();
+        renderSummary();
+        renderMix();
+        renderTrend();
+        renderProjects(projects || []);
+        renderStock(stock || []);
+      } catch (ex) {
+        toast(ex.message);
+        if (!state.loaded) renderError(ex.message);
+      } finally {
+        state.loading = false;
+        refreshBtns(false);
+      }
+    }
+
+    function renderError(msg) {
+      $('#reportSummary').innerHTML = '';
+      $('#mixNote').textContent = '';
+      $('#trendNote').textContent = '';
+      $('#projCount').textContent = '';
+      $('#projNote').textContent = '';
+      $('#stockCount').textContent = '';
+      $('#stockNote').textContent = '';
+      $('#payMix').innerHTML = emptyHtml('加载失败', msg, true);
+      $('#trendChart').innerHTML = emptyHtml('加载失败', msg, true);
+      $('#projects').innerHTML = emptyHtml('加载失败', msg, true);
+      $('#stock').innerHTML = emptyHtml('加载失败', msg, true);
+    }
+
+    /* ===================== 汇总 ===================== */
+    function total(field) {
+      return state.days.reduce((sum, d) => sum + num(d[field]), 0);
+    }
+    function deltaHtml(now, before) {
+      if (before == null || before === 0) return '';
+      const pct = (now - before) / Math.abs(before) * 100;
+      if (!isFinite(pct)) return '';
+      const sign = pct > 0 ? '+' : '';
+      return '较上期 <strong class="delta' + (pct < 0 ? ' down' : '') + '">' + icon('rise') + sign + pct.toFixed(1) + '%</strong>';
+    }
+    function renderNotice() {
+      $('#reportNotice').innerHTML = canMoney() ? ''
+        : '<div class="notice-box">' + icon('report') + '<span>当前账号不显示营业额，金额相关指标已隐藏。</span></div>';
+    }
+    function renderSummary() {
+      const el = $('#reportSummary'); if (!el) return;
+      const moneyOk = canMoney();
+      const net = total('netAmount'), pay = total('payAmount'), refund = total('refundAmount');
+      const orders = total('orderCount');
+      const openCount = total('memberCardOpenCount'), openAmount = total('memberCardOpenAmount');
+      const delta = moneyOk ? deltaHtml(net, state.prevNet) : '';
+      const netSub = moneyOk
+        ? (delta ? delta + ' · ' : '') + '收款 ' + money(pay) + (refund > 0 ? ' · 退款 ' + money(refund) : '')
+        : '当前账号不显示营业额';
+      const cards = [
+        { cls: 'k0', ico: 'wallet', label: '净收入', value: moneyOk ? currency(net) : '—', sub: netSub },
+        { cls: 'k1', ico: 'orders', label: '订单数', value: num(orders) + '<small>单</small>',
+          sub: moneyOk ? (orders > 0 ? '客单价 ' + money(net / orders) : '暂无成交') : '当前账号不显示营业额' },
+        { cls: 'k2', ico: 'card', label: '开卡', value: num(openCount) + '<small>张</small>',
+          sub: moneyOk ? '金额 ' + money(openAmount) : '—' },
+        { cls: 'k3', ico: 'refresh', label: '退款', value: moneyOk ? currency(refund) : '—',
+          sub: moneyOk ? (refund > 0 ? '需关注' : '无退款') : '当前账号不显示营业额' }
+      ];
+      el.innerHTML = cards.map((c) =>
+        '<div class="kpi ' + c.cls + '"><span class="kpi-ico">' + icon(c.ico) + '</span>'
+        + '<span class="kpi-label">' + esc(c.label) + '</span>'
+        + '<span class="kpi-value">' + c.value + '</span>'
+        + '<span class="kpi-sub">' + c.sub + '</span></div>').join('');
+    }
+
+    /* ===================== 支付方式 ===================== */
+    function renderMix() {
+      const box = $('#payMix'), note = $('#mixNote');
+      if (!canMoney()) {
+        note.textContent = '';
+        box.innerHTML = emptyHtml('当前账号不显示营业额', '支付方式占比需要金额权限');
+        return;
+      }
+      const rows = MIX.map((m) => ({ name: m.name, color: m.color, amount: total(m.key) }))
+        .filter((r) => r.amount > 0);
+      const sum = rows.reduce((s, r) => s + r.amount, 0);
+      note.textContent = sum > 0 ? '合计 ' + money(sum) : '';
+      if (!sum) {
+        box.innerHTML = emptyHtml('这段时间没有收款记录', '换个日期区间再试');
+        return;
+      }
+      const bar = rows.map((r) => {
+        const pct = r.amount / sum * 100;
+        return '<div class="mix-seg" style="width:' + pct.toFixed(3) + '%;background:' + r.color + '" title="'
+          + esc(r.name + ' ' + money(r.amount) + ' · ' + pct.toFixed(1) + '%') + '"></div>';
+      }).join('');
+      const legend = rows.map((r) => {
+        const pct = r.amount / sum * 100;
+        return '<div class="mix-item"><span class="mix-dot" style="background:' + r.color + '"></span>'
+          + '<span class="mix-name">' + esc(r.name) + '</span><span class="mix-amt">' + esc(money(r.amount)) + '</span>'
+          + '<span class="mix-pct">' + pct.toFixed(1) + '%</span></div>';
+      }).join('');
+      box.innerHTML = '<div class="mix-bar">' + bar + '</div><div class="mix-legend">' + legend + '</div>';
+    }
+
+    /* ===================== 每日净收入（自绘 SVG 折线图） ===================== */
+    function renderTrend() {
+      const box = $('#trendChart'), note = $('#trendNote');
+      const days = state.days || [];
+      if (!days.length) {
+        note.textContent = '';
+        box.innerHTML = emptyHtml('这段时间没有经营数据', '换个日期区间再试');
+        return;
+      }
+      if (!canMoney()) {
+        note.textContent = '';
+        box.innerHTML = emptyHtml('当前账号不显示营业额', '每日净收入需要金额权限');
+        return;
+      }
+      const values = days.map((d) => num(d.netAmount));
+      const max = Math.max.apply(null, values.concat([0]));
+      const avg = values.reduce((a, b) => a + b, 0) / values.length;
+      const best = Math.max.apply(null, values);
+      note.textContent = max > 0 ? '日均 ' + money(avg) + ' · 最高 ' + money(best) : '';
+
+      const cw = Math.max(300, Math.round(box.clientWidth || 640));
+      const W = cw, H = cw < 520 ? 196 : 224;
+      const L = cw < 520 ? 40 : 52, R = 12, T = 12, B = 26;
+      const w = W - L - R, h = H - T - B;
+      const n = values.length;
+      const yMax = max > 0 ? max : 1;
+      const px = (i) => L + (n <= 1 ? w / 2 : (i / (n - 1)) * w);
+      const py = (v) => T + h - (Math.max(v, 0) / yMax) * h;
+      const pts = values.map((v, i) => [px(i), py(v)]);
+      const line = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+      const base = (T + h).toFixed(1);
+      const area = n === 1 ? '' : line + ' L ' + px(n - 1).toFixed(1) + ' ' + base + ' L ' + px(0).toFixed(1) + ' ' + base + ' Z';
+      const grid = [0, 0.5, 1].map((p) => {
+        const gy = (T + h * (1 - p)).toFixed(1);
+        const label = max > 0 ? money(yMax * p) : (p === 0 ? money(0) : '');
+        return '<line x1="' + L + '" y1="' + gy + '" x2="' + (W - R) + '" y2="' + gy + '" stroke="#e9eef3" stroke-width="1"'
+          + (p === 0 ? '' : ' stroke-dasharray="3 4"') + '/>'
+          + (label ? '<text x="' + (L - 7) + '" y="' + (Number(gy) + 3.5).toFixed(1) + '" text-anchor="end" class="axis-text">' + esc(label) + '</text>' : '');
+      }).join('');
+      const step = Math.max(1, Math.ceil(n / (cw < 520 ? 4 : 7)));
+      const xLabels = days.map((d, i) => {
+        const show = i === 0 || i === n - 1 || i % step === 0;
+        if (!show) return '';
+        const anchor = i === 0 ? 'start' : (i === n - 1 ? 'end' : 'middle');
+        return '<text x="' + px(i).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="' + anchor + '" class="axis-text">' + esc(md(d.statDate)) + '</text>';
+      }).join('');
+      const dots = n <= 48
+        ? pts.map((p) => '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="3" fill="#fff" stroke="#3f6f96" stroke-width="2"/>').join('')
+        : '';
+      const bw = Math.max(4, w / Math.max(n, 1));
+      const hits = pts.map((p, i) => {
+        const d = days[i];
+        const tip = md(d.statDate) + ' · ' + money(values[i]) + ' · ' + num(d.orderCount) + ' 单';
+        const hx = Math.max(L, Math.min(W - R - bw, p[0] - bw / 2));
+        return '<rect x="' + hx.toFixed(1) + '" y="' + T + '" width="' + bw.toFixed(1) + '" height="' + h + '" fill="transparent"><title>' + esc(tip) + '</title></rect>';
+      }).join('');
+      box.innerHTML = '<svg class="trend-svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" role="img" aria-label="每日净收入趋势图">'
+        + '<defs><linearGradient id="trendFill" x1="0" y1="0" x2="0" y2="1">'
+        + '<stop offset="0" stop-color="#5c8cb3" stop-opacity=".26"/><stop offset="1" stop-color="#5c8cb3" stop-opacity=".02"/></linearGradient></defs>'
+        + grid
+        + (area ? '<path d="' + area + '" fill="url(#trendFill)"/>' : '')
+        + '<path d="' + line + '" fill="none" stroke="#3f6f96" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>'
+        + dots + xLabels + hits + '</svg>';
+    }
+
+    /* ===================== 项目销量 ===================== */
+    function renderProjects(rows) {
+      const box = $('#projects'), count = $('#projCount'), note = $('#projNote');
+      const list = (rows || []).slice().sort((a, b) => num(b.amount) - num(a.amount));
+      if (!list.length) {
+        count.textContent = '';
+        note.textContent = '';
+        box.innerHTML = emptyHtml('这段时间没有核销记录', '有项目核销后会出现在这里');
+        return;
+      }
+      const moneyOk = canMoney();
+      const sumAmount = list.reduce((s, r) => s + num(r.amount), 0);
+      const sumCount = list.reduce((s, r) => s + num(r.checkoutCount), 0);
+      const sumTimes = list.reduce((s, r) => s + num(r.totalTimes), 0);
+      count.textContent = String(list.length);
+      note.textContent = '核销 ' + sumCount + ' 笔';
+      const body = list.map((r, i) => {
+        const share = sumAmount > 0 ? num(r.amount) / sumAmount * 100 : 0;
+        return '<tr>'
+          + '<td><span class="rank' + (i === 0 ? ' top' : '') + '">' + (i + 1) + '</span>' + esc(r.projectName || '(未命名项目)') + '</td>'
+          + '<td class="num">' + num(r.checkoutCount) + '</td>'
+          + '<td class="num">' + num(r.totalTimes) + '</td>'
+          + '<td class="num">' + num(r.memberCount) + '</td>'
+          + '<td class="num">' + (moneyOk ? esc(money(r.amount)) : '—') + '</td>'
+          + '<td class="num">' + (moneyOk
+            ? '<span class="share-cell"><span class="share-bar"><i style="width:' + Math.min(100, share).toFixed(1) + '%"></i></span><b>' + share.toFixed(1) + '%</b></span>'
+            : '—') + '</td>'
+          + '</tr>';
+      }).join('');
+      const foot = '<tfoot><tr><td>合计</td><td class="num">' + sumCount + '</td><td class="num">' + sumTimes + '</td>'
+        + '<td class="num"></td><td class="num">' + (moneyOk ? esc(money(sumAmount)) : '—') + '</td>'
+        + '<td class="num">' + (moneyOk ? '100.0%' : '—') + '</td></tr></tfoot>';
+      box.innerHTML = '<table class="data-table"><thead><tr><th>项目</th><th class="num">核销笔数</th>'
+        + '<th class="num">服务次数</th><th class="num">会员数</th><th class="num">金额</th>'
+        + '<th class="num">占比</th></tr></thead><tbody>' + body + '</tbody>' + foot + '</table>';
+    }
+
+    /* ===================== 库存周转 ===================== */
+    function renderStock(rows) {
+      const box = $('#stock'), count = $('#stockCount'), note = $('#stockNote');
+      const list = rows || [];
+      if (!list.length) {
+        count.textContent = '';
+        note.textContent = '';
+        box.innerHTML = emptyHtml('没有需要统计的库存', '商品产生出入库后会出现在这里');
+        return;
+      }
+      const slow = list.filter((r) => r.turnoverDays == null || num(r.turnoverDays) > 90).length;
+      count.textContent = String(list.length);
+      note.textContent = slow > 0 ? slow + ' 个 SKU 周转偏慢' : '';
+      const body = list.map((r) => {
+        /* 区间内没出库时后端给 null，不能显示成 0 天，否则看着像当天就卖完了 */
+        const days = r.turnoverDays == null
+          ? '<span class="tag bad">未出库</span>'
+          : (num(r.turnoverDays) > 90
+            ? '<span class="tag warn">' + num(r.turnoverDays).toFixed(1) + ' 天</span>'
+            : num(r.turnoverDays).toFixed(1) + ' 天');
+        return '<tr>'
+          + '<td>' + esc(r.skuName || '(未命名 SKU)')
+          + (r.spuName ? '<span class="sub">' + esc(r.spuName) + '</span>' : '') + '</td>'
+          + '<td class="num">' + num(r.openingQuantity).toFixed(0) + '</td>'
+          + '<td class="num">' + num(r.inQuantity).toFixed(0) + '</td>'
+          + '<td class="num">' + num(r.outQuantity).toFixed(0) + '</td>'
+          + '<td class="num">' + num(r.closingQuantity).toFixed(0) + '</td>'
+          + '<td class="num">' + num(r.dailyOut).toFixed(2) + '</td>'
+          + '<td class="num">' + days + '</td>'
+          + '</tr>';
+      }).join('');
+      box.innerHTML = '<table class="data-table"><thead><tr><th>SKU</th><th class="num">期初</th>'
+        + '<th class="num">入库</th><th class="num">出库</th><th class="num">期末</th>'
+        + '<th class="num">日均出</th><th class="num">周转天数</th></tr></thead>'
+        + '<tbody>' + body + '</tbody></table>';
+    }
+
+    /* ===================== 区间切换 ===================== */
+    function initRange() {
+      const pair = presetRange(state.preset);
+      setRange(iso(pair[0]), iso(pair[1]));
+      syncSegs();
+      const onDate = () => {
+        const range = currentRange();
+        if (!range.start || !range.end) { toast('请选择完整的日期区间'); return; }
+        if (range.start > range.end) { toast('结束日期不能早于开始日期'); return; }
+        state.preset = matchPreset(range.start, range.end);
+        syncSegs();
+        load();
+      };
+      const a = $('#startDate'), b = $('#endDate');
+      if (a) a.addEventListener('change', onDate);
+      if (b) b.addEventListener('change', onDate);
+    }
+
+    document.addEventListener('click', (event) => {
+      if (document.body.classList.contains('menu-open')
+          && !event.target.closest('.sidebar') && !event.target.closest('#collapse')) {
+        document.body.classList.remove('menu-open');
+      }
+      const btn = event.target.closest('[data-action]'); if (!btn) return;
+      const action = btn.dataset.action;
+
+      if (action === 'collapse') {
+        if (window.matchMedia('(max-width: 980px)').matches) {
+          const open = document.body.classList.toggle('menu-open');
+          btn.setAttribute('aria-expanded', String(open));
+        } else {
+          const slim = document.body.classList.toggle('narrow');
+          btn.title = slim ? '展开菜单' : '收起菜单';
+          btn.setAttribute('aria-label', btn.title);
+          btn.setAttribute('aria-expanded', String(!slim));
+          MOXA.syncNavTitles();
+          try { localStorage.setItem('moxi.nav.narrow', slim ? '1' : '0'); } catch (e) {}
+        }
+      } else if (action === 'motion') motion(!animated);
+      else if (action === 'messages') messagesDrawer();
+      else if (action === 'profile') profileDrawer();
+      else if (action === 'preset') {
+        state.preset = btn.dataset.preset;
+        const pair = presetRange(state.preset);
+        setRange(iso(pair[0]), iso(pair[1]));
+        syncSegs();
+        load();
+      } else if (action === 'refresh') {
+        load().then(() => toast('已刷新'));
+      } else if (action === 'close') {
+        closeDrawer();
+      }
+    });
+
+    window.addEventListener('resize', debounce(() => {
+      if (state.loaded && state.days.length && canMoney()) renderTrend();
+    }, 160));
+
+    prefs.addEventListener('change', () => motion(!prefs.matches));
+
+    /* ---------- 启动 ---------- */
+    try {
+      if (localStorage.getItem('moxi.nav.narrow') === '1') {
+        document.body.classList.add('narrow');
+        MOXA.syncNavTitles();
+        const collapseBtn = $('#collapse');
+        collapseBtn.title = '展开菜单';
+        collapseBtn.setAttribute('aria-label', '展开菜单');
+        collapseBtn.setAttribute('aria-expanded', 'false');
+      }
+      const savedMotion = localStorage.getItem('moxi.motion');
+      if (savedMotion === 'on') animated = true;
+      else if (savedMotion === 'off') animated = false;
+    } catch (e) {}
+
+    motion(animated);
+
+    MOXA.initShell({ active: '/report.html' }).then(() => {
+      try {
+        const name = sessionStorage.getItem('moxi.cashier.name');
+        if (name) $('#ownerName').textContent = name;
+      } catch (e) {}
+      initRange();
+      load();
+    });
+
+    api('/admin/dashboard?days=7').then((d) => {
+      if (d && d.today && Number(d.today.pendingNoticeCount || 0) > 0) $('#bell').classList.add('notice');
+    }).catch(() => {});
+  })();
+  </script>
+</body>
+</html>

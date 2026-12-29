@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4f6f8">
+  <title>今日概览 · 艾灸养生店</title>
+  <link rel="icon" href="/assets/mark.svg">
+  <script src="/role-guard.js"></script>
+  <link rel="stylesheet" href="/moxa-sun.css">
+</head>
+<body>
+  <aside class="sidebar" aria-label="门店管理导航">
+    <div class="brand"><img src="/assets/mark.svg" width="41" height="41" alt=""><div>艾灸养生<small>MOXA WELLNESS</small></div></div>
+    <nav id="navigation" aria-label="主导航"></nav>
+  </aside>
+  <div class="shell">
+    <header>
+      <button class="square" id="collapse" data-action="collapse" title="收起菜单" aria-label="收起菜单" aria-expanded="true"><i data-icon="menu"></i></button>
+      <span class="divider"></span>
+      <span class="store"><i data-icon="store"></i>艾灸养生店</span><span class="demo">实时数据</span>
+      <div class="spacer"></div>
+      <button class="motion" id="motion" data-action="motion" role="switch" aria-checked="true">动效<span></span></button>
+      <button id="bell" data-action="messages" class="square" aria-label="待发消息" title="待发消息"><i data-icon="bell"></i></button>
+      <span class="divider"></span>
+      <button class="owner" data-action="profile" aria-label="我的门店"><img src="/assets/manager.svg" alt="" width="34" height="34"><b id="ownerName">店长</b><i data-icon="down"></i></button>
+    </header>
+    <main id="overview">
+      <div class="page-top">
+        <h1 id="heading">今日概览</h1>
+        <span id="date"><i data-icon="date"></i><time></time></span>
+        <div class="spacer"></div>
+        <button class="square" id="refresh" data-action="refresh" aria-label="刷新概览" title="刷新概览"><i data-icon="refresh"></i></button>
+        <button class="button" data-action="yesterday" id="switchDay"><i data-icon="left"></i>看昨天</button>
+        <button class="button primary" id="cashierBtn" data-action="cashier"><i data-icon="cashier"></i>去收银</button>
+      </div>
+      <section id="hero" aria-label="经营数据">
+        <div class="stats" id="stats">
+          <div class="stat"><div class="stat-label"><i data-icon="wallet"></i>今日实收</div><div class="value">—</div><div class="footnote">较昨日 —</div></div>
+          <div class="stat"><div class="stat-label"><i data-icon="coin"></i>净收入</div><div class="value">—</div><div class="footnote">已扣退款 —</div></div>
+          <div class="stat"><div class="stat-label"><i data-icon="orders"></i>今日单量</div><div class="value">—</div><div class="footnote">客单价 —</div></div>
+          <div class="stat"><div class="stat-label"><i data-icon="calendar"></i>今日预约</div><div class="value">—</div><div class="footnote">已到店 — 人</div></div>
+        </div>
+        <button id="meadow" data-action="breeze" aria-label="轻拂艾草" title="轻拂艾草"><canvas id="plants" aria-hidden="true"></canvas></button>
+      </section>
+      <div class="panels" id="panels">
+        <section class="panel chart-card" id="chartCard">
+          <div class="panel-title"><h2>净收入趋势</h2>
+            <div class="period" role="group" aria-label="统计周期">
+              <button id="week" data-span="7" aria-pressed="true">近 7 天</button><button id="month" data-span="30" aria-pressed="false">近 30 天</button>
+            </div>
+          </div>
+          <div class="legend"><span><b></b>净收入（元）</span><button data-action="compare" aria-pressed="true" id="compare" title="显示或隐藏上一周期"><b></b>上一周期</button></div>
+          <div id="plot" tabindex="0" role="slider" aria-label="每日净收入，左右方向键查看" aria-valuemin="1">
+            <svg aria-hidden="true" id="graph">
+              <defs><linearGradient id="shade" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#528fbe" stop-opacity=".27"/><stop offset="100%" stop-color="#72a6c9" stop-opacity=".015"/></linearGradient></defs>
+              <g id="axes"></g>
+              <path id="area" fill="url(#shade)"/><path id="past" fill="none" stroke="#cca070" stroke-width="2" stroke-dasharray="5 6" stroke-linecap="round"/>
+              <path id="revenue" fill="none" stroke="#487da6" stroke-width="3" stroke-linecap="round"/>
+              <g id="dots"></g>
+              <g id="cross" visibility="hidden"><line stroke="#6e9cbc" stroke-dasharray="4 4"/><circle r="11" fill="#5d8bb1" opacity=".2"/><circle r="5" stroke="#fff" stroke-width="2" fill="#315c80"/></g>
+            </svg>
+            <div id="tip" hidden></div>
+          </div>
+        </section>
+        <section class="panel schedule">
+          <div class="panel-title"><h2 id="scheduleTitle">今日预约</h2><span class="badge" id="count"></span><button class="more" data-action="bookings">查看全部<i data-icon="right"></i></button></div>
+          <div id="schedule"></div>
+        </section>
+        <section class="panel stock">
+          <div class="panel-title"><h2>补货提醒</h2><span class="badge" id="stockCount"></span><button class="more" data-action="stock">库存明细<i data-icon="right"></i></button></div>
+          <table><thead><tr><th>物品名称</th><th>当前库存</th><th>预警库存</th></tr></thead><tbody id="stock"></tbody></table>
+        </section>
+        <section class="panel inbox">
+          <div class="panel-title"><h2>待发消息</h2><span class="badge" id="noticeCount"></span><button class="more" data-action="messages">查看全部<i data-icon="right"></i></button></div>
+          <div id="inbox"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+  <dialog id="drawer" aria-labelledby="drawerHeading">
+    <div class="drawer-header"><h2 id="drawerHeading"></h2><button class="square" data-action="close" aria-label="关闭"><i data-icon="close"></i></button></div>
+    <div id="detail"></div>
+  </dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="/moxa-icons.js"></script>
+  <script src="/moxa.js"></script>
+  <script src="/moxa-breeze.js"></script>
+  <script src="/moxa-chart.js"></script>
+  <script>
+  'use strict';
+  (() => {
+    const { $, api, esc, num, fmt, money, currency, isoAt, maskPhone } = MOXA;
+    const state = { day: 0, span: 7, data: null, sales: [], dates: [] };
+    const prefs = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const ROLE_LABEL = { ADMIN: '店长', STORE_MANAGER: '店长', CASHIER: '收银员', THERAPIST: '技师' };
+    const APPT_STATUS = {
+      0: ['待确认', 2], 1: ['已确认', 2], 2: ['已到店', 1],
+      3: ['已完成', 0], 4: ['已取消', 0], 5: ['爽约', 0]
+    };
+    const NOTICE_TYPE = {
+      APPOINT_REMIND: ['预约提醒', 'clock'],
+      CARD_EXPIRE: ['次卡到期', 'calendar'],
+      CARD_EXHAUST: ['次数用尽', 'card']
+    };
+    let animated = !prefs.matches;
+    let toastTimer = null;
+    let closing = null;
+    let focusBooking = null;
+    let grass = null;
+    let graph = null;
+
+    const canMoney = () => !window.MOXI_ROLE || MOXI_ROLE.canSeeMoney();
+    const canCashier = () => !window.MOXI_ROLE || MOXI_ROLE.can('cashier.operate');
+    const clock = (t) => (t ? String(t).slice(0, 5) : '—');
+    const drawer = $('#drawer');
+
+    function fullDate(iso) {
+      if (!iso) return '';
+      const parts = String(iso).slice(0, 10).split('-').map(Number);
+      const wd = '日一二三四五六'[new Date(parts[0], parts[1] - 1, parts[2]).getDay()];
+      return parts[0] + '年' + parts[1] + '月' + parts[2] + '日　星期' + wd;
+    }
+
+    function statusMeta(s) { return APPT_STATUS[num(s)] || ['未知', 0]; }
+
+    const tag = (s) => {
+      const st = statusMeta(s);
+      return '<span class="status s' + st[1] + '">' + esc(st[0]) + '</span>';
+    };
+
+    function toast(message) {
+      const el = $('#toast'); clearTimeout(toastTimer);
+      el.textContent = message; el.classList.add('open');
+      toastTimer = setTimeout(() => el.classList.remove('open'), 2100);
+    }
+
+    function motion(enabled) {
+      animated = enabled;
+      document.documentElement.dataset.motion = enabled ? 'on' : 'off';
+      $('#motion').setAttribute('aria-checked', String(enabled));
+      if (graph) graph.setMotion(enabled);
+      if (grass) grass.setMotion(enabled);
+      if (!enabled) document.getAnimations().forEach((a) => a.cancel());
+      try { localStorage.setItem('moxi.motion', enabled ? 'on' : 'off'); } catch (e) {}
+    }
+
+    function effect(el, frames, duration) {
+      if (animated && el) el.animate(frames, { duration: duration || 300, easing: 'cubic-bezier(.2,.76,.3,1)' });
+    }
+
+    function stats() {
+      const d = state.data; if (!d) return;
+      const t = d.today || {}, y = d.yesterday || {};
+      const ok = canMoney();
+      const label = state.day ? '昨日' : '今日';
+      const prevWord = state.day ? '前日' : '昨日';
+      const cash = num(t.payAmount), prev = num(y.payAmount);
+      let delta = '较' + prevWord + ' —';
+      if (ok && prev > 0) {
+        const pct = ((cash - prev) / prev) * 100;
+        delta = '较' + prevWord + '<b>' + (pct >= 0 ? icon('rise') : '↘') + Math.abs(pct).toFixed(1) + '%</b>';
+      }
+      const orders = num(t.orderCount);
+      const list = [
+        ['wallet', label + '实收', ok ? currency(t.payAmount) : '—', ok ? delta : '当前账号不显示营业额'],
+        ['coin', '净收入', ok ? currency(t.netAmount) : '—', '已扣退款 ' + (ok ? money(t.refundAmount) : '—')],
+        ['orders', label + '单量', fmt(orders) + '<small> 单</small>', '客单价 ' + (ok && orders ? money(cash / orders) : '—')],
+        ['calendar', label + '预约', fmt(num(t.appointmentCount)) + '<small>人</small>', '已到店 ' + fmt(num(t.arrivalCount)) + ' 人']
+      ];
+      $('#stats').innerHTML = list.map(([ico, text, value, note]) =>
+        '<div class="stat"><div class="stat-label">' + icon(ico) + esc(text) + '</div>'
+        + '<div class="value">' + value + '</div><div class="footnote">' + note + '</div></div>').join('');
+    }
+
+    function entries(list) {
+      return list.map((a) => {
+        const st = statusMeta(a.status);
+        return '<button class="entry s' + st[1] + '" data-action="booking" data-id="' + esc(a.id) + '">'
+          + '<time>' + esc(clock(a.startTime)) + '</time><i></i>'
+          + '<strong>' + esc(maskPhone(a.memberPhone)) + '</strong>'
+          + '<span class="project">' + esc(a.projectName || '—') + '</span>'
+          + tag(a.status) + '</button>';
+      }).join('');
+    }
+
+    function mailRows(list) {
+      return list.map((n) => {
+        const nt = NOTICE_TYPE[n.noticeType] || [n.noticeType || '消息', 'message'];
+        return '<button class="mail" data-action="mail" data-id="' + esc(n.id) + '">'
+          + '<span class="mail-icon">' + icon(nt[1]) + '</span>'
+          + '<strong>' + esc(n.title || nt[0]) + '</strong>'
+          + '<small>' + esc(nt[0]) + ' · ' + esc(maskPhone(n.memberPhone)) + '</small>'
+          + icon('right') + '</button>';
+      }).join('');
+    }
+
+    function render() {
+      const d = state.data; if (!d) return;
+      const t = d.today || {};
+      const when = state.day ? '昨日' : '今日';
+      const ok = canMoney();
+      document.title = when + '概览 · 艾灸养生店';
+      $('#heading').textContent = when + '概览';
+      $('#date time').textContent = fullDate(d.date);
+      $('#switchDay').innerHTML = state.day ? '回今天' + icon('right') : icon('left') + '看昨天';
+      $('#scheduleTitle').textContent = when + '预约';
+      $('#count').textContent = fmt(num(t.appointmentCount));
+      $('#stockCount').textContent = fmt(num(t.lowStockCount));
+      $('#noticeCount').textContent = fmt(num(t.pendingNoticeCount));
+      $('#bell').classList.toggle('notice', num(t.pendingNoticeCount) > 0);
+      $('#cashierBtn').hidden = !canCashier();
+      $('#chartCard').hidden = !ok;
+      $('#panels').classList.toggle('no-chart', !ok);
+
+      const list = d.appointments || [];
+      $('#schedule').innerHTML = list.length
+        ? entries(list.slice(0, 5))
+        : '<p class="empty-note">' + when + '没有预约，可到预约管理安排。</p>';
+
+      const low = d.lowStock || [];
+      $('#stock').innerHTML = low.length
+        ? low.map((s) => '<tr><td>' + esc(s.skuName) + '</td><td>' + esc(MOXA.qty(s.quantity))
+            + '</td><td>' + esc(MOXA.qty(s.warnStock)) + '</td></tr>').join('')
+        : '<tr><td colspan="3">库存正常，都在预警线以上</td></tr>';
+
+      const notices = d.pendingNotices || [];
+      $('#inbox').innerHTML = notices.length
+        ? mailRows(notices.slice(0, 5))
+        : '<p class="empty-note">没有待发消息，队列是空的。</p>';
+
+      stats();
+      if (ok && graph) graph.set(state.span, 0);
+    }
+
+    async function load(showLoading) {
+      if (showLoading) {
+        $('#schedule').innerHTML = '<p class="empty-note">正在加载…</p>';
+        $('#inbox').innerHTML = '<p class="empty-note">正在加载…</p>';
+        $('#stock').innerHTML = '<tr><td colspan="3">正在加载…</td></tr>';
+      }
+      const span = state.span;
+      const curDate = isoAt(state.day);
+      const prevDate = isoAt(state.day + span);
+      try {
+        const results = await Promise.all([
+          api('/admin/dashboard?days=' + span + '&date=' + curDate),
+          api('/admin/dashboard?days=' + span + '&date=' + prevDate)
+        ]);
+        const cur = results[0], prev = results[1];
+        state.data = cur;
+        const curAmts = ((cur.trend && cur.trend.amounts) || []).map(num).reverse();
+        const prevAmts = ((prev && prev.trend && prev.trend.amounts) || []).map(num).reverse();
+        state.sales = curAmts.concat(prevAmts);
+        state.dates = ((cur.trend && cur.trend.dates) || []).slice().reverse().map((x) => String(x).replace('-', '/'))
+          .concat(((prev && prev.trend && prev.trend.dates) || []).slice().reverse().map((x) => String(x).replace('-', '/')));
+        render();
+      } catch (e) {
+        toast('加载失败：' + e.message);
+        if (!state.data) {
+          $('#schedule').innerHTML = '<p class="empty-note">加载失败：' + esc(e.message) + '</p>';
+        }
+      }
+    }
+
+    async function refresh() {
+      effect($('#refresh .ico'), [{ transform: 'rotate(0)' }, { transform: 'rotate(360deg)' }], 520);
+      await load(false);
+      toast('已刷新');
+    }
+
+    /* ---------- 右侧抽屉 ---------- */
+    function openDrawer(title, content) {
+      clearTimeout(closing); drawer.classList.remove('leaving');
+      $('#drawerHeading').textContent = title; $('#detail').innerHTML = content;
+      if (!drawer.open) drawer.showModal();
+      else { const btn = drawer.querySelector('[data-action="close"]'); if (btn) btn.focus(); }
+      drawer.scrollTop = 0;
+    }
+
+    function closeDrawer() {
+      if (!drawer.open || drawer.classList.contains('leaving')) return;
+      const finish = () => { drawer.close(); drawer.classList.remove('leaving'); };
+      if (!animated) { finish(); return; }
+      drawer.classList.add('leaving'); closing = setTimeout(finish, 205);
+    }
+
+    drawer.addEventListener('cancel', (e) => { e.preventDefault(); closeDrawer(); });
+    drawer.addEventListener('click', (e) => {
+      if (e.target === drawer && e.clientX < drawer.getBoundingClientRect().left) closeDrawer();
+    });
+
+    const info = (label, value) => '<div class="info"><span>' + label + '</span><strong>' + value + '</strong></div>';
+    const actionButton = (act, text) => '<button class="button primary" data-action="' + act + '">' + text + '</button>';
+
+    function duration(a) {
+      if (!a.startTime || !a.endTime) return '—';
+      const s = String(a.startTime).split(':').map(Number);
+      const e = String(a.endTime).split(':').map(Number);
+      const mins = (e[0] * 60 + e[1]) - (s[0] * 60 + s[1]);
+      return mins > 0 ? mins + ' 分钟' : '—';
+    }
+
+    function booking(id, fromList) {
+      const list = (state.data && state.data.appointments) || [];
+      focusBooking = list.find((x) => String(x.id) === String(id)) || null;
+      if (!focusBooking) return;
+      const a = focusBooking, status = num(a.status);
+      let action = '';
+      if (status === 0) action = actionButton('confirm', '确认预约');
+      else if (status === 1) action = actionButton('arrive', '确认到店');
+      openDrawer('预约详情',
+        '<h3>' + esc(maskPhone(a.memberPhone)) + tag(a.status) + '</h3>'
+        + info('预约时间', esc(fullDate(state.data.date) + '　' + clock(a.startTime)))
+        + info('预约项目', esc(a.projectName || '—'))
+        + info('服务人员', esc(a.therapistName || '待安排'))
+        + info('服务时长', esc(duration(a)))
+        + action
+        + (fromList ? '<button class="button" data-action="bookings">返回预约列表</button>' : ''));
+    }
+
+    async function updateAppointment(id, action) {
+      const a = focusBooking && String(focusBooking.id) === String(id) ? focusBooking : null;
+      const who = a ? maskPhone(a.memberPhone) : '会员';
+      try {
+        await api('/admin/appointments/' + encodeURIComponent(id) + '/' + action, { method: 'POST' });
+        closeDrawer();
+        toast(action === 'arrive' ? who + ' 已到店，预约状态已更新' : who + ' 的预约已确认');
+        await load(false);
+      } catch (e) {
+        toast(e.message);
+      }
+    }
+
+    function bookingsDrawer() {
+      const list = (state.data && state.data.appointments) || [];
+      openDrawer((state.day ? '昨日' : '今日') + '预约 · ' + list.length + ' 人',
+        list.length ? entries(list) : '<p class="empty-note">当天没有预约。</p>');
+    }
+
+    function stockDrawer() {
+      const d = state.data; const list = (d && d.lowStock) || [];
+      const total = num(d && d.today && d.today.lowStockCount);
+      openDrawer('库存明细',
+        '<p>以下 ' + fmt(total) + ' 件物品低于预警库存。</p>'
+        + (list.length
+          ? '<table><thead><tr><th>物品名称</th><th>当前库存</th><th>预警库存</th></tr></thead><tbody>'
+            + list.map((s) => '<tr><td>' + esc(s.skuName) + '</td><td>' + esc(MOXA.qty(s.quantity))
+              + '</td><td>' + esc(MOXA.qty(s.warnStock)) + '</td></tr>').join('') + '</tbody></table>'
+          : '<p>库存正常，都在预警线以上。</p>')
+        + (total > list.length ? '<p>仅列出前 ' + list.length + ' 件，完整清单见库存管理。</p>' : '')
+        + '<a class="button" href="/inventory.html">去库存管理</a>');
+    }
+
+    function messagesDrawer() {
+      const d = state.data; const list = (d && d.pendingNotices) || [];
+      const total = num(d && d.today && d.today.pendingNoticeCount);
+      openDrawer('待发消息 · ' + fmt(total) + ' 条',
+        (list.length ? mailRows(list) : '<p class="empty-note">没有待发消息。</p>')
+        + (total > list.length ? '<p>仅列出最近 ' + list.length + ' 条，完整清单见消息中心。</p>' : '')
+        + '<a class="button" href="/notices.html">查看全部消息</a>');
+    }
+
+    function mailDetail(id) {
+      const list = (state.data && state.data.pendingNotices) || [];
+      const n = list.find((x) => String(x.id) === String(id));
+      if (!n) return;
+      const nt = NOTICE_TYPE[n.noticeType] || [n.noticeType || '消息', 'message'];
+      openDrawer(nt[0],
+        '<h3>' + esc(n.title || nt[0]) + '</h3>'
+        + info('消息类型', esc(nt[0]))
+        + info('会员', esc(maskPhone(n.memberPhone)))
+        + info('发送状态', '待发送')
+        + '<a class="button" href="/notices.html">查看全部消息</a>');
+    }
+
+    function profileDrawer() {
+      let role = '店长';
+      try { role = ROLE_LABEL[sessionStorage.getItem('moxi.cashier.role')] || '店长'; } catch (e) {}
+      openDrawer('我的门店',
+        info('当前门店', '艾灸养生店')
+        + info('当前身份', esc(role))
+        + info('数据来源', '实时数据')
+        + '<a class="button" href="/store.html">门店资料</a>'
+        + '<button class="button" data-action="logout">退出登录</button>');
+    }
+
+    /* ---------- 交互 ---------- */
+    document.addEventListener('click', (event) => {
+      if (document.body.classList.contains('menu-open')
+          && !event.target.closest('.sidebar') && !event.target.closest('#collapse')) {
+        document.body.classList.remove('menu-open');
+      }
+      const btn = event.target.closest('button'); if (!btn) return;
+      const action = btn.dataset.action;
+      const id = btn.dataset.id;
+      const range = btn.dataset.span;
+      if (range) {
+        if (+range !== state.span) { state.span = +range; load(false); }
+        return;
+      }
+      if (action === 'collapse') {
+        if (window.matchMedia('(max-width: 980px)').matches) {
+          const open = document.body.classList.toggle('menu-open');
+          btn.setAttribute('aria-expanded', String(open));
+        } else {
+          const slim = document.body.classList.toggle('narrow');
+          btn.title = slim ? '展开菜单' : '收起菜单';
+          btn.setAttribute('aria-label', btn.title);
+          btn.setAttribute('aria-expanded', String(!slim));
+          MOXA.syncNavTitles();
+          try { localStorage.setItem('moxi.nav.narrow', slim ? '1' : '0'); } catch (e) {}
+        }
+      } else if (action === 'motion') motion(!animated);
+      else if (action === 'breeze') {
+        if (animated && grass) grass.gust(); else toast('动效已关闭，可在右上角开启');
+      } else if (action === 'refresh') refresh();
+      else if (action === 'yesterday') {
+        state.day = 1 - state.day;
+        load(false);
+        effect($('#stats'), [{ opacity: .5, transform: 'translateY(' + (state.day ? -6 : 6) + 'px)' }, { opacity: 1, transform: 'none' }]);
+      } else if (action === 'compare') { if (graph) graph.toggle(); }
+      else if (action === 'bookings') bookingsDrawer();
+      else if (action === 'booking') booking(id, drawer.contains(btn));
+      else if (action === 'arrive') updateAppointment(id, 'arrive');
+      else if (action === 'confirm') updateAppointment(id, 'confirm');
+      else if (action === 'stock') stockDrawer();
+      else if (action === 'messages') messagesDrawer();
+      else if (action === 'mail') mailDetail(id);
+      else if (action === 'close') closeDrawer();
+      else if (action === 'profile') profileDrawer();
+      else if (action === 'cashier') location.href = '/cashier.html';
+    });
+
+    prefs.addEventListener('change', () => motion(!prefs.matches));
+
+    /* ---------- 启动 ---------- */
+    try {
+      if (localStorage.getItem('moxi.nav.narrow') === '1') {
+        document.body.classList.add('narrow');
+        MOXA.syncNavTitles();
+        const collapseBtn = $('#collapse');
+        collapseBtn.title = '展开菜单';
+        collapseBtn.setAttribute('aria-label', '展开菜单');
+        collapseBtn.setAttribute('aria-expanded', 'false');
+      }
+      const savedMotion = localStorage.getItem('moxi.motion');
+      if (savedMotion === 'on') animated = true;
+      else if (savedMotion === 'off') animated = false;
+    } catch (e) {}
+
+    grass = createBreeze($('#plants'));
+    graph = createChart({
+      sales: () => state.sales,
+      dateAt: (i) => state.dates[i] || '',
+      format: (v, decimals) => fmt(v, decimals || 0)
+    });
+    motion(animated);
+
+    // 首帧前按当天日期与缓存权限占位，避免数据回来时页头与指标跳动
+    $('#date time').textContent = fullDate(isoAt(0));
+    $('#switchDay').innerHTML = icon('left') + '看昨天';
+    $('#cashierBtn').hidden = !canCashier();
+
+    MOXA.initShell({ active: '/index.html' }).then(() => {
+      try {
+        const name = sessionStorage.getItem('moxi.cashier.name');
+        if (name) $('#ownerName').textContent = name;
+      } catch (e) {}
+      return load(true);
+    });
+  })();
+  </script>
+</body>
+</html>

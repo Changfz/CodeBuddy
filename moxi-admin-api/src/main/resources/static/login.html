@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#061d1b">
+  <title>登录 · 艾灸养生</title>
+  <link rel="icon" href="/login/assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/login/styles.css">
+  <script defer src="/login/script.js"></script>
+  <script defer src="/login/assets/portrait.js"></script>
+  <script defer src="/login/scene.js"></script>
+</head>
+<body>
+  <main class="login-page">
+    <div class="sky" aria-hidden="true">
+      <img class="mist" src="/login/assets/mist.webp" alt="">
+      <canvas id="embers"></canvas>
+    </div>
+    <header class="topbar">
+      <div class="identity">
+        <img src="/login/assets/mark.svg" alt="" width="54" height="54">
+        <div><span>艾灸养生</span><small lang="en">MOXA WELLNESS</small></div>
+      </div>
+      <button class="motion" type="button" id="motion" aria-pressed="true" aria-label="页面动效">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 10v4m5-8v12m5-15v18m5-15v12m5-8v4"/></svg>
+        <span>动效开启</span>
+      </button>
+    </header>
+
+    <section class="artwork" aria-hidden="true">
+      <div class="stage">
+        <canvas id="halo" width="1760" height="1680"></canvas>
+        <div class="portrait"><canvas id="body3d"></canvas><canvas id="channels"></canvas></div>
+        <div class="point point-fengchi">风池</div>
+        <div class="point point-dazhui">大椎</div>
+        <div class="point point-jianjing">肩井</div>
+      </div>
+      <p class="verse"><i></i>一炷艾香<span>，</span>温养身心<i></i></p>
+    </section>
+    <img class="silk" src="/login/assets/silk.webp" alt="" aria-hidden="true">
+
+    <section class="login-card" aria-labelledby="login-title">
+      <h1 id="login-title"><i aria-hidden="true"></i>欢迎回来<i aria-hidden="true"></i></h1>
+      <p class="subtitle">登录艾灸养生门店管理</p>
+      <form id="loginForm" novalidate method="post">
+        <div class="field">
+          <label for="account">账号</label>
+          <div class="control">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4"/><path d="M4.5 21v-1.5c0-3.5 3.2-5.5 7.5-5.5s7.5 2 7.5 5.5V21"/></svg>
+            <input id="account" name="account" autocomplete="username" placeholder="请输入账号" autocapitalize="none" spellcheck="false" required aria-describedby="message">
+          </div>
+        </div>
+        <div class="field">
+          <label for="password">密码</label>
+          <div class="control">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 4.5v2.3"/></svg>
+            <input id="password" name="password" type="password" autocomplete="current-password" placeholder="请输入密码" required aria-describedby="message">
+            <button class="eye" id="togglePassword" type="button" aria-label="显示密码" aria-controls="password">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.2 10-6.2S22 12 22 12s-3.6 6.2-10 6.2S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3l18 18"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="options">
+          <label class="remember"><input type="checkbox" id="remember"><span>记住账号</span></label>
+          <button id="forgot" type="button">忘记密码？</button>
+        </div>
+        <button class="submit" type="submit" id="submitButton" disabled>
+          <span>登录</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h17m-6-6 6 6-6 6"/></svg>
+        </button>
+        <p role="status" id="message" aria-live="polite"><noscript>请启用 JavaScript 后使用登录功能</noscript></p>
+      </form>
+    </section>
+    <footer>© 2026 艾灸养生<span></span>门店管理系统</footer>
+  </main>
+  <dialog id="help" aria-labelledby="helpTitle">
+    <h2 id="helpTitle">忘记密码？</h2>
+    <p>请联系门店管理员核对账号并重置密码。重置后，使用新密码登录。</p>
+    <form method="dialog"><button class="submit">返回登录</button></form>
+  </dialog>
+</body>
+</html>

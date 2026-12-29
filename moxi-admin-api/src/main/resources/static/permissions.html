@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4f6f8">
+  <title>权限维护 · 艾灸养生店</title>
+  <link rel="icon" href="/assets/mark.svg">
+  <script src="/role-guard.js"></script>
+  <link rel="stylesheet" href="/moxa-sun.css">
+  <style>
+    /* ===== 权限维护 · 权限矩阵版式：角色列 × 分组行 × 勾选矩阵，区别于名册与规则卡 ===== */
+    .page-top {min-width:0}
+    .page-actions {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+    /* 权限摘要 */
+    .ledger {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));min-width:0;padding:15px 10px;background:#fff;border:1px solid #e6ecf0;border-radius:16px;box-shadow:0 3px 12px #2f425604,0 1px 2px #2f425604}
+    .ledger:empty {display:none}
+    .sum-cell {position:relative;display:grid;grid-template-columns:38px minmax(0,1fr);column-gap:12px;align-items:center;padding:3px 20px 3px 22px;min-width:0}
+    .sum-cell + .sum-cell:before {content:"";position:absolute;left:0;top:5px;bottom:5px;width:1px;background:linear-gradient(transparent,#a8b6c380 18%,#a8b6c380 82%,transparent)}
+    .sum-ico {grid-column:1;grid-row:1/4;width:38px;height:38px;border-radius:11px;display:grid;place-items:center}
+    .sum-ico .ico {width:19px;height:19px}
+    .sum-cell.s0 .sum-ico {background:#eaf2f9;color:#416f97}
+    .sum-cell.s1 .sum-ico {background:#e9f4f0;color:#3f7458}
+    .sum-cell.s2 .sum-ico {background:#fbf3e6;color:#93602c}
+    .sum-label {grid-column:2;font-size:12.5px;color:var(--muted);letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .sum-value {grid-column:2;font-size:clamp(21px,1.9vw,26px);font-weight:620;letter-spacing:-.2px;line-height:1.28;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+    .sum-sub {grid-column:2;font-size:12px;color:var(--subtle);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+    /* 提示条 */
+    .notice-box {display:flex;align-items:flex-start;gap:10px;min-width:0;padding:12px 15px;border:1px solid #e6ecf0;border-radius:12px;background:#f7fafc;color:var(--muted);font-size:13px;line-height:1.7}
+    .notice-box > .ico {width:16px;height:16px;flex:none;margin-top:3px;color:#6c8ba6}
+
+    /* 面板 */
+    .matrix-panel {min-width:0;padding-bottom:16px}
+    .panel-title .badge {font-weight:500}
+    .panel-title .badge b {font-weight:650}
+    .matrix-hint {min-width:0;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-left:auto}
+
+    /* 矩阵容器：横向滚动，首列吸附 */
+    .matrix-wrap {margin-top:12px;min-width:0;overflow-x:auto;border:1px solid #e6ecf0;border-radius:13px;background:#fff;-webkit-overflow-scrolling:touch}
+    .matrix {width:100%;min-width:600px;border-collapse:separate;border-spacing:0;font-size:13px}
+    .matrix thead th {background:#f6f8fa;font-weight:550;font-size:12.5px;color:#4d6275;text-align:center;padding:10px 6px;border-bottom:1px solid var(--hair);white-space:nowrap;letter-spacing:.2px}
+    .matrix thead th.corner {position:sticky;left:0;z-index:3;text-align:left;padding-left:16px;color:var(--muted);box-shadow:1px 0 0 var(--hair)}
+    .matrix thead th small {display:block;margin-top:1px;font-size:10.5px;font-weight:400;color:#95a3b0}
+    .group-row th {padding:9px 16px;text-align:left;background:#f4f7fa;color:#3f5b75;font-size:12.5px;font-weight:600;letter-spacing:.3px;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair)}
+    .group-row:first-child th {border-top:0}
+    .group-row em {margin-left:7px;font-style:normal;font-weight:400;font-size:11.5px;color:#8b9aa8}
+    .perm-row th[scope="row"] {position:sticky;left:0;z-index:1;background:#fff;text-align:left;font-weight:400;padding:10px 14px 10px 16px;border-bottom:1px solid #eef2f5;box-shadow:1px 0 0 var(--hair);min-width:220px;vertical-align:middle}
+    .perm-row td {border-bottom:1px solid #eef2f5;text-align:center;padding:8px 6px;min-width:92px;background:#fff;vertical-align:middle}
+    .perm-row:last-child th[scope="row"],.perm-row:last-child td {border-bottom:0}
+    .perm-row:hover th[scope="row"],.perm-row:hover td {background:#fafcfd}
+    .perm-row td.on {background:#f3f9fd}
+    .perm-row.dirty th[scope="row"] {box-shadow:inset 3px 0 0 #c99a5b,1px 0 0 var(--hair)}
+    .perm-row.dirty .perm-name {color:#8a5a22}
+    .perm-name {display:block;font-size:13.5px;font-weight:550;color:var(--ink);line-height:1.45}
+    .perm-code {display:inline-block;margin-top:3px;font-size:11.5px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#7d8d9c;background:#f4f7f9;border-radius:5px;padding:1px 5px;overflow-wrap:anywhere}
+    .perm-note {display:block;margin-top:3px;font-size:12px;color:var(--subtle);line-height:1.55;overflow-wrap:anywhere}
+
+    /* 自绘勾选 */
+    .tick {position:relative;display:inline-grid;place-items:center;cursor:pointer;vertical-align:middle}
+    .tick input {position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+    .tick input:disabled {cursor:not-allowed}
+    .box {width:20px;height:20px;border-radius:6px;border:1.5px solid #cdd8e0;background:#fff;display:grid;place-items:center;color:#fff;transition:background .15s,border-color .15s}
+    .box svg {width:11px;height:11px;opacity:0;transform:scale(.6);transition:opacity .14s,transform .16s var(--ease)}
+    .tick input:checked + .box {background:#4f7da0;border-color:#4f7da0}
+    .tick input:checked + .box svg {opacity:1;transform:none}
+    .tick input:focus-visible + .box {box-shadow:0 0 0 3px #4e7faa33}
+    .tick input:disabled + .box {background:#f1f4f7;border-color:#dbe3ea}
+    .tick input:disabled:checked + .box {background:#9db3c6;border-color:#9db3c6}
+
+    /* 空态 / 加载 / 失败 */
+    .state-box {display:flex;flex-direction:column;align-items:center;gap:6px;padding:46px 16px;text-align:center;color:var(--muted)}
+    .state-box .ico {width:36px;height:36px;color:#b9c7d2;stroke-width:1.3;margin-bottom:2px}
+    .state-box b {color:var(--ink);font-weight:550;font-size:14px}
+    .state-box p {font-size:13px;line-height:1.7}
+    .state-box .button {margin-top:10px}
+
+    @media (max-width:980px) {
+      .page-actions {width:100%;justify-content:flex-end}
+    }
+    @media (max-width:760px) {
+      .ledger {grid-template-columns:1fr;padding:6px}
+      .sum-cell {padding:12px}
+      .sum-cell + .sum-cell:before {display:none}
+      .sum-cell + .sum-cell {border-top:1px solid var(--hair)}
+      .matrix-hint {display:none}
+      .panel-title {flex-wrap:wrap}
+    }
+    @media (max-width:560px) {
+      .drawer-header {padding:14px 14px 14px 18px}
+      header .store {display:none}
+    }
+    @media (max-width:420px) {
+      .matrix {min-width:520px}
+      .perm-row th[scope="row"] {min-width:176px;padding-left:13px}
+      .page-actions .button {flex:1 1 auto}
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar" aria-label="门店管理导航">
+    <div class="brand"><img src="/assets/mark.svg" width="41" height="41" alt=""><div>艾灸养生<small>MOXA WELLNESS</small></div></div>
+    <nav id="navigation" aria-label="主导航"></nav>
+  </aside>
+  <div class="shell">
+    <header>
+      <button class="square" id="collapse" data-action="collapse" title="收起菜单" aria-label="收起菜单" aria-expanded="true"><i data-icon="menu"></i></button>
+      <span class="divider"></span>
+      <span class="store"><i data-icon="store"></i>艾灸养生店</span><span class="demo">实时数据</span>
+      <div class="spacer"></div>
+      <button class="motion" id="motion" data-action="motion" role="switch" aria-checked="true">动效<span></span></button>
+      <button id="bell" data-action="messages" class="square" aria-label="待发消息" title="待发消息"><i data-icon="bell"></i></button>
+      <span class="divider"></span>
+      <button class="owner" data-action="profile" aria-label="我的门店"><img src="/assets/manager.svg" alt="" width="34" height="34"><b id="ownerName">店长</b><i data-icon="down"></i></button>
+    </header>
+    <main id="view">
+      <div class="page-top">
+        <h1>权限维护</h1>
+        <div class="spacer"></div>
+        <div class="page-actions">
+          <button class="square" data-action="refresh" title="刷新权限矩阵" aria-label="刷新权限矩阵"><i data-icon="refresh"></i></button>
+          <button class="button" id="resetBtn" data-action="reset" hidden>恢复默认</button>
+          <button class="button primary" id="saveBtn" data-action="save" hidden disabled>保存</button>
+        </div>
+      </div>
+      <section class="ledger" id="permSummary" aria-label="权限摘要">
+        <div class="sum-cell s0"><span class="sum-ico"><i data-icon="list"></i></span><span class="sum-label">权限项</span><span class="sum-value">—<small>项</small></span><span class="sum-sub">接口与页面共用同一套码</span></div>
+        <div class="sum-cell s1"><span class="sum-ico"><i data-icon="users"></i></span><span class="sum-label">可调角色</span><span class="sum-value">—<small>个</small></span><span class="sum-sub">总部管理员固定全部</span></div>
+        <div class="sum-cell s2"><span class="sum-ico"><i data-icon="clock"></i></span><span class="sum-label">无人可用</span><span class="sum-value">—<small>项</small></span><span class="sum-sub">正在统计…</span></div>
+      </section>
+      <div class="notice-box" id="readonlyNote" hidden><i data-icon="clock"></i><span>当前账号只能查看权限配置，修改需要店长操作。</span></div>
+      <div class="notice-box"><i data-icon="gear"></i><span>勾掉一项，对应菜单会从该角色的侧栏消失，接口也会立即拒绝。总部管理员的权限固定为全部、不可修改——能改它等于把自己锁在门外。保存后下一个请求就生效，不用重新登录。</span></div>
+      <section class="panel matrix-panel">
+        <div class="panel-title"><h2>权限矩阵</h2><span class="badge" id="countLabel">—</span><span class="matrix-hint" id="matrixHint">保存后下一个请求就生效</span></div>
+        <div id="groups"><div class="state-box"><b>正在读取…</b><p>权限目录与角色矩阵</p></div></div>
+      </section>
+    </main>
+  </div>
+  <dialog id="drawer" aria-labelledby="drawerHeading">
+    <div class="drawer-header"><h2 id="drawerHeading"></h2><button class="square" data-action="close" aria-label="关闭"><i data-icon="close"></i></button></div>
+    <div id="detail"></div>
+  </dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="/moxa-icons.js"></script>
+  <script src="/moxa.js"></script>
+  <script>
+  'use strict';
+  (() => {
+    const { $, $$, api, esc, num } = MOXA;
+    const GROUP_ORDER = ['门店', '客户', '经营', '系统'];
+    const RANK = { STORE_MANAGER: 0, CASHIER: 1, THERAPIST: 2, ADMIN: 9 };
+    const ROLE_LABEL = { ADMIN: '店长', STORE_MANAGER: '店长', CASHIER: '收银员', THERAPIST: '技师' };
+    const NOTICE_TYPE = {
+      APPOINT_REMIND: ['预约提醒', 'clock'],
+      CARD_EXPIRE: ['次卡到期', 'calendar'],
+      CARD_EXHAUST: ['次数用尽', 'card']
+    };
+    const CHECK = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.4 6.2l2.3 2.3 4.9-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    const rankOf = (code) => { const r = RANK[code]; return r == null ? 5 : r; };
+    const sameSet = (a, b) => {
+      if (!a || !b || a.size !== b.size) return false;
+      for (const x of a) if (!b.has(x)) return false;
+      return true;
+    };
+    const state = { catalog: [], roles: [], saved: {}, draft: {}, stats: null, loading: false };
+    const canEdit = () => !window.MOXI_ROLE || MOXI_ROLE.can('permission.manage');
+
+    /* ---------- 提示 / 抽屉（清养版外壳的本地实现） ---------- */
+    const prefs = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let animated = !prefs.matches;
+    let toastTimer = null;
+    let closing = null;
+
+    function toast(msg) {
+      const el = $('#toast'); if (!el) return;
+      clearTimeout(toastTimer);
+      el.textContent = String(msg == null ? '' : msg);
+      el.classList.add('open');
+      toastTimer = setTimeout(() => el.classList.remove('open'), 2200);
+    }
+
+    const drawer = $('#drawer');
+    function openDrawer(title, content) {
+      clearTimeout(closing); drawer.classList.remove('leaving');
+      $('#drawerHeading').textContent = title;
+      $('#detail').innerHTML = content;
+      if (!drawer.open) drawer.showModal();
+      drawer.scrollTop = 0;
+    }
+    function closeDrawer() {
+      if (!drawer.open || drawer.classList.contains('leaving')) return;
+      const finish = () => { drawer.close(); drawer.classList.remove('leaving'); };
+      if (!animated) { finish(); return; }
+      drawer.classList.add('leaving');
+      closing = setTimeout(finish, 205);
+    }
+    drawer.addEventListener('cancel', (e) => { e.preventDefault(); closeDrawer(); });
+    drawer.addEventListener('click', (e) => {
+      if (e.target === drawer && e.clientX < drawer.getBoundingClientRect().left) closeDrawer();
+    });
+
+    function motion(enabled) {
+      animated = enabled;
+      document.documentElement.dataset.motion = enabled ? 'on' : 'off';
+      $('#motion').setAttribute('aria-checked', String(enabled));
+      if (!enabled) document.getAnimations().forEach((a) => a.cancel());
+      try { localStorage.setItem('moxi.motion', enabled ? 'on' : 'off'); } catch (e) {}
+    }
+
+    /* ---------- 顶栏抽屉：待发消息 / 我的门店 ---------- */
+    function messagesDrawer() {
+      api('/admin/dashboard?days=7').then((d) => {
+        const list = (d && d.pendingNotices) || [];
+        const total = d && d.today ? Number(d.today.pendingNoticeCount || 0) : list.length;
+        const rows = list.map((n) => {
+          const nt = NOTICE_TYPE[n.noticeType] || [n.noticeType || '消息', 'message'];
+          return '<a class="mail" href="/notices.html" style="text-decoration:none;color:inherit">'
+            + '<span class="mail-icon">' + icon(nt[1]) + '</span>'
+            + '<strong>' + esc(n.title || nt[0]) + '</strong>'
+            + '<small>' + esc(nt[0]) + ' · ' + esc(MOXA.maskPhone(n.memberPhone)) + '</small>'
+            + icon('right') + '</a>';
+        }).join('');
+        openDrawer('待发消息 · ' + num(total) + ' 条',
+          (list.length ? rows : '<p class="empty-note">没有待发消息。</p>')
+          + (total > list.length ? '<p>仅列出最近 ' + list.length + ' 条，完整清单见消息中心。</p>' : '')
+          + '<a class="button" href="/notices.html">查看全部消息</a>');
+      }).catch((e) => toast(e.message));
+    }
+
+    function profileDrawer() {
+      let role = '店长';
+      try { role = ROLE_LABEL[sessionStorage.getItem('moxi.cashier.role')] || '店长'; } catch (e) {}
+      openDrawer('我的门店',
+        '<div class="info"><span>当前门店</span><strong>艾灸养生店</strong></div>'
+        + '<div class="info"><span>当前身份</span><strong>' + esc(role) + '</strong></div>'
+        + '<div class="info"><span>数据来源</span><strong>实时数据</strong></div>'
+        + '<a class="button" href="/store.html">门店资料</a>'
+        + '<button class="button" data-action="logout">退出登录</button>');
+    }
+
+    /* ---------- 角色与草稿 ---------- */
+    function roleName(code) {
+      const hit = state.roles.find(r => r.roleCode === code);
+      return hit && hit.roleName ? hit.roleName : (code || '—');
+    }
+    function isLocked(code) {
+      const hit = state.roles.find(r => r.roleCode === code);
+      return !!(hit && hit.locked);
+    }
+    function dirtyRoles() {
+      return state.roles
+        .filter(r => !r.locked && !sameSet(state.draft[r.roleCode], state.saved[r.roleCode]))
+        .map(r => r.roleCode);
+    }
+
+    function renderSummary() {
+      const el = $('#permSummary'); if (!el) return;
+      const editable = state.roles.filter(r => !r.locked);
+      const granted = new Set();
+      editable.forEach((r) => { (state.draft[r.roleCode] || new Set()).forEach(c => granted.add(c)); });
+      const orphan = state.catalog.filter(p => !granted.has(p.code)).length;
+      el.innerHTML = '<div class="sum-cell s0"><span class="sum-ico">' + icon('list') + '</span>'
+        + '<span class="sum-label">权限项</span>'
+        + '<span class="sum-value">' + num(state.catalog.length) + '<small>项</small></span>'
+        + '<span class="sum-sub">接口与页面共用同一套码</span></div>'
+        + '<div class="sum-cell s1"><span class="sum-ico">' + icon('users') + '</span>'
+        + '<span class="sum-label">可调角色</span>'
+        + '<span class="sum-value">' + num(editable.length) + '<small>个</small></span>'
+        + '<span class="sum-sub">总部管理员固定全部</span></div>'
+        + '<div class="sum-cell s2"><span class="sum-ico">' + icon('clock') + '</span>'
+        + '<span class="sum-label">无人可用</span>'
+        + '<span class="sum-value">' + num(orphan) + '<small>项</small></span>'
+        + '<span class="sum-sub">' + (orphan ? '这些权限谁都没有' : '每项都有人能用') + '</span></div>';
+    }
+
+    /* ---------- 矩阵渲染 ---------- */
+    function render() {
+      const box = $('#groups'); if (!box) return;
+      const editable = canEdit();
+      const roleHead = state.roles.map(r => '<th scope="col">' + esc(r.roleName || r.roleCode)
+        + (r.locked ? '<small>固定全部</small>' : '') + '</th>').join('');
+      const extra = Array.from(new Set(state.catalog.map(p => p.group || '其他').filter(g => !GROUP_ORDER.includes(g))));
+      const groups = GROUP_ORDER.filter(g => state.catalog.some(p => (p.group || '其他') === g)).concat(extra);
+      const body = groups.map((g) => {
+        const items = state.catalog.filter(p => (p.group || '其他') === g);
+        const rows = items.map((p) => {
+          const cells = state.roles.map((r) => {
+            const on = !!(state.draft[r.roleCode] && state.draft[r.roleCode].has(p.code));
+            const disabled = r.locked || !editable;
+            return '<td class="' + (on ? 'on' : '') + '"><label class="tick">'
+              + '<input type="checkbox" data-role="' + esc(r.roleCode) + '" data-code="' + esc(p.code) + '"'
+              + ' aria-label="' + esc(roleName(r.roleCode) + ' ' + (p.name || p.code)) + '"'
+              + (on ? ' checked' : '') + (disabled ? ' disabled' : '') + '>'
+              + '<span class="box">' + CHECK + '</span></label></td>';
+          }).join('');
+          return '<tr class="perm-row" data-code="' + esc(p.code) + '"><th scope="row">'
+            + '<span class="perm-name">' + esc(p.name || p.code) + '</span>'
+            + '<code class="perm-code">' + esc(p.code) + '</code>'
+            + (p.note ? '<small class="perm-note">' + esc(p.note) + '</small>' : '')
+            + '</th>' + cells + '</tr>';
+        }).join('');
+        return '<tr class="group-row"><th colspan="' + (state.roles.length + 1) + '">' + esc(g) + '<em>' + items.length + ' 项</em></th></tr>' + rows;
+      }).join('');
+      box.innerHTML = groups.length
+        ? '<div class="matrix-wrap"><table class="matrix"><thead><tr><th scope="col" class="corner">权限</th>'
+          + roleHead + '</tr></thead><tbody>' + body + '</tbody></table></div>'
+        : '<div class="state-box">' + icon('empty') + '<b>还没有权限目录</b><p>后端未返回可配置的权限项</p></div>';
+      const count = $('#countLabel');
+      if (count) count.innerHTML = '共 <b>' + state.catalog.length + '</b> 项权限 · <b>' + state.roles.filter(r => !r.locked).length + '</b> 个角色可调';
+      renderSummary();
+      markDirty();
+    }
+
+    function markDirty() {
+      $$('#groups tr.perm-row').forEach((row) => {
+        const code = row.dataset.code;
+        let changed = false;
+        for (const r of state.roles) {
+          if (r.locked) continue;
+          const d = state.draft[r.roleCode];
+          const s = state.saved[r.roleCode];
+          if (!!(d && d.has(code)) !== !!(s && s.has(code))) { changed = true; break; }
+        }
+        row.classList.toggle('dirty', changed);
+      });
+      const btn = $('#saveBtn'); if (!btn) return;
+      const n = dirtyRoles().length;
+      btn.disabled = n === 0;
+      btn.textContent = n ? '保存（' + n + ' 个角色）' : '保存';
+    }
+
+    async function load() {
+      if (state.loading) return;
+      state.loading = true;
+      const box = $('#groups');
+      if (box) box.innerHTML = '<div class="state-box"><b>正在读取…</b><p>权限目录与角色矩阵</p></div>';
+      try {
+        const data = await api('/admin/permissions') || {};
+        state.catalog = data.catalog || [];
+        state.roles = (data.roles || []).slice().sort((a, b) => rankOf(a.roleCode) - rankOf(b.roleCode));
+        const matrix = data.matrix || {};
+        state.saved = {}; state.draft = {};
+        state.roles.forEach((r) => {
+          const codes = matrix[r.roleCode] || [];
+          state.saved[r.roleCode] = new Set(codes);
+          state.draft[r.roleCode] = new Set(codes);
+        });
+        render();
+      } catch (e) {
+        toast(e.message);
+        if (box) box.innerHTML = '<div class="state-box">' + icon('empty') + '<b>加载失败</b><p>' + esc(e.message) + '</p>'
+          + '<button type="button" class="button" data-action="refresh">' + icon('refresh') + '重试</button></div>';
+      } finally {
+        state.loading = false;
+      }
+    }
+
+    async function syncMine() {
+      try {
+        if (window.MOXI_ROLE && MOXI_ROLE.refreshPermissions) await MOXI_ROLE.refreshPermissions();
+      } catch (e) {}
+      try { if (window.MOXA && MOXA.renderNav) MOXA.renderNav('/permissions.html'); } catch (e) {}
+    }
+
+    async function save() {
+      if (!canEdit()) return;
+      const codes = dirtyRoles();
+      if (!codes.length) return;
+      const btn = $('#saveBtn');
+      if (btn) { btn.disabled = true; btn.textContent = '保存中…'; }
+      try {
+        for (const code of codes) {
+          await api('/admin/permissions/roles/' + encodeURIComponent(code),
+            { method: 'PUT', body: JSON.stringify({ codes: Array.from(state.draft[code] || []) }) });
+          state.saved[code] = new Set(state.draft[code] || []);
+        }
+        await syncMine();
+        render();
+        toast('已保存，' + codes.map(roleName).join('、') + ' 的权限立即生效');
+      } catch (e) {
+        toast(e.message);
+        if (btn) { btn.textContent = '保存'; }
+        markDirty();
+      }
+    }
+
+    async function resetAll() {
+      if (!canEdit()) return;
+      const roles = state.roles.filter(r => !r.locked);
+      if (!roles.length) return;
+      if (!confirm('把' + roles.map(r => roleName(r.roleCode)).join('、') + '的权限恢复成出厂默认？\n手工调整过的勾选会全部丢掉。')) return;
+      const btn = $('#resetBtn');
+      if (btn) { btn.disabled = true; btn.textContent = '恢复中…'; }
+      try {
+        for (const r of roles) {
+          await api('/admin/permissions/roles/' + encodeURIComponent(r.roleCode) + '/reset', { method: 'POST' });
+        }
+        await syncMine();
+        await load();
+        toast('已恢复出厂默认');
+      } catch (e) {
+        toast(e.message);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '恢复默认'; }
+      }
+    }
+
+    /* ---------- 事件 ---------- */
+    document.addEventListener('click', (event) => {
+      if (document.body.classList.contains('menu-open')
+          && !event.target.closest('.sidebar') && !event.target.closest('#collapse')) {
+        document.body.classList.remove('menu-open');
+      }
+      const btn = event.target.closest('[data-action]'); if (!btn) return;
+      const action = btn.dataset.action;
+
+      if (action === 'collapse') {
+        if (window.matchMedia('(max-width: 980px)').matches) {
+          const open = document.body.classList.toggle('menu-open');
+          btn.setAttribute('aria-expanded', String(open));
+        } else {
+          const slim = document.body.classList.toggle('narrow');
+          btn.title = slim ? '展开菜单' : '收起菜单';
+          btn.setAttribute('aria-label', btn.title);
+          btn.setAttribute('aria-expanded', String(!slim));
+          MOXA.syncNavTitles();
+          try { localStorage.setItem('moxi.nav.narrow', slim ? '1' : '0'); } catch (e) {}
+        }
+      } else if (action === 'motion') motion(!animated);
+      else if (action === 'messages') messagesDrawer();
+      else if (action === 'profile') profileDrawer();
+      else if (action === 'refresh') { load().then(() => toast('已刷新')); }
+      else if (action === 'save') save();
+      else if (action === 'reset') resetAll();
+      else if (action === 'close') closeDrawer();
+    });
+
+    const groupsEl = $('#groups');
+    if (groupsEl) groupsEl.addEventListener('change', (event) => {
+      const input = event.target.closest('input[type="checkbox"]');
+      if (!input) return;
+      const roleCode = input.dataset.role;
+      const code = input.dataset.code;
+      const role = state.roles.find(r => r.roleCode === roleCode);
+      if (!role || role.locked || !canEdit()) { input.checked = !input.checked; return; }
+      const set = state.draft[roleCode] || (state.draft[roleCode] = new Set());
+      if (input.checked) set.add(code); else set.delete(code);
+      const td = input.closest('td');
+      if (td) td.classList.toggle('on', input.checked);
+      markDirty();
+    });
+
+    prefs.addEventListener('change', () => motion(!prefs.matches));
+
+    /* ---------- 启动 ---------- */
+    try {
+      if (localStorage.getItem('moxi.nav.narrow') === '1') {
+        document.body.classList.add('narrow');
+        MOXA.syncNavTitles();
+        const collapseBtn = $('#collapse');
+        collapseBtn.title = '展开菜单';
+        collapseBtn.setAttribute('aria-label', '展开菜单');
+        collapseBtn.setAttribute('aria-expanded', 'false');
+      }
+      const savedMotion = localStorage.getItem('moxi.motion');
+      if (savedMotion === 'on') animated = true;
+      else if (savedMotion === 'off') animated = false;
+    } catch (e) {}
+
+    motion(animated);
+
+    const resetBtn = $('#resetBtn');
+    if (resetBtn) resetBtn.hidden = !canEdit();
+    const saveBtn = $('#saveBtn');
+    if (saveBtn) saveBtn.hidden = !canEdit();
+    const readonlyNote = $('#readonlyNote');
+    if (readonlyNote) readonlyNote.hidden = canEdit();
+
+    MOXA.initShell({ active: '/permissions.html' }).then(() => {
+      try {
+        const name = sessionStorage.getItem('moxi.cashier.name');
+        if (name) $('#ownerName').textContent = name;
+      } catch (e) {}
+      renderSummary();
+      load();
+    });
+
+    api('/admin/dashboard?days=7').then((d) => {
+      if (d && d.today && Number(d.today.pendingNoticeCount || 0) > 0) $('#bell').classList.add('notice');
+    }).catch(() => {});
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,144 @@
+.card-detail-page {
+  padding-bottom: 60rpx;
+}
+
+.card-hero {
+  position: relative;
+  overflow: hidden;
+  background: var(--surface);
+  padding: 44rpx 40rpx 34rpx;
+  border-radius: 0 0 40rpx 40rpx;
+  color: var(--ink);
+  border-bottom: 1rpx solid var(--hair);
+}
+
+.hero-dim {
+  background: var(--surface-2);
+}
+
+.hero-glow {
+  display: none;
+}
+
+.hero-brand {
+  font-size: 24rpx;
+  letter-spacing: .2em;
+  color: var(--gold);
+}
+
+.hero-tag {
+  font-size: 21rpx;
+  color: var(--accent-deep);
+  background: var(--accent-soft);
+  border: 1rpx solid rgba(180, 85, 47, .16);
+  padding: 4rpx 18rpx;
+  border-radius: 999rpx;
+}
+
+.hero-name {
+  font-size: 38rpx;
+  font-weight: 600;
+  margin-top: 26rpx;
+  letter-spacing: .06em;
+  color: var(--ink);
+}
+
+.hero-type {
+  font-size: 23rpx;
+  color: var(--muted);
+  margin-top: 8rpx;
+  letter-spacing: .04em;
+}
+
+.hero-value {
+  margin-top: 44rpx;
+}
+
+.hero-num {
+  font-size: 68rpx;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.1;
+}
+
+.hero-unit {
+  font-size: 22rpx;
+  color: var(--muted);
+  margin-top: 8rpx;
+  letter-spacing: .04em;
+}
+
+.hero-foot {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 30rpx;
+  padding-top: 20rpx;
+  border-top: 1rpx solid var(--hair);
+  font-size: 22rpx;
+  color: var(--muted);
+}
+
+.tx-head {
+  padding: 0 0 16rpx;
+}
+
+.tx-title {
+  font-size: 40rpx;
+  margin-top: 6rpx;
+}
+
+.tx-card {
+  background: var(--surface);
+  border: 1rpx solid var(--hair);
+  border-radius: 28rpx;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+.tx-item {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+  padding: 26rpx 28rpx;
+  border-bottom: 1rpx solid var(--hair);
+}
+
+.tx-item:last-child {
+  border-bottom: none;
+}
+
+.tx-ic {
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.tx-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.tx-biz {
+  font-size: 28rpx;
+  color: var(--ink);
+}
+
+.tx-amount {
+  font-size: 30rpx;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.tx-plus {
+  color: var(--ok);
+}
+
+.tx-minus {
+  color: var(--ink-2);
+}

@@ -1,0 +1,112 @@
+.order-detail-page {
+  padding-bottom: 200rpx;
+}
+
+.status-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 40rpx 40rpx 36rpx;
+  border-radius: 0 0 40rpx 40rpx;
+  background: var(--surface);
+  border-bottom: 1rpx solid var(--hair);
+  color: var(--ink);
+}
+
+.status-pending {
+  background: var(--surface);
+}
+
+.status-eyebrow {
+  font-size: 20rpx;
+  letter-spacing: .32em;
+  color: var(--muted);
+}
+
+.status-text {
+  font-size: 52rpx;
+  font-weight: 600;
+  letter-spacing: .08em;
+  margin-top: 12rpx;
+  color: var(--ink);
+}
+
+.status-hint {
+  color: var(--muted) !important;
+  margin-top: 10rpx;
+}
+
+.status-no {
+  margin-top: 26rpx;
+  padding-top: 18rpx;
+  border-top: 1rpx solid var(--hair);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 23rpx;
+  color: var(--muted);
+  letter-spacing: .02em;
+}
+
+.item-row {
+  display: flex;
+  align-items: center;
+  gap: 18rpx;
+  padding: 18rpx 0;
+  border-bottom: 1rpx dashed var(--hair-2);
+}
+
+.item-row:last-child {
+  border-bottom: none;
+}
+
+.item-ic {
+  width: 60rpx;
+  height: 60rpx;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.item-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.item-name {
+  font-size: 28rpx;
+  color: var(--ink);
+}
+
+.item-amount {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: var(--ink);
+  flex-shrink: 0;
+}
+
+.pay-row {
+  padding-top: 8rpx;
+}
+
+.pay-amount {
+  font-size: 40rpx;
+}
+
+.discount {
+  color: var(--ok);
+}
+
+.remark {
+  max-width: 60%;
+  text-align: right;
+}
+
+.footer-info {
+  margin-right: 8rpx;
+  min-width: 150rpx;
+}
+
+.total {
+  font-size: 40rpx;
+}

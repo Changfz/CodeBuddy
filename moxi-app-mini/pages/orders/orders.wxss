@@ -1,0 +1,70 @@
+.orders-page {
+  padding-bottom: 60rpx;
+}
+
+.order-list {
+  padding-top: 8rpx;
+}
+
+.order-card {
+  background: var(--surface);
+  border: 1rpx solid var(--hair);
+  border-radius: 28rpx;
+  padding: 28rpx;
+  margin-bottom: 22rpx;
+  box-shadow: var(--shadow-sm);
+}
+
+.tap-hover {
+  opacity: .86;
+}
+
+.order-no {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: .02em;
+}
+
+.order-ic {
+  width: 68rpx;
+  height: 68rpx;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.order-type {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: var(--ink);
+  letter-spacing: .04em;
+}
+
+.order-amount {
+  font-size: 36rpx;
+  font-weight: 600;
+  color: var(--accent-deep);
+}
+
+.order-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 20rpx;
+  padding-top: 20rpx;
+  border-top: 1rpx dashed var(--hair-2);
+}
+
+.pay-hint {
+  font-size: 26rpx;
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.empty-sub {
+  font-size: 23rpx;
+  color: var(--muted);
+  margin-top: 10rpx;
+}

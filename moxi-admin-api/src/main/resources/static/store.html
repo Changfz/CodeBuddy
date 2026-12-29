@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4f6f8">
+  <title>门店资料 · 艾灸养生店</title>
+  <link rel="icon" href="/assets/mark.svg">
+  <script src="/role-guard.js"></script>
+  <link rel="stylesheet" href="/moxa-sun.css">
+  <style>
+    /* ===== 门店设置版式：左侧分节设置卡片（门店信息 / 门店收款码），右侧粘性说明栏 ===== */
+    .page-top {min-width:0}
+    .page-hint {display:inline-flex;align-items:center;gap:6px;margin-left:6px;font-size:13px;color:var(--muted);white-space:nowrap}
+    .page-hint .ico {width:15px;height:15px;color:#7b93a8}
+
+    .settings-grid {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,308px);gap:var(--gap);align-items:start;min-width:0}
+    .settings-main {display:flex;flex-direction:column;gap:var(--gap);min-width:0}
+    .settings-aside {display:flex;flex-direction:column;gap:var(--gap);min-width:0;position:sticky;top:18px}
+
+    .notice-box {display:flex;align-items:flex-start;gap:8px;padding:11px 13px;border:1px solid #f0e2c9;border-radius:12px;background:#fdf8ef;font-size:13px;line-height:1.7;color:#7a5a2c;min-width:0}
+    .notice-box .ico {width:15px;height:15px;flex:none;margin-top:3px;color:#a06b33}
+
+    /* 设置卡片：编号 + 标题 + 内容 */
+    .setting-card {min-width:0;padding-bottom:20px}
+    .setting-head {display:flex;align-items:center;gap:10px;min-width:0;min-height:34px}
+    .step-no {flex:none;display:grid;place-items:center;width:27px;height:27px;border-radius:8px;background:#eaf2f9;color:#3f6383;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+    .setting-head h2 {font-size:18px;font-weight:620;letter-spacing:.4px}
+    .setting-head .desc {margin-left:auto;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+    .setting-body {margin-top:8px;min-width:0}
+
+    /* 门店信息 */
+    .info-rows {display:flex;flex-direction:column;min-width:0}
+    .info-row {display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 0;border-bottom:1px solid var(--hair);min-width:0}
+    .info-row:last-child {border-bottom:none;padding-bottom:2px}
+    .info-row > span {display:inline-flex;align-items:center;gap:7px;flex:none;font-size:13px;color:var(--muted)}
+    .info-row > span .ico {width:15px;height:15px;color:#8b9caa}
+    .info-row strong {min-width:0;font-size:13.5px;font-weight:550;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .info-row strong.mono {font-variant-numeric:tabular-nums}
+    .setting-foot {margin:12px 0 0;font-size:12.5px;line-height:1.75;color:var(--muted);overflow-wrap:anywhere}
+
+    /* 收款码 */
+    .qr-panel {display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap;padding:6px 0 2px;min-width:0}
+    .qr-preview {width:220px;height:220px;flex:0 0 auto;border:1px solid #e6ecf0;border-radius:14px;background:#f8fafc;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
+    .qr-preview img {width:100%;height:100%;object-fit:contain;display:block}
+    .qr-preview .miss {font-size:13px;color:var(--muted);text-align:center;padding:0 18px;line-height:1.8}
+    .qr-side {flex:1 1 280px;min-width:0}
+    .qr-side p {font-size:13.5px;color:#4c6377;line-height:1.85;margin:0 0 16px}
+    .qr-side p strong {color:var(--ink)}
+    .qr-acts {display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    .qr-acts .button {height:40px}
+    .qr-acts .button.danger {color:#a3452f;border-color:#f0d3cc;background:#fdf6f4}
+    .qr-acts .button.danger:hover {border-color:#e2b6ab;color:#8f3520;background:#fbeeea}
+    .qr-hint {font-size:12.5px;color:var(--muted);margin-top:12px;line-height:1.7}
+    /* 原生 file 控件外观不一致，视觉隐藏但保留可聚焦与可触发 */
+    .file-hidden {position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+    /* 右侧说明栏 */
+    .aside-panel {min-width:0;padding-bottom:16px}
+    .aside-panel h2 {font-size:16px}
+    .aside-list {display:flex;flex-direction:column;gap:11px;margin:12px 0 0;padding:0;list-style:none}
+    .aside-list li {display:flex;align-items:flex-start;gap:9px;min-width:0;font-size:12.5px;line-height:1.72;color:var(--muted)}
+    .aside-list li .ico {flex:none;width:15px;height:15px;margin-top:3px;color:#7b93a8}
+    .aside-list li b {display:block;font-size:12.5px;font-weight:600;color:var(--ink);line-height:1.55}
+    .aside-rule {margin:12px 0 0;padding:10px 12px;border:1px dashed #dbe4ec;border-radius:10px;background:#f8fafc;font-size:12px;line-height:1.7;color:var(--muted)}
+    .state-pill {display:inline-flex;align-items:center;height:21px;padding:0 8px;border-radius:6px;background:#f1f5f8;color:#5d7286;font-size:11.5px;font-weight:500;white-space:nowrap}
+
+    @media (max-width:980px) {
+      .settings-grid {grid-template-columns:1fr}
+      .settings-aside {position:static}
+      .page-hint {display:none}
+      .setting-head .desc {display:none}
+    }
+    @media (max-width:560px) {
+      .qr-panel {flex-direction:column;gap:16px}
+      .qr-preview {width:100%;max-width:260px;height:auto;aspect-ratio:1/1}
+      .qr-side {flex:1 1 auto;width:100%}
+      .qr-acts .button {flex:1 1 auto}
+    }
+    @media (max-width:420px) {
+      /* 390px 视口：收紧顶栏，避免横向溢出 */
+      header {padding-inline:10px;gap:6px}
+      header .store {display:none}
+      .motion {margin-right:0}
+      .owner b {max-width:3em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      #toast {max-width:calc(100vw - 24px);text-align:center}
+      .info-row strong {max-width:60%;}
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar" aria-label="门店管理导航">
+    <div class="brand"><img src="/assets/mark.svg" width="41" height="41" alt=""><div>艾灸养生<small>MOXA WELLNESS</small></div></div>
+    <nav id="navigation" aria-label="主导航"></nav>
+  </aside>
+  <div class="shell">
+    <header>
+      <button class="square" id="collapse" data-action="collapse" title="收起菜单" aria-label="收起菜单" aria-expanded="true"><i data-icon="menu"></i></button>
+      <span class="divider"></span>
+      <span class="store"><i data-icon="store"></i>艾灸养生店</span><span class="demo">实时数据</span>
+      <div class="spacer"></div>
+      <button class="motion" id="motion" data-action="motion" role="switch" aria-checked="true">动效<span></span></button>
+      <button id="bell" data-action="messages" class="square" aria-label="待发消息" title="待发消息"><i data-icon="bell"></i></button>
+      <span class="divider"></span>
+      <button class="owner" data-action="profile" aria-label="我的门店"><img src="/assets/manager.svg" alt="" width="34" height="34"><b id="ownerName">店长</b><i data-icon="down"></i></button>
+    </header>
+    <main id="view">
+      <div class="page-top">
+        <h1>门店资料</h1>
+        <span class="page-hint"><i data-icon="store"></i>门店信息与收款码设置</span>
+        <div class="spacer"></div>
+        <button class="square" data-action="refresh" title="刷新门店资料" aria-label="刷新门店资料"><i data-icon="refresh"></i></button>
+      </div>
+
+      <div id="readonlyNotice"></div>
+
+      <div class="settings-grid">
+        <div class="settings-main">
+          <section class="panel setting-card" aria-label="门店信息">
+            <div class="setting-head">
+              <span class="step-no">01</span>
+              <h2>门店信息</h2>
+              <span class="desc">用于收银台、消息与看板展示</span>
+            </div>
+            <div class="setting-body">
+              <div class="info-rows">
+                <div class="info-row"><span><i data-icon="store"></i>门店名称</span><strong id="storeName">艾灸养生店</strong></div>
+                <div class="info-row"><span><i data-icon="card"></i>门店编号</span><strong class="mono" id="storeId">1</strong></div>
+                <div class="info-row"><span><i data-icon="list"></i>收款码状态</span><strong id="qrStateText">—</strong></div>
+                <div class="info-row"><span><i data-icon="users"></i>当前身份</span><strong id="roleText">店长</strong></div>
+              </div>
+              <p class="setting-foot">门店名称由后台资料维护，管理端只读；修改门店名称或资料请联络系统管理员。</p>
+            </div>
+          </section>
+
+          <section class="panel setting-card" aria-label="门店收款码">
+            <div class="setting-head">
+              <span class="step-no">02</span>
+              <h2>门店收款码</h2>
+              <span class="desc" id="qrNoteWrap"><span class="state-pill" id="qrNote">—</span></span>
+            </div>
+            <div class="setting-body">
+              <div class="qr-panel">
+                <div class="qr-preview" id="qrPreview"><div class="miss">还没有上传</div></div>
+                <div class="qr-side">
+                  <p>这张是<strong>贴在柜台上不动</strong>的收款码，顾客扫它付钱进门店自己的账户。
+                  它和收银台的「支付宝」不一样：没有回调也没有有效期，收银员看着顾客扫完、
+                  确认到账后，在收银台点「收款」并选「门店码」结账。</p>
+                  <div class="qr-acts">
+                    <input type="file" id="qrFile" class="file-hidden" accept="image/png,image/jpeg,image/webp">
+                    <button type="button" class="button primary" data-action="upload" id="uploadBtn" hidden><i data-icon="plus"></i>上传收款码</button>
+                    <button type="button" class="button danger" data-action="clear" id="clearBtn" hidden><i data-icon="close"></i>删除</button>
+                  </div>
+                  <div class="qr-hint">支持 PNG / JPG / WebP 常见图片格式，单张不超过 4 兆。重新上传会替换旧图。</div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <aside class="settings-aside">
+          <section class="panel aside-panel" aria-label="收款码说明">
+            <div class="panel-title"><h2>使用说明</h2></div>
+            <ul class="aside-list">
+              <li><i data-icon="store"></i><div><b>贴柜台、固定不变</b>顾客扫码直接付到门店自己的账户，无回调、无有效期。</div></li>
+              <li><i data-icon="card"></i><div><b>与收银台配合</b>顾客扫完并确认到账后，收银员在收银台点「收款」选「门店码」结账。</div></li>
+              <li><i data-icon="refresh"></i><div><b>替换与删除</b>重新上传即替换旧图；删除后收银台不再显示门店收款码。</div></li>
+            </ul>
+            <div class="aside-rule">图片地址带版本号，换图后不会读到浏览器旧缓存。</div>
+          </section>
+          <section class="panel aside-panel" aria-label="操作权限">
+            <div class="panel-title"><h2>操作权限</h2></div>
+            <ul class="aside-list">
+              <li><i data-icon="gear"></i><div><b>店长</b>可查看、上传、替换、删除门店收款码。</div></li>
+              <li><i data-icon="user"></i><div><b>其他角色</b>仅可查看门店收款码，上传或删除会提示需要店长操作。</div></li>
+            </ul>
+          </section>
+        </aside>
+      </div>
+    </main>
+  </div>
+  <dialog id="drawer" aria-labelledby="drawerHeading">
+    <div class="drawer-header"><h2 id="drawerHeading"></h2><button class="square" data-action="close" aria-label="关闭"><i data-icon="close"></i></button></div>
+    <div id="detail"></div>
+  </dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="/moxa.js"></script>
+  <script src="/moxa-icons.js"></script>
+  <script>
+  'use strict';
+  (() => {
+    const { $, $$, api, esc, token, logout, num, fmt, maskPhone } = MOXA;
+    const ACTIVE = '/store.html';
+    const STORE_ID = 1;
+
+    const ROLE_LABEL = { ADMIN: '店长', STORE_MANAGER: '店长', CASHIER: '收银员', THERAPIST: '技师' };
+    const NOTICE_TYPE = {
+      APPOINT_REMIND: ['预约提醒', 'clock'],
+      CARD_EXPIRE: ['次卡到期', 'calendar'],
+      CARD_EXHAUST: ['次数用尽', 'card']
+    };
+    const state = { name: '艾灸养生店', hasPayQr: false, payQrVersion: null, busy: false };
+    const canEdit = () => !window.MOXI_ROLE || MOXI_ROLE.can('store.manage');
+
+    /* ---------- 提示 / 抽屉（清养版外壳的本地实现） ---------- */
+    const prefs = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let animated = !prefs.matches;
+    let toastTimer = null;
+    let closing = null;
+
+    function toast(msg) {
+      const el = $('#toast'); if (!el) return;
+      clearTimeout(toastTimer);
+      el.textContent = String(msg == null ? '' : msg);
+      el.classList.add('open');
+      toastTimer = setTimeout(() => el.classList.remove('open'), 2200);
+    }
+
+    const drawer = $('#drawer');
+    function openDrawer(title, content) {
+      clearTimeout(closing); drawer.classList.remove('leaving');
+      $('#drawerHeading').textContent = title;
+      $('#detail').innerHTML = content;
+      if (!drawer.open) drawer.showModal();
+      drawer.scrollTop = 0;
+    }
+    function closeDrawer() {
+      if (!drawer.open || drawer.classList.contains('leaving')) return;
+      const finish = () => { drawer.close(); drawer.classList.remove('leaving'); };
+      if (!animated) { finish(); return; }
+      drawer.classList.add('leaving');
+      closing = setTimeout(finish, 205);
+    }
+    drawer.addEventListener('cancel', (e) => { e.preventDefault(); closeDrawer(); });
+    drawer.addEventListener('click', (e) => {
+      if (e.target === drawer && e.clientX < drawer.getBoundingClientRect().left) closeDrawer();
+    });
+
+    function motion(enabled) {
+      animated = enabled;
+      document.documentElement.dataset.motion = enabled ? 'on' : 'off';
+      $('#motion').setAttribute('aria-checked', String(enabled));
+      if (!enabled) document.getAnimations().forEach((a) => a.cancel());
+      try { localStorage.setItem('moxi.motion', enabled ? 'on' : 'off'); } catch (e) {}
+    }
+
+    /* ---------- 顶栏抽屉：待发消息 / 我的门店 ---------- */
+    function messagesDrawer() {
+      api('/admin/dashboard?days=7').then((d) => {
+        const list = (d && d.pendingNotices) || [];
+        const total = d && d.today ? Number(d.today.pendingNoticeCount || 0) : list.length;
+        const rows = list.map((n) => {
+          const nt = NOTICE_TYPE[n.noticeType] || [n.noticeType || '消息', 'message'];
+          return '<a class="mail" href="/notices.html" style="text-decoration:none;color:inherit">'
+            + '<span class="mail-icon">' + icon(nt[1]) + '</span>'
+            + '<strong>' + esc(n.title || nt[0]) + '</strong>'
+            + '<small>' + esc(nt[0]) + ' · ' + esc(maskPhone(n.memberPhone)) + '</small>'
+            + icon('right') + '</a>';
+        }).join('');
+        openDrawer('待发消息 · ' + num(total) + ' 条',
+          (list.length ? rows : '<p class="empty-note">没有待发消息。</p>')
+          + (total > list.length ? '<p>仅列出最近 ' + list.length + ' 条，完整清单见消息中心。</p>' : '')
+          + '<a class="button" href="/notices.html">查看全部消息</a>');
+      }).catch((e) => toast(e.message));
+    }
+
+    function profileDrawer() {
+      let role = '店长';
+      try { role = ROLE_LABEL[sessionStorage.getItem('moxi.cashier.role')] || '店长'; } catch (e) {}
+      openDrawer('我的门店',
+        '<div class="info"><span>当前门店</span><strong>' + esc(state.name) + '</strong></div>'
+        + '<div class="info"><span>当前身份</span><strong>' + esc(role) + '</strong></div>'
+        + '<div class="info"><span>数据来源</span><strong>实时数据</strong></div>'
+        + '<a class="button" href="/store.html">门店资料</a>'
+        + '<button class="button" data-action="logout">退出登录</button>');
+    }
+
+    /* ---------- 只读提示与身份 ---------- */
+    function renderReadonly() {
+      const box = $('#readonlyNotice'); if (!box) return;
+      const editable = canEdit();
+      const up = $('#uploadBtn'); if (up) up.hidden = !editable;
+      const roleEl = $('#roleText');
+      if (roleEl) {
+        let role = '店长';
+        try { role = ROLE_LABEL[sessionStorage.getItem('moxi.cashier.role')] || '店长'; } catch (e) {}
+        roleEl.textContent = role;
+      }
+      box.innerHTML = editable ? ''
+        : '<div class="notice-box">' + icon('clock') + '<span>当前账号只能查看门店收款码，上传或删除需要店长操作。</span></div>';
+    }
+
+    /* ---------- 收款码预览：图片走带 JWT 的请求取，拿到 blob 再挂上；URL 带版本号避开旧缓存 ---------- */
+    async function renderPreview() {
+      const box = $('#qrPreview'); if (!box) return;
+      const clearBtn = $('#clearBtn');
+      const note = $('#qrNote');
+      const stateText = $('#qrStateText');
+      if (!state.hasPayQr) {
+        box.innerHTML = '<div class="miss">还没有上传</div>';
+        if (clearBtn) clearBtn.hidden = true;
+        if (note) note.textContent = '未配置';
+        if (stateText) stateText.textContent = '未配置';
+        return;
+      }
+      if (clearBtn) clearBtn.hidden = !canEdit();
+      if (note) note.textContent = '已配置';
+      if (stateText) stateText.textContent = '已配置';
+      box.innerHTML = '<div class="miss">正在读取…</div>';
+      try {
+        const res = await fetch('/admin/stores/' + STORE_ID + '/pay-qr/image?v='
+          + encodeURIComponent(state.payQrVersion || Date.now()), {
+          headers: token() ? { Authorization: 'Bearer ' + token() } : {}
+        });
+        if (res.status === 401) { logout(); throw new Error('登录已过期，请重新登录'); }
+        if (!res.ok) throw new Error('图片读取失败');
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const img = document.createElement('img');
+        img.alt = '门店收款码';
+        img.src = url;
+        img.addEventListener('load', () => URL.revokeObjectURL(url), { once: true });
+        box.textContent = '';
+        box.append(img);
+      } catch (e) {
+        box.innerHTML = '<div class="miss"></div>';
+        box.firstChild.textContent = e.message;
+      }
+    }
+
+    async function load() {
+      try {
+        const s = await api('/admin/stores/' + STORE_ID);
+        if (s) {
+          state.hasPayQr = !!s.hasPayQr;
+          state.payQrVersion = s.payQrVersion || null;
+          if (s.name) {
+            state.name = s.name;
+            const el = $('#storeName');
+            if (el) el.textContent = s.name;
+          }
+        }
+      } catch (e) { toast(e.message); }
+      await renderPreview();
+    }
+
+    /* 上传：multipart 不能用 api()（它固定发 JSON），单独写一份 */
+    async function upload(file) {
+      if (state.busy) return;
+      if (!canEdit()) { toast('当前账号只能查看门店收款码'); return; }
+      state.busy = true;
+      const btn = document.querySelector('[data-action="upload"]');
+      if (btn) { btn.disabled = true; btn.textContent = '上传中…'; }
+      try {
+        const fd = new FormData();
+        fd.append('file', file);
+        const res = await fetch('/admin/stores/' + STORE_ID + '/pay-qr', {
+          method: 'POST',
+          headers: token() ? { Authorization: 'Bearer ' + token() } : {},
+          body: fd
+        });
+        if (res.status === 401) { logout(); throw new Error('登录已过期，请重新登录'); }
+        if (res.status === 403) throw new Error('当前账号没有这个权限，需要店长操作');
+        const text = await res.text();
+        let body = null;
+        try { body = text ? JSON.parse(text) : null; } catch (e) { /* 非 JSON */ }
+        if (!body) throw new Error('上传失败，服务返回 ' + res.status);
+        if (typeof body.code === 'number' && body.code !== 0) {
+          throw new Error(body.message || ('上传失败 code=' + body.code));
+        }
+        const data = body.data || {};
+        state.hasPayQr = !!data.hasPayQr;
+        state.payQrVersion = data.payQrVersion || null;
+        toast('收款码已更新');
+        await renderPreview();
+      } catch (e) {
+        toast(e.message);
+      } finally {
+        state.busy = false;
+        if (btn) { btn.disabled = false; btn.innerHTML = icon('plus') + '上传收款码'; }
+        const input = $('#qrFile');
+        if (input) input.value = '';
+      }
+    }
+
+    async function removeQr() {
+      if (!canEdit()) { toast('当前账号只能查看门店收款码'); return; }
+      if (!confirm('删除后收银台就不显示门店收款码了，确定吗？')) return;
+      try {
+        await api('/admin/stores/' + STORE_ID + '/pay-qr', { method: 'DELETE' });
+        state.hasPayQr = false;
+        state.payQrVersion = null;
+        toast('已删除');
+        await renderPreview();
+      } catch (e) {
+        toast(e.message);
+      }
+    }
+
+    /* ---------- 交互 ---------- */
+    document.addEventListener('click', (event) => {
+      if (document.body.classList.contains('menu-open')
+          && !event.target.closest('.sidebar') && !event.target.closest('#collapse')) {
+        document.body.classList.remove('menu-open');
+      }
+      const btn = event.target.closest('[data-action]'); if (!btn) return;
+      const action = btn.dataset.action;
+
+      if (action === 'collapse') {
+        if (window.matchMedia('(max-width: 980px)').matches) {
+          const open = document.body.classList.toggle('menu-open');
+          btn.setAttribute('aria-expanded', String(open));
+        } else {
+          const slim = document.body.classList.toggle('narrow');
+          btn.title = slim ? '展开菜单' : '收起菜单';
+          btn.setAttribute('aria-label', btn.title);
+          btn.setAttribute('aria-expanded', String(!slim));
+          MOXA.syncNavTitles();
+          try { localStorage.setItem('moxi.nav.narrow', slim ? '1' : '0'); } catch (e) {}
+        }
+      } else if (action === 'motion') motion(!animated);
+      else if (action === 'messages') messagesDrawer();
+      else if (action === 'profile') profileDrawer();
+      else if (action === 'close') closeDrawer();
+      else if (action === 'logout') logout();
+      else if (action === 'upload') { const f = $('#qrFile'); if (f) f.click(); }
+      else if (action === 'clear') removeQr();
+      else if (action === 'refresh') { load().then(() => toast('已刷新')); }
+    });
+
+    prefs.addEventListener('change', () => motion(!prefs.matches));
+
+    /* ---------- 启动 ---------- */
+    try {
+      if (localStorage.getItem('moxi.nav.narrow') === '1') {
+        document.body.classList.add('narrow');
+        MOXA.syncNavTitles();
+        const collapseBtn = $('#collapse');
+        collapseBtn.title = '展开菜单';
+        collapseBtn.setAttribute('aria-label', '展开菜单');
+        collapseBtn.setAttribute('aria-expanded', 'false');
+      }
+      const savedMotion = localStorage.getItem('moxi.motion');
+      if (savedMotion === 'on') animated = true;
+      else if (savedMotion === 'off') animated = false;
+    } catch (e) {}
+
+    motion(animated);
+    const fileInput = $('#qrFile');
+    if (fileInput) fileInput.addEventListener('change', (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (f) upload(f);
+    });
+
+    MOXA.initShell({ active: ACTIVE }).then(() => {
+      if (window.MOXI_ROLE && !MOXI_ROLE.pageAllowed(ACTIVE)) return;
+      try {
+        const name = sessionStorage.getItem('moxi.cashier.name');
+        if (name) $('#ownerName').textContent = name;
+      } catch (e) {}
+      renderReadonly();
+      load();
+    });
+
+    api('/admin/dashboard?days=7').then((d) => {
+      if (d && d.today && Number(d.today.pendingNoticeCount || 0) > 0) { const b = $('#bell'); if (b) b.classList.add('notice'); }
+    }).catch(() => {});
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+// Inline symbols keep local and standalone versions independent of external libraries.
+const icon = (() => {
+  const paths = {
+    dashboard: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+    cashier: '<rect x="3" y="3" width="18" height="13" rx="2"/><path d="M8 21h8m-4-5v5M9 6.5l3 3 3-3m-6 4h6m-3-1v3.7"/>',
+    orders: '<path d="M8 5H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-3M8 11h8m-8 5h5"/><rect x="8" y="2" width="8" height="5" rx="1.5"/>',
+    calendar: '<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M7.5 3v4m9-4v4M3 10h18m-13 5 2.5 2.5 5-5"/>',
+    date: '<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M7.5 3v4m9-4v4M3 10h18m-13 4h.2m4 0h.2m4 0h.2m-8.6 3.6h.2m4 0h.2"/>',
+    schedule:'<path d="M10 20H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2v3M7 3v4m9-4v4M3 10h9"/><circle cx="17" cy="17" r="5"/><path d="M17 14.5v2.7l1.8 1"/>',
+    message: '<path d="M7 18l-4 3V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H7ZM7 9h10M7 13h6"/>',
+    users: '<circle cx="9" cy="8" r="4"/><path d="M2 21v-1c0-3.2 2.7-5 7-5s7 1.8 7 5v1M16 4.5a3.6 3.6 0 0 1 0 7m2 4c2.5.5 4 2.3 4 4.5v1"/>',
+    user:'<circle cx="12" cy="8" r="4.3"/><path d="M4 21c0-4.1 3.4-6.2 8-6.2s8 2.1 8 6.2"/>',
+    card: '<rect x="2" y="5" width="20" height="15" rx="2.5"/><path d="M2 10h20M6 15h4"/>',
+    leaf: '<path d="M20 3C15 6 9 3 5 8c-4 5 0 12 5 12 8 0 12-8 10-17ZM3 22l12-12m-5 5h4"/>',
+    box:'<path d="M3 7 12 2l9 5v10l-9 5-9-5V7Zm0 0 9 5 9-5m-9 5v10m-4.5-17.5 9 5"/>',
+    report:'<path d="M3 3v17a1 1 0 0 0 1 1h17M8 16v-6m5 6V4m5 12V8"/>',
+    coin:'<circle cx="12" cy="12" r="9.5"/><path d="m8 7 4 4 4-4m-7.5 4.5h7m-7 3h7M12 11v6"/>',
+    gear:'<path d="m10 3 .4-1h3.2l.7 2.6 2.2.9L19 4.3l2.2 2.4L20 9l1 2 2 .6v2.1l-2.5.8-.9 2.1 1.1 2.2-2.3 2-2.3-1.1-2 .8-.7 2H10l-.7-2.4-2.1-.9-2.3 1.1-2.2-2.4 1.1-2.3-.8-2L1 13v-2.6L3.4 10l.9-2.2-1-2L5.7 4l2.1 1.3 1.9-.9z"/><circle cx="12" cy="12" r="3.5"/>',
+    menu:'<rect x="2.5" y="4" width="19" height="16" rx="2"/><path d="M9 4v16m7-11-3 3 3 3"/>',
+    store:'<path d="M3 10v10h18V10M2 9l2-6h16l2 6c0 3-4 4-5 1-1 3-4 3-5 0-1 3-4 3-5 0-1 3-5 2-5-1Zm7 11v-5h6v5"/>',
+    bell:'<path d="M18.7 10A6.7 6.7 0 0 0 5.3 10c0 5.3-2.5 5.3-2.5 7.3h18.4c0-2-2.5-2-2.5-7.3ZM10 21q2 2 4 0M12 2v1"/>',
+    down:'<path d="m6 9 6 6 6-6"/>',right:'<path d="m9 5 7 7-7 7"/>',left:'<path d="m15 5-7 7 7 7"/>',arrow:'<path d="M3 12h17m-6-6 6 6-6 6"/>',
+    refresh:'<path d="M3.5 11A8.5 8.5 0 0 1 18 6l2.5 2.5m0-5v5h-5M20.5 13A8.5 8.5 0 0 1 6 18l-2.5-2.5m0 5v-5h5"/>',
+    trend:'<path d="m3 17 6-6 4 4 8-9m-6 0h6v6"/>', rise:'<path d="M5 16 17 4M6 4h11v11"/>',plus:'<path d="M12 4v16M4 12h16"/>',
+    search:'<circle cx="10.5" cy="10.5" r="7.3"/><path d="M16 16l5.5 5.5"/>',close:'<path d="M5 5l14 14M19 5 5 19"/>',
+    sort:'<path d="M8 21V3L4 7m12-4v18l4-4"/>', crown:'<path d="M2 6l5.2 4L12 4l4.8 6L22 6l-3 12H5L2 6Zm4 15h12"/>',
+    edit:'<path d="M11 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-6M18 2l4 4L10 18H6v-4L18 2Zm-3 3 4 4"/>',
+    clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/>',
+    clockSmall:'<path d="M6 8h12M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM8 2v4m8-4v4m-7 9 2 2 5-5"/>',
+    gift:'<rect x="2" y="8" width="20" height="4" rx="1"/><path d="M4 12v9h16v-9M12 8v13M12 8c0-3-2-6-4-6a3 3 0 0 0 0 6Zm0 0c0-3 2-6 4-6a3 3 0 0 1 0 6Z"/>',
+    spark:'<path d="m10 3 2.1 6.9L19 12l-6.9 2.1L10 21l-2.1-6.9L1 12l6.9-2.1zM19 2v5m-2.5-2.5h5"/>',
+    wallet:'<path d="M19 7V4L5 5a3 3 0 0 0-2 3v10a2 2 0 0 0 2 2h16V7H5m16 4h-6v5h6M18 13.5h.2"/>',
+    star:'<path d="m12 2 3.1 6.4 7 1-5.1 5 1.2 7L12 18l-6.2 3.4 1.2-7-5.1-5 7-1Z"/>',
+    list:'<path d="M3 6h.2m0 6h.2m0 6h.2M8 6h13M8 12h13M8 18h13"/>',
+    check:'<path d="m3.5 12 6 6L21 6"/>', empty:'<path d="M4 4h12l4 4v12H4Z M8 9h4m-4 5h8"/>',
+  };
+  return key=>`<svg aria-hidden="true" viewBox="0 0 24 24" class="ico i-${key}">${paths[key] || ''}</svg>`;
+})();

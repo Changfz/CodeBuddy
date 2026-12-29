@@ -1,0 +1,82 @@
+.login-page {
+  position: relative;
+  overflow: hidden;
+  min-height: 100vh;
+  padding-top: 170rpx;
+}
+
+.login-branch {
+  position: absolute;
+  right: -120rpx;
+  top: 20rpx;
+  width: 480rpx;
+  height: 480rpx;
+  opacity: .45;
+  pointer-events: none;
+}
+
+.brand {
+  position: relative;
+  text-align: center;
+  margin-bottom: 72rpx;
+}
+
+.brand-mark {
+  width: 132rpx;
+  height: 132rpx;
+  margin: 0 auto 30rpx;
+  border-radius: 40rpx;
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+  font-size: 66rpx;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  letter-spacing: .04em;
+  border: 1rpx solid rgba(180, 85, 47, .18);
+}
+
+.brand-name {
+  font-size: 56rpx;
+  font-weight: 600;
+  letter-spacing: .26em;
+  color: var(--ink);
+  text-indent: .26em;
+}
+
+.brand-slogan {
+  font-size: 25rpx;
+  color: var(--muted);
+  margin-top: 14rpx;
+  letter-spacing: .08em;
+}
+
+.login-card {
+  position: relative;
+  padding: 36rpx 32rpx;
+}
+
+.hint {
+  text-align: center;
+  font-size: 23rpx;
+  color: var(--muted);
+  margin-top: 32rpx;
+  letter-spacing: .02em;
+}
+
+.phone-input {
+  height: 92rpx;
+  background: var(--surface-2);
+  border: 1rpx solid var(--hair-2);
+  border-radius: 20rpx;
+  padding: 0 28rpx;
+  font-size: 32rpx;
+  letter-spacing: .08em;
+  color: var(--ink);
+}
+
+.phone-placeholder {
+  color: #b3a89b;
+  letter-spacing: 0;
+}
