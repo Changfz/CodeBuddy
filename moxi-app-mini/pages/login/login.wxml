@@ -24,20 +24,36 @@
       <view class="card login-card">
         <view class="subtitle serif">绑定手机号</view>
         <view class="meta mt-8">绑定后，您在柜台办过的卡会自动找回来。</view>
-        <input
-          class="phone-input mt-24"
-          type="number"
-          maxlength="11"
-          placeholder="请输入手机号"
-          placeholder-class="phone-placeholder"
-          value="{{phone}}"
-          bindinput="onPhoneInput"
-        />
-        <button class="btn mt-24" bindtap="onBindPhone" loading="{{loading}}" disabled="{{loading}}" hover-class="btn-hover">
-          绑定并继续
+        <button
+          class="btn mt-24"
+          open-type="getPhoneNumber"
+          bindgetphonenumber="onGetPhoneNumber"
+          loading="{{loading}}"
+          disabled="{{loading}}"
+          hover-class="btn-hover"
+        >
+          微信手机号一键绑定
+        </button>
+        <block wx:if="{{manual}}">
+          <input
+            class="phone-input mt-24"
+            type="number"
+            maxlength="11"
+            placeholder="请输入手机号"
+            placeholder-class="phone-placeholder"
+            value="{{phone}}"
+            bindinput="onPhoneInput"
+          />
+          <button class="btn mt-16" bindtap="onBindPhone" loading="{{loading}}" disabled="{{loading}}" hover-class="btn-hover">
+            绑定并继续
+          </button>
+        </block>
+        <button wx:if="{{!manual}}" class="btn btn-plain mt-16" bindtap="onShowManual" hover-class="btn-hover">
+          手动输入手机号
         </button>
         <button class="btn btn-plain mt-16" bindtap="onSkip" hover-class="btn-hover">暂不绑定</button>
       </view>
+      <view class="hint">手机号仅用于会员卡与预约提醒</view>
     </view>
   </block>
 </view>

@@ -11,6 +11,8 @@ wechat:
   secret: ${WECHAT_SECRET:your-mini-program-secret}
   # 本地联调桩：设置后跳过真实微信 API，openid = mock-openid + "_" + code。生产环境务必留空！
   mock-openid: ${WECHAT_MOCK_OPENID:}
+  # 本地联调桩：mock-openid 打开时，手机号一键绑定固定返回这个号码；生产环境留空
+  mock-phone: ${WECHAT_MOCK_PHONE:}
 jwt:
   secret: ${JWT_SECRET:moxi-billing-local-development-secret-key-please-change-in-production}
   expiration-ms: 7200000

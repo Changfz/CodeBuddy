@@ -37,6 +37,7 @@ mvn clean package       # 打包出两个可执行 jar
 | `JWT_SECRET` | JWT 签名密钥（≥32 字节） | 本地开发默认值 |
 | `WECHAT_APPID` / `WECHAT_SECRET` | 小程序凭证 | 占位值 |
 | `WECHAT_MOCK_OPENID` | **本地联调桩**，设置后跳过真实微信 API | 空（走真实 API） |
+| `WECHAT_MOCK_PHONE` | **本地联调桩**，配合 `WECHAT_MOCK_OPENID`，手机号一键绑定固定返回该号码 | 空 |
 | `MOXI_ALIPAY_ENABLED` | 是否启用支付宝当面付 | `false` |
 | `MOXI_ALIPAY_APP_ID` | 支付宝应用 APPID | 空 |
 | `MOXI_ALIPAY_PRIVATE_KEY` | 应用私钥（PKCS8，单行无头尾） | 空 |
@@ -264,6 +265,7 @@ UPDATE acc_member_card SET remaining_times = remaining_times - #{times},
 | GET | `/catalog/projects` | 可预约项目（公开） |
 | GET | `/member/me` | 我的资料（不含 openid） |
 | POST | `/member/me/phone` | 绑定手机号 |
+| POST | `/member/me/phone-wechat` | 微信一键绑定手机号（body: `code`，由后端调微信换号） |
 | GET | `/cards`、`/cards/{id}` | 卡包 / 卡详情（越权返回 404） |
 | GET | `/transactions` | 消费记录，limit 上限 200 |
 | GET/POST | `/appointments` | 我的预约 / 发起预约 |
